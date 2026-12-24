@@ -237,3 +237,9 @@
 - Made the masthead, controls, and delivery card respect iOS and other display safe-area insets while preserving the authored spacing elsewhere.
 - Rechecked the standard 320×568 and 390×844 layouts after the CSS change.
 - Emulated 48px top, 20px right, and 34px bottom safe insets in Chromium; the corresponding controls resolve to those offsets.
+
+## 2026-12-24 11:51 UTC — short landscape composition
+
+- A 700×360 viewport wrapped the title to three lines and clipped the ride button.
+- Added a compact short-landscape layout that preserves the main title, ride button, postcard, and lower controls.
+- Rechecked the layout at 700×360 and 640×360.

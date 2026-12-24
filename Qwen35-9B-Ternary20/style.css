@@ -170,6 +170,13 @@ input[type="range"]::-moz-range-thumb { width: 8px; height: 8px; border: 1px sol
   h1 { font-size: clamp(48px, 12.5vw, 76px); }
   .story-copy { margin-top: 12px; margin-bottom: 16px; }
 }
+@media (max-width: 760px) and (max-height: 420px) {
+  .story { top: max(58px, 8%, calc(env(safe-area-inset-top, 0px) + 12px)); }
+  .story h1 { margin: 12px 0 10px -3px; font-size: 48px; }
+  .story-copy, .ride-caption { display: none; }
+  .story-actions { gap: 0; }
+  .postcard { bottom: 70px; }
+}
 @media (min-width: 761px) and (max-width: 1024px) {
   .masthead { inset-inline-start: max(3vw, env(safe-area-inset-left, 0px)); inset-inline-end: max(3vw, env(safe-area-inset-right, 0px)); }
   .masthead-tools { gap: 8px; }
