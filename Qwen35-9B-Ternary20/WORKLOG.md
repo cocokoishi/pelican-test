@@ -513,3 +513,4 @@
 
 - Made the current route leg an atomic polite live update and only replace its text when the courier reaches a different leg.
 - Confirmed the 20% transition to Open Water updates the route name and accessible progress value at 320×360 without document overflow.
+- Confirmed Chromium's accessibility tree exposes the waypoint text under a polite, atomic live region.
