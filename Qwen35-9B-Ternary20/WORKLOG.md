@@ -292,3 +292,8 @@
 
 - Increased the short-landscape tablet slider hit height to 32px while keeping its one-pixel track.
 - Rechecked the 844×390 composition after the touch-area change.
+
+## 2026-12-24 12:14 UTC — browser chrome mood sync
+
+- Synced the browser theme color with Honey Hour, Rose Dusk, and Blue Hour when cycling the scene palette.
+- Confirmed the three visible mood labels and corresponding theme colors update in order.

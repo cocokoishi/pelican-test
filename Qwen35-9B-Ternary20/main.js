@@ -4,6 +4,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 const canvas = document.querySelector("#world");
 const sceneShell = document.querySelector(".scene-shell");
 const loadingNote = document.querySelector("#loading-note");
+const themeColorMeta = document.querySelector('meta[name="theme-color"]');
 const toast = document.querySelector("#toast");
 const rideButton = document.querySelector("#ride");
 const rideLabel = document.querySelector(".ride-label");
@@ -74,9 +75,9 @@ function random() {
 }
 
 const palette = [
-  { name: "HONEY HOUR", top: "#526274", middle: "#e39a78", horizon: "#ffe0a7", fog: "#df9a7a", key: "#ffd09b", fill: "#7ad5c4", water: "#277d78", sun: "#fff0c0", sunDirection: [-0.17, -0.12, -0.98], sunPosition: [3.5, 6.1, -22] },
-  { name: "ROSE DUSK", top: "#3b4267", middle: "#bb7089", horizon: "#f6b48c", fog: "#b57880", key: "#ffb184", fill: "#8ccdc0", water: "#285f70", sun: "#ffd7bd", sunDirection: [0.28, -0.14, -0.95], sunPosition: [7, 5.3, -23] },
-  { name: "BLUE HOUR", top: "#1a3152", middle: "#3c8090", horizon: "#f1a774", fog: "#54868d", key: "#a7c8ff", fill: "#6be2d6", water: "#194e68", sun: "#ffd7a1", sunDirection: [-0.42, -0.03, -0.91], sunPosition: [-6, 5.8, -21] },
+  { name: "HONEY HOUR", chrome: "#efb38b", top: "#526274", middle: "#e39a78", horizon: "#ffe0a7", fog: "#df9a7a", key: "#ffd09b", fill: "#7ad5c4", water: "#277d78", sun: "#fff0c0", sunDirection: [-0.17, -0.12, -0.98], sunPosition: [3.5, 6.1, -22] },
+  { name: "ROSE DUSK", chrome: "#bb7089", top: "#3b4267", middle: "#bb7089", horizon: "#f6b48c", fog: "#b57880", key: "#ffb184", fill: "#8ccdc0", water: "#285f70", sun: "#ffd7bd", sunDirection: [0.28, -0.14, -0.95], sunPosition: [7, 5.3, -23] },
+  { name: "BLUE HOUR", chrome: "#3c8090", top: "#1a3152", middle: "#3c8090", horizon: "#f1a774", fog: "#54868d", key: "#a7c8ff", fill: "#6be2d6", water: "#194e68", sun: "#ffd7a1", sunDirection: [-0.42, -0.03, -0.91], sunPosition: [-6, 5.8, -21] },
 ];
 
 function color(value) {
@@ -945,6 +946,7 @@ function applyMood(index) {
   activeMood = index % palette.length;
   const mood = palette[activeMood];
   moodTarget = moodTargets[activeMood];
+  themeColorMeta?.setAttribute("content", mood.chrome);
   tideButton.querySelector("span").textContent = mood.name;
   tideButton.setAttribute("aria-label", "Change the light of day; current mood: " + mood.name.toLowerCase());
   showToast("LIGHT CHANGED — " + mood.name);
