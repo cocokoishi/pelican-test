@@ -207,3 +207,7 @@
 ## 2026-12-24 11:32 UTC — mood documentation accuracy
 
 - Aligned the README mood names with the three palettes presented by the tide control.
+
+## 2026-12-24 11:33 UTC — camera control wording
+
+- Clarified that any manual camera control stops the slow drift, including zoom keys as well as drag and orbit.
