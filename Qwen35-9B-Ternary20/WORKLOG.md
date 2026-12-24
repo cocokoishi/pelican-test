@@ -428,3 +428,7 @@
 
 - Reduced the hero title width on 320×360-class screens and hid the secondary kicker label there so the delivery card cannot cover the headline.
 - Reviewed the page screenshot and checked the italic title and ride control both clear the card while the document stays at 320×360.
+
+## 2026-12-24 16:48 UTC — short-title font fallback
+
+- Compared the 320×360 title with Google Fonts blocked and restored; both font stacks keep the full headline clear of the delivery card with no page overflow.
