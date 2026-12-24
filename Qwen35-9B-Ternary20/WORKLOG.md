@@ -249,3 +249,8 @@
 
 - Kept the short-landscape story copy available to screen readers while clipping it out of the compact visual layout.
 - Rechecked the 700×360 render after changing the copy's presentation.
+
+## 2026-12-24 11:55 UTC — combined interaction smoke review
+
+- Cycled all three moods, changed speed, toggled drift, orbited by keyboard, paused the ride, reset the view, and resized through 320×568, 700×360, and 1440×900.
+- Confirmed the canvas and interface stayed live with no page errors through the sequence.
