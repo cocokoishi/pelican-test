@@ -451,3 +451,7 @@
 
 - Rechecked reduced-motion transitions: the ride pauses and reads STILL POST; restoring normal motion restores the pace label without restarting the ride.
 - Confirmed Space resumes the ride and updates the changing action label after the preference returns to normal.
+
+## 2026-12-24 16:56 UTC — small-screen scene export
+
+- Confirmed Save View exports a 320×360 PNG at a 320×360 short-portrait viewport, with the page and canvas both within the same bounds.
