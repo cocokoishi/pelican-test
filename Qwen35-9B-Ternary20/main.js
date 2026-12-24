@@ -1076,7 +1076,7 @@ else motionPreference.addListener(onMotionPreferenceChange);
 function resize() {
   const width = window.innerWidth;
   const height = window.innerHeight;
-  const isNarrow = width < 360;
+  const isNarrow = width <= 360;
   const isMobile = width < 760;
   const nextLayout = isNarrow ? "narrow" : isMobile ? "mobile" : "desktop";
   if (mobileLayout !== nextLayout) {

@@ -175,3 +175,8 @@
 
 - Checked the Blue Hour palette in Chromium; the title and delivery card stay legible.
 - Added an on-page keyboard hint and reviewed its fit at 761px and 1440px widths.
+
+## 2026-12-24 11:22 UTC — exact narrow breakpoint
+
+- Matched the Three.js narrow-camera threshold to the CSS `max-width: 360px` rule, including the exact 360px boundary.
+- Rechecked the 360×640 viewport after aligning both breakpoints.
