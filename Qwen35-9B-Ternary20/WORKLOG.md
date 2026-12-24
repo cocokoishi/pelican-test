@@ -337,3 +337,8 @@
 
 - Expanded the flying envelope's invisible 3D hit target and made its cursor indicate when the letter is clickable.
 - Confirmed the pointer opens the letter, the postmark button restores focus on close, and the visible water surface continues to produce its own ripple.
+
+## 2026-12-24 15:47 UTC — refreshed project preview
+
+- Captured the current 1440×900 scene with the letter control and updated shortcut guidance visible.
+- Reviewed the preview image for composition, legibility, and overlap before publishing it with the project.
