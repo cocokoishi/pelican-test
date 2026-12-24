@@ -122,3 +122,7 @@
 ## 2026-12-24 10:46 UTC — shortcut focus
 
 - Scoped global keyboard shortcuts away from focused buttons and links so native control activation does not trigger a second scene action.
+
+## 2026-12-24 10:49 UTC — mood announcement
+
+- Updated the tide control's accessible name with the active light mood after each change.

@@ -937,6 +937,7 @@ function applyMood(index) {
   const mood = palette[activeMood];
   moodTarget = moodTargets[activeMood];
   tideButton.querySelector("span").textContent = mood.name;
+  tideButton.setAttribute("aria-label", "Change the light of day; current mood: " + mood.name.toLowerCase());
   showToast("LIGHT CHANGED — " + mood.name);
 }
 
