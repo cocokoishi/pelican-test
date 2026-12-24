@@ -287,3 +287,8 @@
 
 - At 844×390, moved the story and reduced bottom controls into a compact layout to separate the ride button from the speed slider.
 - Reviewed 844×390 with 44px side safe areas and 1024×500 after the change.
+
+## 2026-12-24 12:12 UTC — landscape tablet slider target
+
+- Increased the short-landscape tablet slider hit height to 32px while keeping its one-pixel track.
+- Rechecked the 844×390 composition after the touch-area change.
