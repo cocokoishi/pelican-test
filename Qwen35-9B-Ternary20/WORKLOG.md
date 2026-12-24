@@ -309,3 +309,7 @@
 ## 2026-12-24 12:17 UTC — repository landing page
 
 - Added a root README with the project preview, quick local run command, and a link to the detailed folder guide.
+
+## 2026-12-24 12:19 UTC — accessibility tree review
+
+- Inspected Chromium's accessibility tree: the scene is exposed as a named Canvas with its interaction instructions, and the buttons, slider, and delivery progress expose their labels.
