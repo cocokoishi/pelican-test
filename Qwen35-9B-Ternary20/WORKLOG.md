@@ -432,3 +432,8 @@
 ## 2026-12-24 16:48 UTC — short-title font fallback
 
 - Compared the 320×360 title with Google Fonts blocked and restored; both font stacks keep the full headline clear of the delivery card with no page overflow.
+
+## 2026-12-24 16:49 UTC — accessibility handoff
+
+- Documented the canvas keyboard model, live reduced-motion response, hidden-tab suspension, native letter dialog, forced-colors support, and WebGL/CDN fallback in the project README.
+- Checked the handoff text against the implemented controls and current browser reviews.

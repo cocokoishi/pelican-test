@@ -42,4 +42,11 @@ Three.js 0.188.0 and its OrbitControls addon load from jsDelivr. Google Fonts ar
 - Press 0 to reset the camera after looking around.
 - Use Reset View to return to the authored angle and stop camera drift.
 
+## Accessibility and fallbacks
+
+- The scene canvas has an accessible name and shortcut instructions; the keyboard controls are exposed when the canvas is focused.
+- The scene responds when the system reduced-motion preference changes and suspends its animation loop in hidden tabs.
+- The courier note uses a native dialog, restores focus on close, and keeps its text and close button visible in forced-colors mode.
+- If WebGL or the Three.js connection is unavailable, the page displays a status message and removes unusable scene controls from the keyboard path.
+
 The camera starts in an authored composition, with a wider separate framing on narrow screens. The scene uses a repeatable procedural seed, so its composition stays consistent between visits. The interaction is deliberately light: this is a postcard to explore, not a dashboard.
