@@ -137,3 +137,7 @@
 ## 2026-12-24 10:58 UTC — live motion preference
 
 - Applied operating-system reduced-motion changes immediately while the page remains open, pausing the ride when reduced motion is enabled.
+
+## 2026-12-24 11:02 UTC — portal motion
+
+- Added a slow parallax sway to the route arch so the landmark moves subtly with the harbor atmosphere.

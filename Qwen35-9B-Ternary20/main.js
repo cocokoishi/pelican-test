@@ -1116,6 +1116,8 @@ function animate() {
   for (const sweep of beaconSweeps) {
     sweep.rotation.y = Math.sin(elapsed * 0.22 + sweep.userData.phase) * 0.58 * motion;
   }
+  archGroup.rotation.y = Math.sin(elapsed * 0.12) * 0.08 * motion;
+  archGroup.rotation.z = Math.sin(elapsed * 0.09) * 0.025 * motion;
   const deliveryProgress = (0.19 + elapsed * 0.018 * motion) % 1;
   const deliveryPoint = routeCurve.getPointAt(deliveryProgress);
   courierEnvelope.position.copy(deliveryPoint);
