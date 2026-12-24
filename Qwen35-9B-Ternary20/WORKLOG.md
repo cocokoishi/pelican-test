@@ -166,7 +166,12 @@
 - Added arrow-key orbit and Page Up/Page Down zoom when the scene canvas has keyboard focus, and documented the controls for screen readers and local users.
 - Verified the arrow and zoom keys are consumed by the scene; manual navigation stops camera drift.
 
-## 2026-12-24 11:24 UTC — short mobile header clearance
+## 2026-12-24 11:20 UTC — short mobile header clearance
 
 - Reviewing 480×568 revealed the full mobile masthead still collided with the story kicker.
 - Added a short-mobile layout rule and checked 320×568, 390×640, and 480×568; the brand row now clears the field note at all three widths.
+
+## 2026-12-24 11:20 UTC — mood and control discoverability
+
+- Checked the Blue Hour palette in Chromium; the title and delivery card stay legible.
+- Added an on-page keyboard hint and reviewed its fit at 761px and 1440px widths.
