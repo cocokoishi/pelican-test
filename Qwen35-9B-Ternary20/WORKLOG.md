@@ -211,3 +211,8 @@
 ## 2026-12-24 11:33 UTC — camera control wording
 
 - Clarified that any manual camera control stops the slow drift, including zoom keys as well as drag and orbit.
+
+## 2026-12-24 11:38 UTC — interaction continuity review
+
+- Rechecked camera drift across a simulated hide/resume cycle; its state persists until a manual orbit key turns it off.
+- Confirmed the ride state remains intact and the keyboard camera control still responds after resuming.
