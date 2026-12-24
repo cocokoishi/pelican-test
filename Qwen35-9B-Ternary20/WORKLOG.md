@@ -272,3 +272,8 @@
 ## 2026-12-24 12:02 UTC — live motion preference change
 
 - Emulated switching to and from reduced motion while the page was open; ride and drift pause immediately, the pace label follows the preference, and returning to full motion does not auto-start the ride.
+
+## 2026-12-24 12:04 UTC — WebGL fallback controls
+
+- Hid nonfunctional scene controls and removed the unavailable canvas from keyboard navigation when WebGL initialization fails.
+- Reviewed both the WebGL-disabled fallback and a normal 390×844 scene render after the change.

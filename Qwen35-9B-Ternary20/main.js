@@ -32,6 +32,10 @@ try {
 } catch (error) {
   loadingNote.textContent = "THIS HARBOR NEEDS WEBGL";
   loadingNote.classList.add("is-error");
+  sceneShell.classList.add("is-webgl-unavailable");
+  canvas.removeAttribute("tabindex");
+  canvas.setAttribute("aria-hidden", "true");
+  document.querySelector("#scene-instructions")?.remove();
   throw error;
 }
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));

@@ -24,6 +24,8 @@ button { color: inherit; }
 }
 
 .scene-shell { position: relative; width: 100%; height: 100%; min-height: min(540px, 100vh); min-height: min(540px, 100dvh); overflow: hidden; isolation: isolate; }
+.is-webgl-unavailable #world { cursor: default; pointer-events: none; }
+.is-webgl-unavailable .masthead-tools, .is-webgl-unavailable .story-actions, .is-webgl-unavailable .controls { display: none; }
 #world { position: absolute; inset: 0; display: block; width: 100%; height: 100%; outline: 0; cursor: grab; touch-action: none; }
 #world:active { cursor: grabbing; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; }
