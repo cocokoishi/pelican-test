@@ -514,3 +514,8 @@
 - Made the current route leg an atomic polite live update and only replace its text when the courier reaches a different leg.
 - Confirmed the 20% transition to Open Water updates the route name and accessible progress value at 320×360 without document overflow.
 - Confirmed Chromium's accessibility tree exposes the waypoint text under a polite, atomic live region.
+
+## 2026-12-24 17:39 UTC — paused drivetrain buffers
+
+- Guarded the boardwalk instance updates, wheel rotations, and pedal limb transforms behind positive travel so paused or zero-speed scenes do not upload unchanged drivetrain matrices.
+- Rechecked both pause and active ride at Snail Mail speed on a 320×360 viewport; delivery stayed at 19% and the canvas stayed within its viewport.

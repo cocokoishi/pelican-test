@@ -1214,24 +1214,27 @@ function animate() {
   const motion = reducedMotion ? 0.12 : 1;
   const pace = riding ? rideSpeed : 0;
   const travel = delta * pace * 1.45 * motion;
-  pedalPhase += delta * pace * 3.1 * motion;
-  boardwalkDrift = (boardwalkDrift + travel) % 0.83;
-  for (const plank of planks) {
-    let x = plank.baseX - boardwalkDrift;
-    if (x < -15.2) x += 29.88;
-    plankTransform.position.set(x, 0.025, 0);
-    plankTransform.updateMatrix();
-    plank.batch.setMatrixAt(plank.instanceIndex, plankTransform.matrix);
-    if (plank.nailIndex !== -1) {
-      nailTransform.position.set(x + 0.2, 0.104, 1.48);
-      nailTransform.updateMatrix();
-      nailBatch.setMatrixAt(plank.nailIndex, nailTransform.matrix);
+  // Keep the deck's instanced transforms on the GPU while the courier is stopped.
+  if (travel > 0) {
+    pedalPhase += delta * pace * 3.1 * motion;
+    boardwalkDrift = (boardwalkDrift + travel) % 0.83;
+    for (const plank of planks) {
+      let x = plank.baseX - boardwalkDrift;
+      if (x < -15.2) x += 29.88;
+      plankTransform.position.set(x, 0.025, 0);
+      plankTransform.updateMatrix();
+      plank.batch.setMatrixAt(plank.instanceIndex, plankTransform.matrix);
+      if (plank.nailIndex !== -1) {
+        nailTransform.position.set(x + 0.2, 0.104, 1.48);
+        nailTransform.updateMatrix();
+        nailBatch.setMatrixAt(plank.nailIndex, nailTransform.matrix);
+      }
     }
+    for (const batch of deckBatches) batch.instanceMatrix.needsUpdate = true;
+    nailBatch.instanceMatrix.needsUpdate = true;
+    for (const wheel of wheelGroups) wheel.rotation.z -= travel / wheelRadius;
+    updatePedalPose(pedalPhase);
   }
-  for (const batch of deckBatches) batch.instanceMatrix.needsUpdate = true;
-  nailBatch.instanceMatrix.needsUpdate = true;
-  for (const wheel of wheelGroups) wheel.rotation.z -= travel / wheelRadius;
-  updatePedalPose(pedalPhase);
   nearWingPivot.rotation.z = Math.sin(elapsed * 2.3) * 0.055 * motion + 0.03;
   farWing.rotation.z = -nearWingPivot.rotation.z * 0.7;
   scarfTail.rotation.z = Math.sin(elapsed * 3.2) * 0.06 * motion;
