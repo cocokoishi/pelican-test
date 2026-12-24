@@ -161,6 +161,14 @@ input[type="range"]::-moz-range-thumb { width: 8px; height: 8px; border: 1px sol
   .edition i { width: 8px; }
   .edition > span:last-child { max-width: 45px; }
 }
+@media (max-width: 760px) and (max-height: 650px) {
+  .masthead { top: 10px; }
+  .wordmark-mark { width: 32px; height: 32px; }
+  .wordmark-mark svg { width: 23px; }
+  .story { top: 10.5%; }
+  h1 { font-size: clamp(48px, 12.5vw, 76px); }
+  .story-copy { margin-top: 12px; margin-bottom: 16px; }
+}
 @media (max-height: 650px) and (min-width: 761px) {
   .story { top: 19%; }
   .story h1 { font-size: clamp(52px, 6.4vw, 82px); }
