@@ -303,6 +303,17 @@ function addWaterRipple(point, clientX, clientY) {
   showToast("THE SEA ANSWERED");
 }
 
+function sendGuidedRipple() {
+  const bounds = canvas.getBoundingClientRect();
+  const clientX = bounds.left + bounds.width * 0.2;
+  const clientY = bounds.top + bounds.height * 0.78;
+  ripplePointer.set(2 * 0.2 - 1, 1 - 2 * 0.78);
+  rippleRaycaster.setFromCamera(ripplePointer, camera);
+  const firstHit = rippleRaycaster.intersectObjects(scene.children, true)[0];
+  if (firstHit && firstHit.object === water) addWaterRipple(firstHit.point, clientX, clientY);
+  else showToast("AIM FOR OPEN WATER");
+}
+
 canvas.addEventListener("pointerdown", (event) => {
   if (event.button !== 0) return;
   pointerPress = { id: event.pointerId, x: event.clientX, y: event.clientY };
@@ -1078,6 +1089,7 @@ window.addEventListener("keydown", (event) => {
   const interactiveFocus = ["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(document.activeElement.tagName);
   if (document.activeElement === canvas && nudgeCamera(event.code)) event.preventDefault();
   if (!interactiveFocus && !event.repeat && event.code === "KeyT") toggleDrift();
+  if (!interactiveFocus && !event.repeat && event.code === "KeyR") sendGuidedRipple();
   if (!interactiveFocus && !event.repeat && (event.code === "Digit0" || event.code === "Numpad0")) {
     event.preventDefault();
     returnToPostcard();

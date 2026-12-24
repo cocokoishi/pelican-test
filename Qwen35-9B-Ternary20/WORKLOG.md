@@ -327,3 +327,8 @@
 
 - Added a native letter dialog reachable from the postmark button and the flying envelope's expanded 3D hit target.
 - Verified keyboard focus enters and returns from the dialog, the letter fits at 320×480, and water taps still produce ripples instead of opening the letter.
+
+## 2026-12-24 15:41 UTC — guided ripple and letter contrast
+
+- Added the R shortcut for a lower-left open-water target; verified a visible ripple at 320×568, 390×844, 700×360, and 1440×900.
+- Checked the letter dialog in forced-colors mode; text, border, close control, and backdrop remain high contrast.

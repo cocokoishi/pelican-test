@@ -29,6 +29,7 @@ Three.js 0.188.0 and its OrbitControls addon load from jsDelivr. Google Fonts ar
 - Follow the airborne letter through the sky and watch its live progress on the delivery card.
 - Click the flying letter or its postmark to read a note from the postal pilot.
 - Click an open patch of water to send out a ripple.
+- With the 3D scene focused, press R to send a ripple toward open water in the lower-left of the view.
 - Press Space to pause or resume.
 - Press 0 to reset the camera after looking around.
 - Use Reset View to return to the authored angle and stop camera drift.

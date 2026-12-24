@@ -29,10 +29,10 @@
   </head>
   <body>
     <div class="scene-shell">
-      <canvas id="world" tabindex="0" aria-label="A 3D pelican riding a bicycle along a floating sea boardwalk" aria-describedby="scene-instructions" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown PageUp PageDown"></canvas>
+      <canvas id="world" tabindex="0" aria-label="A 3D pelican riding a bicycle along a floating sea boardwalk" aria-describedby="scene-instructions" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown PageUp PageDown R"></canvas>
       <p class="visually-hidden" id="scene-instructions">
         Drag or use a pointer to orbit the scene. Scroll to zoom. Tap or click open water to make a ripple.
-        Press Space to pause or resume the ride, T to toggle slow camera drift, and 0 to reset the camera.
+        Press Space to pause or resume the ride, T to toggle slow camera drift, R to send a ripple toward open water in the lower-left, and 0 to reset the camera.
         When the scene has keyboard focus, use the arrow keys to orbit and Page Up or Page Down to zoom.
         Click the flying letter or its postmark to read the note.
       </p>
@@ -110,7 +110,7 @@
           <input id="speed" type="range" min="0" max="100" value="38" aria-label="Ride speed" aria-valuetext="Leisurely pace" />
           <div class="speed-scale"><span>POST</span><span>EXPRESS</span></div>
         </div>
-        <div class="look-hint"><span class="mouse-icon" aria-hidden="true"><i></i></span><span>DRAG OR ARROWS TO LOOK<br />T FOR A SLOW DRIFT<br />PGUP / DN TO ZOOM · 0 TO RESET<br />CLICK SEA FOR A RIPPLE · LETTER TO READ</span></div>
+        <div class="look-hint"><span class="mouse-icon" aria-hidden="true"><i></i></span><span>DRAG OR ARROWS TO LOOK<br />T FOR A SLOW DRIFT<br />PGUP / DN TO ZOOM · 0 TO RESET<br />R OR CLICK SEA FOR A RIPPLE · LETTER TO READ</span></div>
         <div class="edition"><span>VOL.</span><strong>01</strong><i></i><span>EST. THIS MORNING</span></div>
       </footer>
 
