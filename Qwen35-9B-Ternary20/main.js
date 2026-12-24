@@ -13,12 +13,19 @@ const tideButton = document.querySelector("#tide");
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 180);
 camera.position.set(4.4, 5.8, 16.2);
-const renderer = new THREE.WebGLRenderer({
-  canvas,
-  antialias: true,
-  alpha: false,
-  powerPreference: "high-performance",
-});
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: true,
+    alpha: false,
+    powerPreference: "high-performance",
+  });
+} catch (error) {
+  loadingNote.textContent = "THIS HARBOR NEEDS WEBGL";
+  loadingNote.classList.add("is-error");
+  throw error;
+}
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -48,6 +55,12 @@ let activeMood = 0;
 let toastTimer = 0;
 let elapsed = 0;
 let mobileLayout = null;
+let randomState = 0x5ea1e;
+
+function random() {
+  randomState = (1664525 * randomState + 1013904223) >>> 0;
+  return randomState / 4294967296;
+}
 
 const palette = [
   { name: "HONEY HOUR", top: "#526274", middle: "#e39a78", horizon: "#ffe0a7", fog: "#df9a7a", key: "#ffd09b", fill: "#7ad5c4", water: "#277d78", sun: "#fff0c0", sunDirection: [-0.17, -0.12, -0.98], sunPosition: [3.5, 6.1, -22] },
@@ -243,15 +256,15 @@ const reflectionMaterial = new THREE.MeshBasicMaterial({
 });
 const reflections = new THREE.Group();
 for (let i = 0; i < 25; i += 1) {
-  const width = 0.2 + Math.random() * 1.2;
+  const width = 0.2 + random() * 1.2;
   const shard = addMesh(
     reflections,
-    new THREE.PlaneGeometry(width, 0.035 + Math.random() * 0.04),
+    new THREE.PlaneGeometry(width, 0.035 + random() * 0.04),
     reflectionMaterial.clone(),
-    [-9 + Math.random() * 15, -1.79 + Math.random() * 0.025, -8 + Math.random() * 6],
+    [-9 + random() * 15, -1.79 + random() * 0.025, -8 + random() * 6],
   );
   shard.rotation.x = -Math.PI / 2;
-  shard.material.opacity = 0.06 + Math.random() * 0.15;
+  shard.material.opacity = 0.06 + random() * 0.15;
   reflections.add(shard);
 }
 scene.add(reflections);
@@ -296,7 +309,7 @@ function makeCloud(x, y, z, scale, opacity = 0.75) {
   cloud.position.set(x, y, z);
   cloud.scale.setScalar(scale);
   cloud.userData.initialX = x;
-  cloud.userData.speed = 0.12 + Math.random() * 0.12;
+  cloud.userData.speed = 0.12 + random() * 0.12;
   scene.add(cloud);
   return cloud;
 }
@@ -308,6 +321,7 @@ const clouds = [
 ];
 
 const islandMaterials = [standard("#44766a", 0.92), standard("#527e67", 0.9), standard("#6d8a68", 0.92), standard("#957451", 0.94), standard("#776957", 0.95)];
+const beaconSweeps = [];
 
 function makeIsland(x, y, z, scale, seed, hasBeacon = false) {
   const island = new THREE.Group();
@@ -361,6 +375,27 @@ function makeIsland(x, y, z, scale, seed, hasBeacon = false) {
     const beaconLight = new THREE.PointLight("#ffd596", 28, 13, 2);
     beaconLight.position.set(0, 1.72, 0.3);
     beacon.add(beaconLight);
+    const sweep = new THREE.Group();
+    sweep.position.set(0, 1.7, 0.28);
+    const beam = addMesh(
+      sweep,
+      new THREE.CylinderGeometry(0.01, 0.42, 5.2, 16, 1, true),
+      new THREE.MeshBasicMaterial({
+        color: "#ffe2a5",
+        transparent: true,
+        opacity: 0.028,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+      [0, 0, -2.6],
+    );
+    beam.rotation.x = Math.PI / 2;
+    beam.castShadow = false;
+    beam.receiveShadow = false;
+    sweep.userData.phase = seed * 0.41;
+    beacon.add(sweep);
+    beaconSweeps.push(sweep);
     const canopy = addMesh(
       beacon,
       new THREE.ConeGeometry(4.2, 0.8, 36, 1, true),
@@ -484,9 +519,9 @@ const particlePositions = new Float32Array(particleCount * 3);
 const particleSeeds = new Float32Array(particleCount * 3);
 for (let i = 0; i < particleCount; i += 1) {
   const j = i * 3;
-  particleSeeds[j] = (Math.random() - 0.5) * 38;
-  particleSeeds[j + 1] = Math.random() * 10 + 1.3;
-  particleSeeds[j + 2] = -18 + Math.random() * 24;
+  particleSeeds[j] = (random() - 0.5) * 38;
+  particleSeeds[j + 1] = random() * 10 + 1.3;
+  particleSeeds[j + 2] = -18 + random() * 24;
   particlePositions[j] = particleSeeds[j];
   particlePositions[j + 1] = particleSeeds[j + 1];
   particlePositions[j + 2] = particleSeeds[j + 2];
@@ -780,11 +815,11 @@ const dustMotes = [];
 for (let i = 0; i < 18; i += 1) {
   const mote = addMesh(
     bike,
-    new THREE.SphereGeometry(0.025 + Math.random() * 0.035, 8, 6),
+    new THREE.SphereGeometry(0.025 + random() * 0.035, 8, 6),
     new THREE.MeshBasicMaterial({ color: i % 4 === 0 ? "#ffda95" : "#c7ebce", transparent: true, opacity: 0.76 }),
-    [-2.7 + Math.random() * 5.3, 0.6 + Math.random() * 4.7, -1.8 + Math.random() * 3.6],
+    [-2.7 + random() * 5.3, 0.6 + random() * 4.7, -1.8 + random() * 3.6],
   );
-  mote.userData.phase = Math.random() * Math.PI * 2;
+  mote.userData.phase = random() * Math.PI * 2;
   dustMotes.push(mote);
 }
 
@@ -811,10 +846,19 @@ speedSlider.addEventListener("input", () => {
   else if (rideSpeed < 0.56) speedReadout.textContent = "LEISURELY";
   else if (rideSpeed < 0.82) speedReadout.textContent = "TAILWIND";
   else speedReadout.textContent = "EXPRESS";
+  speedSlider.setAttribute("aria-valuetext", speedReadout.textContent.toLowerCase() + " pace");
 });
 tideButton.addEventListener("click", () => applyMood(activeMood + 1));
 window.addEventListener("keydown", (event) => {
-  if (event.code === "Space" && !event.repeat && !["INPUT", "BUTTON"].includes(document.activeElement.tagName)) {
+  const formIsFocused = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName);
+  if (!formIsFocused && !event.repeat && (event.code === "Digit0" || event.code === "Numpad0")) {
+    event.preventDefault();
+    camera.position.set(4.4, mobileLayout ? 6.65 : 5.8, 16.2);
+    controls.target.set(1.5, mobileLayout ? 3.1 : 2.25, 0);
+    controls.update();
+    showToast("BACK TO THE POSTCARD");
+  }
+  if (event.code === "Space" && !event.repeat && !formIsFocused) {
     event.preventDefault();
     riding = !riding;
     syncRideButton();
@@ -889,6 +933,9 @@ function animate() {
     const flap = Math.sin(elapsed * 4.2 + bird.userData.phase) * 0.22 * motion;
     bird.userData.wings[0].rotation.z = flap;
     bird.userData.wings[1].rotation.z = -flap;
+  }
+  for (const sweep of beaconSweeps) {
+    sweep.rotation.y = Math.sin(elapsed * 0.22 + sweep.userData.phase) * 0.58 * motion;
   }
 
   const positions = waterGeometry.attributes.position;

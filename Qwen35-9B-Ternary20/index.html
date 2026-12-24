@@ -27,7 +27,7 @@
   </head>
   <body>
     <div class="scene-shell">
-      <canvas id="world" aria-label="A 3D pelican riding a bicycle along a floating sea boardwalk"></canvas>
+      <canvas id="world" tabindex="0" aria-label="A 3D pelican riding a bicycle along a floating sea boardwalk"></canvas>
       <div class="paper-grain" aria-hidden="true"></div>
       <div class="edge-shade" aria-hidden="true"></div>
 
@@ -72,7 +72,7 @@
       <footer class="controls">
         <div class="speed-control">
           <label for="speed"><span>RIDE PACE</span><span class="speed-readout" id="speed-readout">LEISURELY</span></label>
-          <input id="speed" type="range" min="0" max="100" value="38" aria-label="Ride speed" />
+          <input id="speed" type="range" min="0" max="100" value="38" aria-label="Ride speed" aria-valuetext="Leisurely pace" />
           <div class="speed-scale"><span>POST</span><span>EXPRESS</span></div>
         </div>
         <div class="look-hint"><span class="mouse-icon" aria-hidden="true"><i></i></span><span>DRAG TO LOOK<br />SCROLL TO WANDER</span></div>
@@ -82,6 +82,15 @@
       <div class="loading-note" id="loading-note" role="status">FOLDING THE MAP<span>···</span></div>
       <div class="toast" id="toast" aria-live="polite"></div>
     </div>
+    <script>
+      window.setTimeout(() => {
+        const note = document.querySelector("#loading-note");
+        if (note && !note.classList.contains("is-hidden") && !note.classList.contains("is-error")) {
+          note.textContent = "THE WIND IS TAKING ITS TIME — CHECK YOUR CONNECTION";
+          note.classList.add("is-error");
+        }
+      }, 12000);
+    </script>
     <script type="module" src="./main.js"></script>
   </body>
 </html>

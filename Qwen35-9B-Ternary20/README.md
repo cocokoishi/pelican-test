@@ -24,5 +24,6 @@ Three.js 0.188.0 and its OrbitControls addon load from jsDelivr. Google Fonts ar
 - Adjust the speed slider to set the pedal cadence and boardwalk drift.
 - Change the tide to shift the scene between dawn, honey hour, and blue hour.
 - Press Space to pause or resume.
+- Press 0 to reset the camera after looking around.
 
-The camera starts in an authored composition, with a wider separate framing on narrow screens. The interaction is deliberately light: this is a postcard to explore, not a dashboard.
+The camera starts in an authored composition, with a wider separate framing on narrow screens. The scene uses a repeatable procedural seed, so its composition stays consistent between visits. The interaction is deliberately light: this is a postcard to explore, not a dashboard.

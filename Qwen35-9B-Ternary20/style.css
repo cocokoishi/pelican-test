@@ -86,6 +86,7 @@ input[type="range"]::-moz-range-thumb { width: 8px; height: 8px; border: 1px sol
 .loading-note { left: 50%; top: 50%; transform: translate(-50%,-50%); padding: 11px 15px; color: var(--ink); background: rgba(255,247,233,.65); font: 9px var(--mono); letter-spacing: .14em; transition: opacity .7s; }
 .loading-note span { padding-left: 7px; color: var(--coral); }
 .loading-note.is-hidden { opacity: 0; pointer-events: none; }
+.loading-note.is-error { max-width: min(360px, calc(100vw - 36px)); text-align: center; line-height: 1.6; }
 .toast { left: 50%; top: 76px; transform: translate(-50%,-8px); padding: 9px 12px; color: var(--paper); background: rgba(22,73,77,.84); font: 8px var(--mono); letter-spacing: .13em; opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; }
 .toast.is-visible { opacity: 1; transform: translate(-50%,0); }
 
