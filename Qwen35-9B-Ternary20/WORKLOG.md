@@ -268,3 +268,7 @@
 ## 2026-12-24 12:00 UTC — narrow water interaction
 
 - Simulated a tap in the open water at 320×568 and confirmed both the `THE SEA ANSWERED` response and screen-space ripple appear.
+
+## 2026-12-24 12:02 UTC — live motion preference change
+
+- Emulated switching to and from reduced motion while the page was open; ride and drift pause immediately, the pace label follows the preference, and returning to full motion does not auto-start the ride.
