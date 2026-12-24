@@ -563,3 +563,8 @@
 
 - Dragged to a steep view and zoomed after adding the progress trace; the letter, trail, and delivery card remained rendered.
 - Confirmed the canvas and document stayed at 1440×900 with no fallback or page overflow.
+
+## 2026-12-24 18:06 UTC — Blue Hour explored view
+
+- Switched to Blue Hour after a steep orbit and zoom; the tide label and matching browser theme color updated while the route card remained readable.
+- Confirmed the scene stayed available at 1440×757 without document overflow.
