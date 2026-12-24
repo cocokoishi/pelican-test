@@ -236,3 +236,4 @@
 
 - Made the masthead, controls, and delivery card respect iOS and other display safe-area insets while preserving the authored spacing elsewhere.
 - Rechecked the standard 320×568 and 390×844 layouts after the CSS change.
+- Emulated 48px top, 20px right, and 34px bottom safe insets in Chromium; the corresponding controls resolve to those offsets.
