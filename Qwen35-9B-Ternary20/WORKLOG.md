@@ -404,3 +404,8 @@
 
 - Blocked both Google Fonts origins at 320×480; the system-font fallback kept the scene available and the page within the viewport.
 - Restored the font requests and confirmed the scene remained available without introducing layout overflow.
+
+## 2026-12-24 16:33 UTC — scene craft overview
+
+- Added a concise scene-craft section to the project README describing the procedural shader, dynamic water, lighting palettes, landmarks, drivetrain, and instanced geometry.
+- Checked that the feature summary matches the current implementation and avoids repeating the preview or control guidance.

@@ -2,6 +2,14 @@
 
 A tiny interactive travel postcard about a pelican who takes the scenic route. The pelican, bicycle, floating harbor, boardwalk, lighthouse, airborne mail, and atmosphere are assembled from procedural Three.js geometry; there are no downloaded scene assets. The hand-built drivetrain includes front and rear sprockets, a chain, and synchronized pedal and wheel motion.
 
+## Scene craft
+
+- A custom sky shader, layered haze, a moving water mesh, and scattered light-reflection shards.
+- Three shifting light palettes with matching browser theme colors.
+- A hand-built pelican and bicycle, with synchronized pedal and wheel motion and a modeled drivetrain.
+- Floating islands, a looping boardwalk, a lighthouse sweep, clouds, birds, a kite, and a flying letter.
+- Instanced deck planks and wheel spokes keep repeated geometry compact while the world moves.
+
 ## Preview
 
 ![Desktop view of the pelican postal pilot crossing the floating boardwalk](./preview.png)
