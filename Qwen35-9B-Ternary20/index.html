@@ -107,7 +107,25 @@
       <div class="loading-note" id="loading-note" role="status">FOLDING THE MAP<span>···</span></div>
       <div class="toast" id="toast" aria-live="polite"></div>
     </div>
+    <script type="module" id="scene-module" src="./main.js"></script>
     <script>
+      const markSceneUnavailable = (message) => {
+        const note = document.querySelector("#loading-note");
+        const shell = document.querySelector(".scene-shell");
+        const canvas = document.querySelector("#world");
+        if (!note || !shell || shell.classList.contains("is-scene-unavailable")) return;
+        note.textContent = message;
+        note.classList.add("is-error");
+        shell.classList.add("is-scene-unavailable");
+        canvas.removeAttribute("tabindex");
+        canvas.removeAttribute("aria-describedby");
+        canvas.setAttribute("aria-hidden", "true");
+        document.querySelector("#scene-instructions")?.remove();
+      };
+      window.markSceneUnavailable = markSceneUnavailable;
+      document.querySelector("#scene-module").addEventListener("error", () => {
+        markSceneUnavailable("THE WIND IS BLOCKING THE HARBOR — CHECK YOUR CONNECTION");
+      }, { once: true });
       window.setTimeout(() => {
         const note = document.querySelector("#loading-note");
         if (note && !note.classList.contains("is-hidden") && !note.classList.contains("is-error")) {
@@ -116,6 +134,5 @@
         }
       }, 12000);
     </script>
-    <script type="module" src="./main.js"></script>
   </body>
 </html>

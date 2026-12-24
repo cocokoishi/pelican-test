@@ -277,3 +277,8 @@
 
 - Hid nonfunctional scene controls and removed the unavailable canvas from keyboard navigation when WebGL initialization fails.
 - Reviewed both the WebGL-disabled fallback and a normal 390×844 scene render after the change.
+
+## 2026-12-24 12:06 UTC — module network fallback
+
+- Routed failed Three.js module loads through the same noninteractive fallback while keeping the network message distinct from the WebGL message.
+- Verified normal rendering, blocked-CDN rendering, and WebGL-disabled rendering in Chromium.
