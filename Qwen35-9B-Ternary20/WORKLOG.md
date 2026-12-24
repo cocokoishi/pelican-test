@@ -369,3 +369,8 @@
 
 - Made the envelope and delivery percentage advance with accumulated riding pace, so pause and zero speed hold the current position.
 - Chromium confirmed the percentage stayed fixed while paused and at zero speed, then advanced from 35% to 40% after riding resumed at full speed.
+
+## 2026-12-24 16:15 UTC — current scene preview
+
+- Captured the active ride at 1440×900 with the current on-screen keyboard hint, flying letter, and delivery progress visible.
+- Checked the preview composition and confirmed the page remains within the viewport before replacing the repository image.
