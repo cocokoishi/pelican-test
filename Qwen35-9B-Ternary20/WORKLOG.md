@@ -118,3 +118,7 @@
 ## 2026-12-24 10:44 UTC — wind follows pace
 
 - Connected the postcard's wind note to the ride-speed control so the delivery log responds to the rider's pace.
+
+## 2026-12-24 10:46 UTC — shortcut focus
+
+- Scoped global keyboard shortcuts away from focused buttons and links so native control activation does not trigger a second scene action.

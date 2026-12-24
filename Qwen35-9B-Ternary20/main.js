@@ -1004,14 +1004,14 @@ controls.addEventListener("start", () => {
   }
 });
 window.addEventListener("keydown", (event) => {
-  const formIsFocused = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName);
-  if (!formIsFocused && !event.repeat && event.code === "KeyT") toggleDrift();
-  if (!formIsFocused && !event.repeat && (event.code === "Digit0" || event.code === "Numpad0")) {
+  const interactiveFocus = ["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(document.activeElement.tagName);
+  if (!interactiveFocus && !event.repeat && event.code === "KeyT") toggleDrift();
+  if (!interactiveFocus && !event.repeat && (event.code === "Digit0" || event.code === "Numpad0")) {
     event.preventDefault();
     resetCamera();
     showToast("BACK TO THE POSTCARD");
   }
-  if (event.code === "Space" && !event.repeat && !formIsFocused) {
+  if (event.code === "Space" && !event.repeat && !interactiveFocus) {
     event.preventDefault();
     riding = !riding;
     syncRideButton();
