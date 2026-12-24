@@ -414,3 +414,7 @@
 
 - Tightened the letter's short-height spacing and removed blank paragraph gaps only in low-height viewports.
 - Verified the complete dialog fits at 320×360, 360×400, 480×320, 568×320, 700×360, 320×480, and 390×844; reviewed the tightest layout screenshot for legibility.
+
+## 2026-12-24 16:39 UTC — short-screen forced colors
+
+- Rechecked the 320×360 letter in forced-colors mode; black text, white paper, button outline, and the complete page remain visible without overflow.
