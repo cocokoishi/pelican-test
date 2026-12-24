@@ -184,3 +184,8 @@
 ## 2026-12-24 11:24 UTC — module connection warm-up
 
 - Added a preconnect for jsDelivr, which serves the Three.js module and OrbitControls, to begin the connection before the scene module request.
+
+## 2026-12-24 11:26 UTC — mood and reduced-motion review
+
+- Reviewed the Rose Dusk screenshot and confirmed the mood control announces its updated accessible label.
+- Emulated reduced motion in Chromium and confirmed the ride and drift start paused with the `STILL POST` readout.
