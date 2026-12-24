@@ -541,3 +541,8 @@
 
 - Added a restrained pulse to the highlighted next waypoint; its amplitude follows the scene's existing reduced-motion factor.
 - Reloaded and reviewed the active beacon at 1440×900; the route and scene remained available within the viewport.
+
+## 2026-12-24 17:55 UTC — reduced-motion transition after load
+
+- Emulated reduced motion after the scene loaded; the ride stayed paused and both pace labels changed to Still Post.
+- Restored normal motion and confirmed the selected Leisurely pace returned without restarting the ride at 320×360.
