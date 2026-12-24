@@ -409,3 +409,8 @@
 
 - Added a concise scene-craft section to the project README describing the procedural shader, dynamic water, lighting palettes, landmarks, drivetrain, and instanced geometry.
 - Checked that the feature summary matches the current implementation and avoids repeating the preview or control guidance.
+
+## 2026-12-24 16:37 UTC — very short letter layouts
+
+- Tightened the letter's short-height spacing and removed blank paragraph gaps only in low-height viewports.
+- Verified the complete dialog fits at 320×360, 360×400, 480×320, 568×320, 700×360, 320×480, and 390×844; reviewed the tightest layout screenshot for legibility.
