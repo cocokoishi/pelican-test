@@ -478,3 +478,8 @@
 
 - Blocked jsDelivr after adding module preloads; the connection message still appeared, the canvas left the tab order, and scene tools were hidden.
 - Restored the CDN and confirmed the 1440×900 scene loaded again.
+
+## 2026-12-24 17:09 UTC — responsive regression matrix
+
+- Rechecked page bounds, title/card clearance, and dialog fit at 320×360, 320×480, 360×400, 390×844, 700×360, 1024×500, and 1440×900.
+- All seven Chromium viewports remained within their viewport, and the complete letter fit in each.
