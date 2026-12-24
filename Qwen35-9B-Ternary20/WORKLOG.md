@@ -469,3 +469,7 @@
 ## 2026-12-24 17:03 UTC — compact touch target sizing
 
 - Measured the 320×360 postmark, dialog close button, ride control, and speed slider at 37×37px, 36×36px, 163×44px, and 141×38px respectively.
+
+## 2026-12-24 17:05 UTC — markup reference review
+
+- Scanned the HTML for duplicate IDs and unresolved label, ARIA, controls, and fragment references; all 22 IDs are unique and all local references resolve.
