@@ -526,3 +526,8 @@
 - Brightened and enlarged the next marker on the 13-beacon sky route as the courier advances, tying the map's light trail to the delivery progress.
 - Reviewed the active marker and matching route label at 1440×900 and 320×360; both layouts stayed inside their viewports.
 - Refreshed the desktop preview to show the next beacon in its active state.
+
+## 2026-12-24 17:47 UTC — markup and preload audit
+
+- Rechecked all 23 HTML IDs and their local label and ARIA references; there are no duplicates or unresolved targets.
+- Confirmed both module preload URLs still match the import map after the cold-start ordering fix.
