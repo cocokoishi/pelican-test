@@ -423,3 +423,8 @@
 
 - Rechecked the 320×360 letter while both Google Fonts origins were blocked; the system-font fallback still fits and the page stays within the viewport.
 - Restored the font requests and confirmed the short dialog still fits with the project typefaces.
+
+## 2026-12-24 16:47 UTC — short portrait story clearance
+
+- Reduced the hero title width on 320×360-class screens and hid the secondary kicker label there so the delivery card cannot cover the headline.
+- Reviewed the page screenshot and checked the italic title and ride control both clear the card while the document stays at 320×360.
