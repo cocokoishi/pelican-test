@@ -194,3 +194,8 @@
 
 - Stop scheduling WebGL frames while the tab is hidden and resume from a fresh clock delta when it becomes visible again.
 - Simulated the visibility transition in Chromium; frame requests stopped while hidden and resumed after returning.
+
+## 2026-12-24 11:30 UTC — tablet navigation spacing
+
+- Tightened the masthead and control labels for the 761px–1024px range so the complete navigation stays on one line.
+- Reviewed 761×900 and 900×720 screenshots after the adjustment.

@@ -169,6 +169,13 @@ input[type="range"]::-moz-range-thumb { width: 8px; height: 8px; border: 1px sol
   h1 { font-size: clamp(48px, 12.5vw, 76px); }
   .story-copy { margin-top: 12px; margin-bottom: 16px; }
 }
+@media (min-width: 761px) and (max-width: 1024px) {
+  .masthead { inset-inline: 3vw; }
+  .masthead-tools { gap: 8px; }
+  .flight-stamp { gap: 7px; margin-left: 24px; font-size: 8px; letter-spacing: .12em; }
+  .icon-button { gap: 5px; padding-left: 4px; font-size: 8px; letter-spacing: .06em; }
+  .icon-button svg { width: 15px; height: 15px; }
+}
 @media (max-height: 650px) and (min-width: 761px) {
   .story { top: 19%; }
   .story h1 { font-size: clamp(52px, 6.4vw, 82px); }
