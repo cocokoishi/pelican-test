@@ -473,3 +473,8 @@
 ## 2026-12-24 17:05 UTC — markup reference review
 
 - Scanned the HTML for duplicate IDs and unresolved label, ARIA, controls, and fragment references; all 22 IDs are unique and all local references resolve.
+
+## 2026-12-24 17:07 UTC — module preload failure recovery
+
+- Blocked jsDelivr after adding module preloads; the connection message still appeared, the canvas left the tab order, and scene tools were hidden.
+- Restored the CDN and confirmed the 1440×900 scene loaded again.
