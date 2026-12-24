@@ -536,3 +536,8 @@
 
 - Forced the longest waypoint label at 320×360; “Lighthouse reach” wraps inside the card without document overflow.
 - Rechecked pause, zero-speed delivery, Rose Dusk theme color, and Save View at 320×360; the progress stayed at 19%, the pace label read Snail Mail, and Save View produced the named PNG data URL.
+
+## 2026-12-24 17:52 UTC — reduced-motion beacon pulse
+
+- Added a restrained pulse to the highlighted next waypoint; its amplitude follows the scene's existing reduced-motion factor.
+- Reloaded and reviewed the active beacon at 1440×900; the route and scene remained available within the viewport.

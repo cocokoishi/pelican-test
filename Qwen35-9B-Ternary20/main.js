@@ -593,6 +593,7 @@ const routeCurve = new THREE.CatmullRomCurve3([
   new THREE.Vector3(11.8, 4.1, -11.2),
 ]);
 const routeDots = [];
+let highlightedWaypoint = 0;
 scene.add(new THREE.Mesh(
   new THREE.TubeGeometry(routeCurve, 80, 0.022, 8, false),
   new THREE.MeshBasicMaterial({ color: "#f6d59d", transparent: true, opacity: 0.52 }),
@@ -1274,6 +1275,7 @@ function animate() {
     mailProgressLabel.textContent = String(percent).padStart(2, "0") + "%";
     if (routeStop.textContent !== leg.label) routeStop.textContent = leg.label;
     const nextWaypoint = Math.ceil(deliveryProgress * (routeDots.length - 1));
+    highlightedWaypoint = nextWaypoint;
     for (const dot of routeDots) {
       const isNext = dot.userData.waypointIndex === nextWaypoint;
       dot.scale.setScalar(isNext ? 1.65 : 1);
@@ -1282,6 +1284,7 @@ function animate() {
     }
     lastProgressBucket = progressBucket;
   }
+  routeDots[highlightedWaypoint]?.scale.setScalar(1.65 + Math.sin(elapsed * 2.2) * 0.08 * motion);
 
   waterFrame += 1;
   if (waterFrame % 2 === 0) {
