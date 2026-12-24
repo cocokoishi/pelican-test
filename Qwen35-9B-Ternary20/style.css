@@ -108,9 +108,9 @@ input[type="range"]::-moz-range-thumb { width: 8px; height: 8px; border: 1px sol
 @keyframes sea-ripple { to { transform: translate(-50%,-50%) scale(8.5); opacity: 0; } }
 @media (max-width: 760px) {
   .scene-shell { min-height: min(620px, 100dvh); }
-  .masthead { inset: 19px 22px auto; }
+  .masthead { inset: 19px 18px auto; }
   .masthead-tools { gap: 8px; }
-  .icon-button { gap: 6px; padding-left: 6px; font-size: 8px; }
+  .icon-button { gap: 6px; min-width: 36px; min-height: 42px; justify-content: center; padding-left: 6px; font-size: 8px; }
   .drift-button span, .save-button span, .reset-button span { display: none; }
   .flight-stamp { display: none; }
   .story { top: 8%; left: 8vw; max-width: 280px; }

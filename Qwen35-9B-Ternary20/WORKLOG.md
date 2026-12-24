@@ -216,3 +216,8 @@
 
 - Rechecked camera drift across a simulated hide/resume cycle; its state persists until a manual orbit key turns it off.
 - Confirmed the ride state remains intact and the keyboard camera control still responds after resuming.
+
+## 2026-12-24 11:40 UTC — mobile touch targets
+
+- Enlarged the mobile masthead controls to 36×42px hit areas while keeping the tide label and wordmark inside the 390px layout.
+- Reviewed the adjusted header at 390×844 and 320×568.
