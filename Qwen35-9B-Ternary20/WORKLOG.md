@@ -126,3 +126,10 @@
 ## 2026-12-24 10:49 UTC — mood announcement
 
 - Updated the tide control's accessible name with the active light mood after each change.
+
+## 2026-12-24 10:52 UTC — ripple visibility
+
+- Increased the water ripple's line weight and expansion so a tap reads clearly at smaller viewport sizes.
+- Adjusted the ring again after the interaction screenshot showed its line was still too faint.
+- Added a screen-space echo over the accepted water click so the ripple remains readable above the moving surface.
+- Enlarged the echo's first frame so it reads clearly before the expansion animation begins.
