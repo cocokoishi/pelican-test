@@ -598,6 +598,18 @@ scene.add(new THREE.Mesh(
   new THREE.TubeGeometry(routeCurve, 80, 0.022, 8, false),
   new THREE.MeshBasicMaterial({ color: "#f6d59d", transparent: true, opacity: 0.52 }),
 ));
+const routeTraceGeometry = new THREE.BufferGeometry().setFromPoints(
+  Array.from({ length: 81 }, (_, index) => {
+    const point = routeCurve.getPointAt(index / 80);
+    point.z += 0.028;
+    return point;
+  }),
+);
+routeTraceGeometry.setDrawRange(0, Math.floor(deliveryProgress * 80) + 1);
+scene.add(new THREE.Line(
+  routeTraceGeometry,
+  new THREE.LineBasicMaterial({ color: "#fff1c7", transparent: true, opacity: 0.92, depthWrite: false, toneMapped: false }),
+));
 for (let i = 0; i < 13; i += 1) {
   const point = routeCurve.getPoint(i / 12);
   const dotColor = i % 3 === 0 ? "#ffe5ac" : "#e99b76";
@@ -1276,6 +1288,7 @@ function animate() {
     if (routeStop.textContent !== leg.label) routeStop.textContent = leg.label;
     const nextWaypoint = Math.ceil(deliveryProgress * (routeDots.length - 1));
     highlightedWaypoint = nextWaypoint;
+    routeTraceGeometry.setDrawRange(0, Math.floor(deliveryProgress * 80) + 1);
     for (const dot of routeDots) {
       const isNext = dot.userData.waypointIndex === nextWaypoint;
       dot.scale.setScalar(isNext ? 1.65 : 1);

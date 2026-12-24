@@ -551,3 +551,10 @@
 
 - Ran the courier at full speed through all five live legs on 320×360: Outer Harbor (19%), Open Water (20%), Cloud Bank (40%), Lighthouse Reach (60%), and Home Stretch (80%).
 - Confirmed each route name matched its accessible progress phrase, the scene remained available, and the document stayed within 320×360 throughout.
+
+## 2026-12-24 18:01 UTC — traced delivery route
+
+- Added a bright route segment that grows behind the letter from the harbor to its current position, while the next beacon continues to pulse ahead.
+- Reviewed the letter and route trace together at 1440×900 and 320×360; the scene remained available and both documents stayed within their viewports.
+- Confirmed a live 19%→20% transition advances the route trace with the courier and switches the spoken progress to Open Water.
+- Refreshed the desktop preview to show the growing delivery trail.

@@ -7,7 +7,7 @@ A tiny interactive travel postcard about a pelican who takes the scenic route. T
 - A custom sky shader, layered haze, a moving water mesh, and scattered light-reflection shards.
 - Three shifting light palettes with matching browser theme colors.
 - A hand-built pelican and bicycle, with synchronized pedal and wheel motion and a modeled drivetrain.
-- Floating islands, a looping boardwalk, a lighthouse sweep, clouds, birds, a kite, and a flying letter on a 13-beacon route whose next marker follows and gently pulses with the courier.
+- Floating islands, a looping boardwalk, a lighthouse sweep, clouds, birds, a kite, and a flying letter on a 13-beacon route with a lit trail and a gently pulsing next marker.
 - Instanced deck planks and wheel spokes keep repeated geometry compact while the world moves.
 
 ## Preview
