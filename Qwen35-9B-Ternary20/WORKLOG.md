@@ -497,3 +497,8 @@
 ## 2026-12-24 17:16 UTC — keyboard drift stop
 
 - Retested with the local preview server online: T turns camera drift on, and a canvas-focused Arrow Left stops it and updates the drift button's pressed state.
+
+## 2026-12-24 17:26 UTC — cold-profile module startup
+
+- Moved the import map before both module preloads so bare `three` imports resolve on a first visit as well as a cached visit.
+- Launched a fresh Chromium profile and confirmed the pinned Three.js modules loaded, the scene became available, and the canvas resized from its default dimensions.
