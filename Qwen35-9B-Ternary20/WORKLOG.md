@@ -98,3 +98,7 @@
 
 - Capped the scene's minimum height to the available viewport so short desktop windows keep the lower controls visible.
 - Reviewed a 1440×500 render and confirmed the title, postcard, and playback controls remain in view.
+
+## 2026-12-24 10:36 UTC — keyboard clarity
+
+- Added visible focus rings for keyboard users across the logo, scene canvas, and interactive controls.

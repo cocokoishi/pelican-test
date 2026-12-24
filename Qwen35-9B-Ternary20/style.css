@@ -17,6 +17,11 @@ html, body { width: 100%; min-width: 320px; height: 100%; margin: 0; overflow: h
 body { background: #efb38b; color: var(--ink); font-family: var(--sans); }
 button, input { font: inherit; }
 button { color: inherit; }
+.wordmark:focus-visible, .icon-button:focus-visible, .ride-button:focus-visible, input[type="range"]:focus-visible, #world:focus-visible {
+  outline: 2px solid #fff5d9;
+  outline-offset: 4px;
+  box-shadow: 0 0 0 1px rgba(25,58,61,.8);
+}
 
 .scene-shell { position: relative; width: 100%; height: 100%; min-height: min(540px, 100vh); min-height: min(540px, 100dvh); overflow: hidden; isolation: isolate; }
 #world { position: absolute; inset: 0; display: block; width: 100%; height: 100%; outline: 0; cursor: grab; touch-action: none; }
