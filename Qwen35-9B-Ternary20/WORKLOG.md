@@ -483,3 +483,8 @@
 
 - Rechecked page bounds, title/card clearance, and dialog fit at 320×360, 320×480, 360×400, 390×844, 700×360, 1024×500, and 1440×900.
 - All seven Chromium viewports remained within their viewport, and the complete letter fit in each.
+
+## 2026-12-24 17:10 UTC — unavailable WebGL fallback
+
+- Disabled WebGL and confirmed the specific fallback notice, removal of the canvas from keyboard focus, and hiding of scene controls.
+- Reviewed the fallback screenshot; the remaining postcard content stays readable with no dead controls.
