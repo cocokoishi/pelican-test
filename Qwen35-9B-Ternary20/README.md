@@ -29,5 +29,6 @@ Three.js 0.188.0 and its OrbitControls addon load from jsDelivr. Google Fonts ar
 - Click an open patch of water to send out a ripple.
 - Press Space to pause or resume.
 - Press 0 to reset the camera after looking around.
+- Use Reset View to return to the authored angle and stop camera drift.
 
 The camera starts in an authored composition, with a wider separate framing on narrow screens. The scene uses a repeatable procedural seed, so its composition stays consistent between visits. The interaction is deliberately light: this is a postcard to explore, not a dashboard.

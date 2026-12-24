@@ -145,3 +145,13 @@
 ## 2026-12-24 11:03 UTC — reduced-motion consistency
 
 - Stopped auto camera drift as well as pedaling when a live system change enables reduced motion.
+
+## 2026-12-24 11:04 UTC — camera reset access
+
+- Added a visible camera-reset control for touch screens and made both the button and 0 shortcut stop camera drift before restoring the authored view.
+
+## 2026-12-24 11:09 UTC — reset interaction review
+
+- Rechecked the 390px and 320px layouts; the reset control fits the mobile masthead as an icon while retaining its accessible name.
+- Verified in Chromium that Reset View changes drift from enabled to disabled and reports `BACK TO THE POSTCARD`.
+- Refreshed `preview.png` so the repository preview shows the reset control and current scene instructions.

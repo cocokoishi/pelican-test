@@ -13,6 +13,7 @@ const windReadout = document.querySelector("#wind-readout");
 const tideButton = document.querySelector("#tide");
 const driftButton = document.querySelector("#drift");
 const saveViewButton = document.querySelector("#save-view");
+const resetViewButton = document.querySelector("#reset-view");
 const mailProgress = document.querySelector("#mail-progress");
 const mailProgressLabel = document.querySelector("#mail-progress-label");
 const mailProgressMeter = document.querySelector("#mail-progress-meter");
@@ -994,6 +995,12 @@ function resetCamera() {
   controls.target.set(1.5, isNarrow ? 3.35 : isMobile ? 3.1 : 2.25, 0);
   controls.update();
 }
+function returnToPostcard() {
+  autoDrift = false;
+  syncDriftButton();
+  resetCamera();
+  showToast("BACK TO THE POSTCARD");
+}
 rideButton.addEventListener("click", () => {
   riding = !riding;
   syncRideButton();
@@ -1006,6 +1013,7 @@ speedSlider.addEventListener("input", () => {
 tideButton.addEventListener("click", () => applyMood(activeMood + 1));
 driftButton.addEventListener("click", toggleDrift);
 saveViewButton.addEventListener("click", downloadSceneView);
+resetViewButton.addEventListener("click", returnToPostcard);
 controls.addEventListener("start", () => {
   if (autoDrift) {
     autoDrift = false;
@@ -1017,8 +1025,7 @@ window.addEventListener("keydown", (event) => {
   if (!interactiveFocus && !event.repeat && event.code === "KeyT") toggleDrift();
   if (!interactiveFocus && !event.repeat && (event.code === "Digit0" || event.code === "Numpad0")) {
     event.preventDefault();
-    resetCamera();
-    showToast("BACK TO THE POSTCARD");
+    returnToPostcard();
   }
   if (event.code === "Space" && !event.repeat && !interactiveFocus) {
     event.preventDefault();
