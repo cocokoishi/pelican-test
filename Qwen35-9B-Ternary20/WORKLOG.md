@@ -384,3 +384,8 @@
 
 - Added the three remotely loaded Google Fonts families to the third-party notices with their upstream SIL Open Font License 1.1 files and copyright lines.
 - Clarified that the font files are fetched at runtime and are not bundled in the repository.
+
+## 2026-12-24 16:21 UTC — post-optimization interaction pass
+
+- Rechecked all three tide palettes and matching browser theme colors after the geometry batching changes.
+- Confirmed the R ripple still reaches open water and the courier letter still opens and closes with focus returning to the canvas.
