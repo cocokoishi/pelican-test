@@ -301,3 +301,7 @@
 ## 2026-12-24 12:15 UTC — compact portrait review
 
 - Reviewed the 320×480 portrait layout; story copy, ride action, postcard, and lower speed control remain within the viewport.
+
+## 2026-12-24 12:16 UTC — mobile hit-area measurements
+
+- Measured each 320px masthead control at 36×42px and the ride-speed slider at 38px tall in Chromium.
