@@ -568,3 +568,8 @@
 
 - Switched to Blue Hour after a steep orbit and zoom; the tide label and matching browser theme color updated while the route card remained readable.
 - Confirmed the scene stayed available at 1440×757 without document overflow.
+
+## 2026-12-24 18:09 UTC — smooth route trace
+
+- Increased the route trace to 160 points and now extend its draw range as the courier advances, without replacing the static vertex buffer.
+- Instrumented a 320×360 full-speed pass; the trace advanced from vertices 36 to 38 as delivery crossed 20% into Open Water, with no fallback or overflow.
