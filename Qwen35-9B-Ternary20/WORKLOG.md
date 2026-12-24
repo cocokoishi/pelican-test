@@ -465,3 +465,7 @@
 
 - Preloaded the pinned Three.js core and OrbitControls addon from the exact URLs already used by the import map.
 - Chromium loaded the scene successfully and showed one resource request for each module, without duplicate transfers.
+
+## 2026-12-24 17:03 UTC — compact touch target sizing
+
+- Measured the 320×360 postmark, dialog close button, ride control, and speed slider at 37×37px, 36×36px, 163×44px, and 141×38px respectively.
