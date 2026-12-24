@@ -121,6 +121,19 @@ const skyUniforms = {
   uSunColor: { value: color(palette[0].sun) },
   uSunDirection: { value: new THREE.Vector3(...palette[0].sunDirection).normalize() },
 };
+const moodTargets = palette.map((mood) => ({
+  top: color(mood.top),
+  middle: color(mood.middle),
+  horizon: color(mood.horizon),
+  fog: color(mood.fog),
+  key: color(mood.key),
+  fill: color(mood.fill),
+  water: color(mood.water),
+  sun: color(mood.sun),
+  sunDirection: new THREE.Vector3(...mood.sunDirection).normalize(),
+  sunPosition: new THREE.Vector3(...mood.sunPosition),
+}));
+let moodTarget = moodTargets[0];
 
 const sky = new THREE.Mesh(
   new THREE.SphereGeometry(90, 48, 32),
@@ -778,20 +791,7 @@ for (let i = 0; i < 18; i += 1) {
 function applyMood(index) {
   activeMood = index % palette.length;
   const mood = palette[activeMood];
-  skyUniforms.uTop.value.set(mood.top);
-  skyUniforms.uMiddle.value.set(mood.middle);
-  skyUniforms.uHorizon.value.set(mood.horizon);
-  skyUniforms.uSunColor.value.set(mood.sun);
-  skyUniforms.uSunDirection.value.set(...mood.sunDirection).normalize();
-  sunVisual.position.set(...mood.sunPosition);
-  sunGlow.material.color.set(mood.sun);
-  sunDisk.material.color.set(mood.sun);
-  sunHaloRing.material.color.set(mood.sun);
-  scene.fog.color.set(mood.fog);
-  keyLight.color.set(mood.key);
-  fillLight.color.set(mood.fill);
-  waterMaterial.color.set(mood.water);
-  rimLight.color.set(mood.sun);
+  moodTarget = moodTargets[activeMood];
   tideButton.querySelector("span").textContent = mood.name;
   showToast("LIGHT CHANGED — " + mood.name);
 }
@@ -852,6 +852,21 @@ function animate() {
   requestAnimationFrame(animate);
   const delta = Math.min(clock.getDelta(), 0.04);
   elapsed += delta;
+  const moodBlend = 1 - Math.exp(-delta * 3.1);
+  skyUniforms.uTop.value.lerp(moodTarget.top, moodBlend);
+  skyUniforms.uMiddle.value.lerp(moodTarget.middle, moodBlend);
+  skyUniforms.uHorizon.value.lerp(moodTarget.horizon, moodBlend);
+  skyUniforms.uSunColor.value.lerp(moodTarget.sun, moodBlend);
+  skyUniforms.uSunDirection.value.lerp(moodTarget.sunDirection, moodBlend).normalize();
+  scene.fog.color.lerp(moodTarget.fog, moodBlend);
+  keyLight.color.lerp(moodTarget.key, moodBlend);
+  fillLight.color.lerp(moodTarget.fill, moodBlend);
+  waterMaterial.color.lerp(moodTarget.water, moodBlend);
+  rimLight.color.lerp(moodTarget.sun, moodBlend);
+  sunVisual.position.lerp(moodTarget.sunPosition, moodBlend);
+  sunGlow.material.color.lerp(moodTarget.sun, moodBlend);
+  sunDisk.material.color.lerp(moodTarget.sun, moodBlend);
+  sunHaloRing.material.color.lerp(moodTarget.sun, moodBlend);
   const motion = reducedMotion ? 0.12 : 1;
   const pace = riding ? rideSpeed : 0;
   const travel = delta * pace * 1.45 * motion;
