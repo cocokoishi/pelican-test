@@ -8,6 +8,7 @@ const rideButton = document.querySelector("#ride");
 const rideLabel = document.querySelector(".ride-label");
 const speedSlider = document.querySelector("#speed");
 const speedReadout = document.querySelector("#speed-readout");
+const windReadout = document.querySelector("#wind-readout");
 const tideButton = document.querySelector("#tide");
 const driftButton = document.querySelector("#drift");
 const saveViewButton = document.querySelector("#save-view");
@@ -953,6 +954,22 @@ function toggleDrift() {
   syncDriftButton();
   showToast(autoDrift ? "THE POSTCARD IS TAKING THE SCENIC ROUTE" : "CAMERA BACK IN YOUR HANDS");
 }
+function updateSpeedReadout() {
+  if (rideSpeed < 0.18) {
+    speedReadout.textContent = "SNAIL MAIL";
+    windReadout.textContent = "SOFT BREEZE";
+  } else if (rideSpeed < 0.56) {
+    speedReadout.textContent = "LEISURELY";
+    windReadout.textContent = "GENTLE, MOSTLY";
+  } else if (rideSpeed < 0.82) {
+    speedReadout.textContent = "TAILWIND";
+    windReadout.textContent = "PUSH FROM BEHIND";
+  } else {
+    speedReadout.textContent = "EXPRESS";
+    windReadout.textContent = "BEAK IN THE WIND";
+  }
+  speedSlider.setAttribute("aria-valuetext", speedReadout.textContent.toLowerCase() + " pace");
+}
 function downloadSceneView() {
   renderer.render(scene, camera);
   const download = document.createElement("a");
@@ -975,11 +992,7 @@ rideButton.addEventListener("click", () => {
 });
 speedSlider.addEventListener("input", () => {
   rideSpeed = Number(speedSlider.value) / 100;
-  if (rideSpeed < 0.18) speedReadout.textContent = "SNAIL MAIL";
-  else if (rideSpeed < 0.56) speedReadout.textContent = "LEISURELY";
-  else if (rideSpeed < 0.82) speedReadout.textContent = "TAILWIND";
-  else speedReadout.textContent = "EXPRESS";
-  speedSlider.setAttribute("aria-valuetext", speedReadout.textContent.toLowerCase() + " pace");
+  updateSpeedReadout();
 });
 tideButton.addEventListener("click", () => applyMood(activeMood + 1));
 driftButton.addEventListener("click", toggleDrift);
@@ -1028,8 +1041,10 @@ if (reducedMotion) {
   riding = false;
   syncRideButton();
   speedReadout.textContent = "STILL POST";
+  windReadout.textContent = "SOFT BREEZE";
+  speedSlider.setAttribute("aria-valuetext", "still post pace");
 } else {
-  speedReadout.textContent = "LEISURELY";
+  updateSpeedReadout();
 }
 
 function animate() {

@@ -114,3 +114,7 @@
 - Added a forced-colors stylesheet so the page controls keep system contrast and visible focus treatment.
 - The scheduled cloud pass produced a local accessibility commit but lacked GitHub write authentication. These changes are now applied and pushed from this workstation.
 - Reviewed a Chromium forced-high-contrast render; the title, delivery card, and all controls remain legible.
+
+## 2026-12-24 10:44 UTC — wind follows pace
+
+- Connected the postcard's wind note to the ride-speed control so the delivery log responds to the rider's pace.
