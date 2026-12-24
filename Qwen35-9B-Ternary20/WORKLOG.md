@@ -264,3 +264,7 @@
 
 - Expanded the compact landscape treatment through 500px height and capped the short-mobile headline to preserve its two-line composition.
 - Reviewed 700×421, 700×500, and 480×651 after smoothing the height transition.
+
+## 2026-12-24 12:00 UTC — narrow water interaction
+
+- Simulated a tap in the open water at 320×568 and confirmed both the `THE SEA ANSWERED` response and screen-space ripple appear.
