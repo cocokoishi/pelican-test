@@ -460,3 +460,8 @@
 
 - Removed the slider's static `aria-label` so its associated visible label carries the current pace in the accessible name.
 - Chromium's accessibility tree now reports RIDE PACE LEISURELY initially and RIDE PACE SNAIL MAIL when speed is set to zero.
+
+## 2026-12-24 17:00 UTC — Three.js module preload
+
+- Preloaded the pinned Three.js core and OrbitControls addon from the exact URLs already used by the import map.
+- Chromium loaded the scene successfully and showed one resource request for each module, without duplicate transfers.
