@@ -192,6 +192,14 @@ input[type="range"]::-moz-range-thumb { width: 8px; height: 8px; border: 1px sol
   .story h1 { font-size: clamp(52px, 6.4vw, 82px); }
   .postcard { bottom: 17%; }
 }
+@media (min-width: 761px) and (max-width: 1024px) and (max-height: 500px) {
+  .story { top: max(72px, 14%, calc(env(safe-area-inset-top, 0px) + 72px)); }
+  .story h1 { margin: 12px 0 10px -3px; font-size: 46px; }
+  .story-copy { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; }
+  .postcard { bottom: max(70px, env(safe-area-inset-bottom, 0px)); }
+  .controls { inset: auto max(3vw, env(safe-area-inset-right, 0px)) max(20px, env(safe-area-inset-bottom, 0px)) max(3vw, env(safe-area-inset-left, 0px)); grid-template-columns: 190px auto; justify-content: space-between; gap: 20px; }
+  .look-hint { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .screen-ripple { animation-duration: .3s !important; }

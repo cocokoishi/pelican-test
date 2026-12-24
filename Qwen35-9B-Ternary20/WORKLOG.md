@@ -282,3 +282,8 @@
 
 - Routed failed Three.js module loads through the same noninteractive fallback while keeping the network message distinct from the WebGL message.
 - Verified normal rendering, blocked-CDN rendering, and WebGL-disabled rendering in Chromium.
+
+## 2026-12-24 12:10 UTC — short widescreen composition
+
+- At 844×390, moved the story and reduced bottom controls into a compact layout to separate the ride button from the speed slider.
+- Reviewed 844×390 with 44px side safe areas and 1024×500 after the change.
