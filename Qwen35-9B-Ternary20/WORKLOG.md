@@ -231,3 +231,8 @@
 
 - Verified Tab focuses the scene canvas with a visible focus ring, then advances to the brand link.
 - Confirmed arrow keys are handled only while the canvas is focused, so normal links keep their keyboard behavior.
+
+## 2026-12-24 11:45 UTC — device safe areas
+
+- Made the masthead, controls, and delivery card respect iOS and other display safe-area insets while preserving the authored spacing elsewhere.
+- Rechecked the standard 320×568 and 390×844 layouts after the CSS change.
