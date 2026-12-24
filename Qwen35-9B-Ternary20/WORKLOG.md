@@ -259,3 +259,8 @@
 
 - Raised the short-landscape story beneath the full mobile masthead hit area when a top safe inset is present.
 - Simulated a 700×360 device with a 24px top inset; the story starts 8px below the 42px masthead hit area.
+
+## 2026-12-24 11:59 UTC — short-mobile breakpoint continuity
+
+- Expanded the compact landscape treatment through 500px height and capped the short-mobile headline to preserve its two-line composition.
+- Reviewed 700×421, 700×500, and 480×651 after smoothing the height transition.
