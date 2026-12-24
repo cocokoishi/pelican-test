@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 const canvas = document.querySelector("#world");
+const sceneShell = document.querySelector(".scene-shell");
 const loadingNote = document.querySelector("#loading-note");
 const toast = document.querySelector("#toast");
 const rideButton = document.querySelector("#ride");
@@ -261,17 +262,17 @@ const water = addMesh(scene, waterGeometry, waterMaterial, [0, -1.85, -4]);
 water.receiveShadow = true;
 const rippleRaycaster = new THREE.Raycaster();
 const ripplePointer = new THREE.Vector2();
-const rippleGeometry = new THREE.TorusGeometry(0.12, 0.012, 7, 48);
+const rippleGeometry = new THREE.TorusGeometry(0.22, 0.04, 8, 48);
 const ripples = [];
 let pointerPress = null;
 
-function addWaterRipple(point) {
+function addWaterRipple(point, clientX, clientY) {
   const ring = new THREE.Mesh(
     rippleGeometry,
     new THREE.MeshBasicMaterial({
-      color: "#f6e7bd",
+      color: "#fff4d0",
       transparent: true,
-      opacity: 0.7,
+      opacity: 0.9,
       depthWrite: false,
       toneMapped: false,
     }),
@@ -282,6 +283,12 @@ function addWaterRipple(point) {
   ring.userData.age = 0;
   scene.add(ring);
   ripples.push(ring);
+  const screenRipple = document.createElement("span");
+  screenRipple.className = "screen-ripple";
+  screenRipple.style.left = clientX + "px";
+  screenRipple.style.top = clientY + "px";
+  screenRipple.addEventListener("animationend", () => screenRipple.remove(), { once: true });
+  sceneShell.append(screenRipple);
   if (ripples.length > 8) {
     const oldest = ripples.shift();
     scene.remove(oldest);
@@ -306,7 +313,7 @@ canvas.addEventListener("pointerup", (event) => {
   );
   rippleRaycaster.setFromCamera(ripplePointer, camera);
   const firstHit = rippleRaycaster.intersectObjects(scene.children, true)[0];
-  if (firstHit && firstHit.object === water) addWaterRipple(firstHit.point);
+  if (firstHit && firstHit.object === water) addWaterRipple(firstHit.point, event.clientX, event.clientY);
 });
 canvas.addEventListener("pointercancel", () => {
   pointerPress = null;
@@ -1144,8 +1151,8 @@ function animate() {
     const ripple = ripples[i];
     ripple.userData.age += delta * (reducedMotion ? 0.42 : 1);
     const progress = Math.min(ripple.userData.age / 1.25, 1);
-    ripple.scale.setScalar(1 + progress * 4.5);
-    ripple.material.opacity = (1 - progress) * 0.7;
+    ripple.scale.setScalar(1 + progress * 4.6);
+    ripple.material.opacity = (1 - progress) * 0.9;
     if (progress >= 1) {
       scene.remove(ripple);
       ripple.material.dispose();
