@@ -34,7 +34,7 @@ Three.js 0.188.0 and its OrbitControls addon load from jsDelivr. Google Fonts ar
 - Change the tide to shift the scene between Honey Hour, Rose Dusk, and Blue Hour.
 - Save the current 3D view as a PNG image.
 - Toggle a slow camera drift with the Drift View control or the T key; manual camera controls stop the drift.
-- Follow the airborne letter through the sky and watch its live progress on the delivery card.
+- Follow the airborne letter from Outer Harbor through Open Water, Cloud Bank, Lighthouse Reach, and the Home Stretch; the delivery card tracks each leg.
 - Click the flying letter or its postmark to read a note from the postal pilot.
 - Click an open patch of water to send out a ripple.
 - With the 3D scene focused, press R to send a ripple toward open water in the lower-left of the view.

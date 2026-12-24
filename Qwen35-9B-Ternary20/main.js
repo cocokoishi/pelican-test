@@ -21,6 +21,7 @@ const closeLetterButton = document.querySelector("#close-letter");
 const mailProgress = document.querySelector("#mail-progress");
 const mailProgressLabel = document.querySelector("#mail-progress-label");
 const mailProgressMeter = document.querySelector("#mail-progress-meter");
+const routeStop = document.querySelector("#route-stop");
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 180);
@@ -70,6 +71,13 @@ let mobileLayout = null;
 let autoDrift = false;
 let lastProgressBucket = -1;
 let deliveryProgress = 0.19;
+const deliveryLegs = [
+  { label: "Outer harbor", phrase: "leaving the outer harbor" },
+  { label: "Open water", phrase: "crossing open water" },
+  { label: "Cloud bank", phrase: "passing the cloud bank" },
+  { label: "Lighthouse reach", phrase: "near the lighthouse" },
+  { label: "Home stretch", phrase: "on the home stretch" },
+];
 let randomState = 0x5ea1e;
 let animationFrameId = null;
 
@@ -1252,9 +1260,11 @@ function animate() {
   const progressBucket = Math.floor(deliveryProgress * 20);
   if (progressBucket !== lastProgressBucket) {
     const percent = Math.round(deliveryProgress * 100);
+    const leg = deliveryLegs[Math.min(deliveryLegs.length - 1, Math.floor(deliveryProgress * deliveryLegs.length))];
     mailProgress.setAttribute("aria-valuenow", String(percent));
-    mailProgress.setAttribute("aria-valuetext", "Delivery is " + percent + " percent complete");
+    mailProgress.setAttribute("aria-valuetext", "Delivery is " + percent + " percent complete, " + leg.phrase);
     mailProgressLabel.textContent = String(percent).padStart(2, "0") + "%";
+    routeStop.textContent = leg.label;
     lastProgressBucket = progressBucket;
   }
 

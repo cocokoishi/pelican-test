@@ -502,3 +502,9 @@
 
 - Moved the import map before both module preloads so bare `three` imports resolve on a first visit as well as a cached visit.
 - Launched a fresh Chromium profile and confirmed the pinned Three.js modules loaded, the scene became available, and the canvas resized from its default dimensions.
+
+## 2026-12-24 17:29 UTC — live delivery waypoints
+
+- Replaced the postcard's generic route caption with five named legs tied to the flying envelope's progress, and included the current leg in the accessible progress text.
+- Watched the courier advance from Outer Harbor through Open Water to Cloud Bank; at 320×360 the card stayed readable and the document remained within the viewport.
+- Refreshed the 1440×900 preview with the live waypoint card and the Leisurely ride setting.
