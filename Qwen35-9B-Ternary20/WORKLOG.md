@@ -394,3 +394,8 @@
 
 - Suspended scene-level shortcuts while the native letter dialog is open, preventing R and Space from operating on the background scene.
 - Confirmed R and Space are inert inside the dialog, Escape still closes it, and both shortcuts resume when the canvas is focused.
+
+## 2026-12-24 16:26 UTC — 3D tap targets after batching
+
+- Confirmed a tap on the flying envelope still opens the letter after wheel and boardwalk instancing.
+- Confirmed an open-water tap at 1440×900 still creates its ripple and acknowledgement.
