@@ -171,7 +171,7 @@ input[type="range"]::-moz-range-thumb { width: 8px; height: 8px; border: 1px sol
   .story-copy { margin-top: 12px; margin-bottom: 16px; }
 }
 @media (max-width: 760px) and (max-height: 420px) {
-  .story { top: max(58px, 8%, calc(env(safe-area-inset-top, 0px) + 12px)); }
+  .story { top: max(58px, 8%, calc(env(safe-area-inset-top, 0px) + 50px)); }
   .story h1 { margin: 12px 0 10px -3px; font-size: 48px; }
   .story-copy { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; }
   .ride-caption { display: none; }

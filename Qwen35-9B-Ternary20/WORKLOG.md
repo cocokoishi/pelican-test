@@ -254,3 +254,8 @@
 
 - Cycled all three moods, changed speed, toggled drift, orbited by keyboard, paused the ride, reset the view, and resized through 320×568, 700×360, and 1440×900.
 - Confirmed the canvas and interface stayed live with no page errors through the sequence.
+
+## 2026-12-24 11:57 UTC — landscape safe-area clearance
+
+- Raised the short-landscape story beneath the full mobile masthead hit area when a top safe inset is present.
+- Simulated a 700×360 device with a 24px top inset; the story starts 8px below the 42px masthead hit area.
