@@ -995,6 +995,26 @@ function resetCamera() {
   controls.target.set(1.5, isNarrow ? 3.35 : isMobile ? 3.1 : 2.25, 0);
   controls.update();
 }
+function nudgeCamera(key) {
+  const spherical = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+  const step = 0.09;
+  switch (key) {
+    case "ArrowLeft": spherical.theta -= step; break;
+    case "ArrowRight": spherical.theta += step; break;
+    case "ArrowUp": spherical.phi = Math.max(controls.minPolarAngle, spherical.phi - step); break;
+    case "ArrowDown": spherical.phi = Math.min(controls.maxPolarAngle, spherical.phi + step); break;
+    case "PageUp": spherical.radius = Math.max(controls.minDistance, spherical.radius * 0.9); break;
+    case "PageDown": spherical.radius = Math.min(controls.maxDistance, spherical.radius / 0.9); break;
+    default: return false;
+  }
+  if (autoDrift) {
+    autoDrift = false;
+    syncDriftButton();
+  }
+  camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(spherical));
+  controls.update();
+  return true;
+}
 function returnToPostcard() {
   autoDrift = false;
   syncDriftButton();
@@ -1022,6 +1042,7 @@ controls.addEventListener("start", () => {
 });
 window.addEventListener("keydown", (event) => {
   const interactiveFocus = ["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(document.activeElement.tagName);
+  if (document.activeElement === canvas && nudgeCamera(event.code)) event.preventDefault();
   if (!interactiveFocus && !event.repeat && event.code === "KeyT") toggleDrift();
   if (!interactiveFocus && !event.repeat && (event.code === "Digit0" || event.code === "Numpad0")) {
     event.preventDefault();

@@ -20,11 +20,12 @@ Three.js 0.188.0 and its OrbitControls addon load from jsDelivr. Google Fonts ar
 ## Controls
 
 - Drag to orbit; scroll to zoom.
+- Focus the 3D scene and use the arrow keys to orbit or Page Up/Page Down to zoom.
 - Use the ride button to pause or resume.
 - Adjust the speed slider to set the pedal cadence and boardwalk drift.
 - Change the tide to shift the scene between dawn, honey hour, and blue hour.
 - Save the current 3D view as a PNG image.
-- Toggle a slow camera drift with the Drift View control or the T key; dragging returns camera control to you.
+- Toggle a slow camera drift with the Drift View control or the T key; dragging or using the arrow keys returns camera control to you.
 - Follow the airborne letter through the sky and watch its live progress on the delivery card.
 - Click an open patch of water to send out a ripple.
 - Press Space to pause or resume.

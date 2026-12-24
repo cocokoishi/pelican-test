@@ -160,3 +160,8 @@
 
 - A 320×568 viewport exposed a collision between the compact wordmark and the field-note kicker.
 - Reduced the narrow masthead height and moved the story block down slightly; rechecked at 320×568 and 320×640.
+
+## 2026-12-24 11:18 UTC — keyboard camera navigation
+
+- Added arrow-key orbit and Page Up/Page Down zoom when the scene canvas has keyboard focus, and documented the controls for screen readers and local users.
+- Verified the arrow and zoom keys are consumed by the scene; manual navigation stops camera drift.

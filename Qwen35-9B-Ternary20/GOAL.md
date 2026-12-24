@@ -13,7 +13,7 @@ Build a small, memorable world that feels like a scene from a beautifully illust
 - The pelican is unmistakably a pelican, and the bicycle reads clearly as a complete, animated bicycle.
 - The character, bicycle, harbor, floating islands, clouds, light, and decorative details are made from original procedural geometry and materials.
 - The scene has a clear visual hierarchy, a distinctive palette, layered depth, shadows, and ambient motion.
-- Viewers can orbit the scene, change ride speed, pause the ride, and cycle through different light moods.
+- Viewers can orbit the scene by pointer or keyboard, change ride speed, pause the ride, and cycle through different light moods.
 - The page adapts to small screens and respects reduced-motion preferences.
 - The project includes clear local run instructions and a concise handoff log.
 - Meaningful milestones are committed and pushed to the requested GitHub repository.
