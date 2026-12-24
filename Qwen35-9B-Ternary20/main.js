@@ -1264,7 +1264,7 @@ function animate() {
     mailProgress.setAttribute("aria-valuenow", String(percent));
     mailProgress.setAttribute("aria-valuetext", "Delivery is " + percent + " percent complete, " + leg.phrase);
     mailProgressLabel.textContent = String(percent).padStart(2, "0") + "%";
-    routeStop.textContent = leg.label;
+    if (routeStop.textContent !== leg.label) routeStop.textContent = leg.label;
     lastProgressBucket = progressBucket;
   }
 

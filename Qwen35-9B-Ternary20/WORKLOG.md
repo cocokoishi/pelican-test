@@ -508,3 +508,8 @@
 - Replaced the postcard's generic route caption with five named legs tied to the flying envelope's progress, and included the current leg in the accessible progress text.
 - Watched the courier advance from Outer Harbor through Open Water to Cloud Bank; at 320×360 the card stayed readable and the document remained within the viewport.
 - Refreshed the 1440×900 preview with the live waypoint card and the Leisurely ride setting.
+
+## 2026-12-24 17:34 UTC — polite waypoint announcement
+
+- Made the current route leg an atomic polite live update and only replace its text when the courier reaches a different leg.
+- Confirmed the 20% transition to Open Water updates the route name and accessible progress value at 320×360 without document overflow.
