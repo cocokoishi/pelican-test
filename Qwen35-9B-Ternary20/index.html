@@ -28,7 +28,11 @@
   </head>
   <body>
     <div class="scene-shell">
-      <canvas id="world" tabindex="0" aria-label="A 3D pelican riding a bicycle along a floating sea boardwalk"></canvas>
+      <canvas id="world" tabindex="0" aria-label="A 3D pelican riding a bicycle along a floating sea boardwalk" aria-describedby="scene-instructions"></canvas>
+      <p class="visually-hidden" id="scene-instructions">
+        Drag or use a pointer to orbit the scene. Scroll to zoom. Tap or click open water to make a ripple.
+        Press Space to pause or resume the ride, T to toggle slow camera drift, and 0 to reset the camera.
+      </p>
       <div class="paper-grain" aria-hidden="true"></div>
       <div class="edge-shade" aria-hidden="true"></div>
 

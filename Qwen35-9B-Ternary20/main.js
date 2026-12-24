@@ -961,6 +961,13 @@ function downloadSceneView() {
   download.click();
   showToast("A LITTLE BIT OF THE HARBOR, SAVED");
 }
+function resetCamera() {
+  const isNarrow = mobileLayout === "narrow";
+  const isMobile = mobileLayout !== "desktop";
+  camera.position.set(4.4, isNarrow ? 6.9 : isMobile ? 6.65 : 5.8, 16.2);
+  controls.target.set(1.5, isNarrow ? 3.35 : isMobile ? 3.1 : 2.25, 0);
+  controls.update();
+}
 rideButton.addEventListener("click", () => {
   riding = !riding;
   syncRideButton();
@@ -988,9 +995,7 @@ window.addEventListener("keydown", (event) => {
   if (!formIsFocused && !event.repeat && event.code === "KeyT") toggleDrift();
   if (!formIsFocused && !event.repeat && (event.code === "Digit0" || event.code === "Numpad0")) {
     event.preventDefault();
-    camera.position.set(4.4, mobileLayout ? 6.65 : 5.8, 16.2);
-    controls.target.set(1.5, mobileLayout ? 3.1 : 2.25, 0);
-    controls.update();
+    resetCamera();
     showToast("BACK TO THE POSTCARD");
   }
   if (event.code === "Space" && !event.repeat && !formIsFocused) {
@@ -1004,15 +1009,15 @@ window.addEventListener("keydown", (event) => {
 function resize() {
   const width = window.innerWidth;
   const height = window.innerHeight;
+  const isNarrow = width < 360;
   const isMobile = width < 760;
-  if (mobileLayout !== isMobile) {
-    camera.position.set(4.4, isMobile ? 6.65 : 5.8, 16.2);
-    controls.target.set(1.5, isMobile ? 3.1 : 2.25, 0);
-    controls.update();
-    mobileLayout = isMobile;
+  const nextLayout = isNarrow ? "narrow" : isMobile ? "mobile" : "desktop";
+  if (mobileLayout !== nextLayout) {
+    mobileLayout = nextLayout;
+    resetCamera();
   }
   camera.aspect = width / height;
-  camera.fov = isMobile ? 54 : 34;
+  camera.fov = isNarrow ? 58 : isMobile ? 54 : 34;
   camera.updateProjectionMatrix();
   renderer.setSize(width, height, false);
 }

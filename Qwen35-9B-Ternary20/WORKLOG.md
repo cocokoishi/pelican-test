@@ -102,3 +102,14 @@
 ## 2026-12-24 10:36 UTC — keyboard clarity
 
 - Added visible focus rings for keyboard users across the logo, scene canvas, and interactive controls.
+
+## 2026-12-24 10:38 UTC — narrow phone composition
+
+- A 320px render exposed wrapped header labels and crowding around the rider. Added a compact header/card treatment and a separate narrow-screen camera frame.
+- Re-reviewed at 320px and 390px; header controls now stay on one line and the rider remains distinct from the story controls.
+
+## 2026-12-24 10:40 UTC — assistive access
+
+- Added spoken scene instructions for pointer, zoom, water, ride, drift, and camera-reset controls.
+- Added a forced-colors stylesheet so the page controls keep system contrast and visible focus treatment.
+- The scheduled cloud pass produced a local accessibility commit but lacked GitHub write authentication. These changes are now applied and pushed from this workstation.

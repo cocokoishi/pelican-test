@@ -26,6 +26,7 @@ button { color: inherit; }
 .scene-shell { position: relative; width: 100%; height: 100%; min-height: min(540px, 100vh); min-height: min(540px, 100dvh); overflow: hidden; isolation: isolate; }
 #world { position: absolute; inset: 0; display: block; width: 100%; height: 100%; outline: 0; cursor: grab; touch-action: none; }
 #world:active { cursor: grabbing; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; }
 .paper-grain {
   pointer-events: none; position: absolute; z-index: 1; inset: 0; opacity: .13; mix-blend-mode: multiply;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.3'/%3E%3C/svg%3E");
@@ -124,6 +125,40 @@ input[type="range"]::-moz-range-thumb { width: 8px; height: 8px; border: 1px sol
   .edition i { width: 12px; }
   .edition > span:last-child { max-width: 56px; line-height: 1.35; }
 }
+@media (max-width: 360px) {
+  .masthead { inset: 14px 14px auto; }
+  .wordmark { gap: 7px; }
+  .wordmark-mark { width: 34px; height: 34px; }
+  .wordmark-mark svg { width: 24px; }
+  .wordmark-copy strong { font-size: 10px; }
+  .wordmark-copy small { font-size: 6px; }
+  .masthead-tools { gap: 4px; }
+  .icon-button { gap: 0; padding: 6px 4px; }
+  .tide-button span { display: none; }
+  .story { top: 7%; left: 7vw; max-width: 270px; }
+  h1 { margin: 12px 0 10px -3px; font-size: 50px; }
+  .story-copy { margin: 12px 0 14px 2px; font-size: 11px; }
+  .story-actions { gap: 9px; }
+  .ride-button { min-height: 44px; gap: 8px; padding: 0 10px 0 8px; }
+  .ride-label { font-size: 8px; }
+  .ride-arrow { margin-left: 4px; }
+  .ride-caption { width: 55px; font-size: 7px; }
+  .postcard { right: 12px; bottom: 70px; width: 116px; padding: 8px; transform: rotate(1deg); }
+  .postcard-top { font-size: 7px; }
+  .postmark { width: 19px; height: 19px; font-size: 12px; }
+  .postcard-route { margin: 8px 0 7px; font-size: 13px; }
+  .postcard-progress { margin-bottom: 7px; }
+  .postcard-bottom { margin-top: 6px; font-size: 7px; }
+  .postcard-bottom strong { font-size: 8px; }
+  .controls { inset: auto 14px 14px; gap: 6px; }
+  .speed-control { width: min(145px, 44vw); }
+  .speed-control label { font-size: 7px; }
+  .speed-scale { font-size: 6px; }
+  .edition { gap: 4px; font-size: 6px; }
+  .edition strong { font-size: 13px; }
+  .edition i { width: 8px; }
+  .edition > span:last-child { max-width: 45px; }
+}
 @media (max-height: 650px) and (min-width: 761px) {
   .story { top: 19%; }
   .story h1 { font-size: clamp(52px, 6.4vw, 82px); }
@@ -131,4 +166,16 @@ input[type="range"]::-moz-range-thumb { width: 8px; height: 8px; border: 1px sol
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+@media (forced-colors: active) {
+  body { color: CanvasText; background: Canvas; }
+  .paper-grain, .edge-shade { display: none; }
+  h1, h1 em, .story-copy, .story-kicker, .wordmark, .icon-button, .controls { color: CanvasText; }
+  .wordmark-mark, .ride-button, .icon-button, .postcard { border: 1px solid ButtonText; }
+  .postcard { color: CanvasText; background: Canvas; box-shadow: none; backdrop-filter: none; }
+  .postcard-bottom strong, .speed-readout { color: LinkText; }
+  .stamp-dot, .ride-icon { color: HighlightText; background: Highlight; box-shadow: none; }
+  .ride-button:hover { color: HighlightText; background: Highlight; }
+  .ride-button:focus-visible, .icon-button:focus-visible, .wordmark:focus-visible, input[type="range"]:focus-visible, #world:focus-visible { outline-color: Highlight; box-shadow: none; }
+  input[type="range"]::-webkit-slider-runnable-track, input[type="range"]::-moz-range-track { background: ButtonText; }
 }
