@@ -75,3 +75,17 @@
 
 - Re-rendered the revised scene at desktop and portrait sizes after the frame-cost changes.
 - Confirmed the save control, route meter, and sea-ripple hint fit the revised header and footer; refreshed the preview.
+
+## 2026-12-24 10:24 UTC — moving drivetrain
+
+- Added front and rear sprockets and a visible chain around the drive.
+- Tried animating individual chain links, then removed the expensive per-link curve loop after the headless renderer stalled; the pedals and wheels remain synchronized.
+
+## 2026-12-24 10:30 UTC — render recovery
+
+- Captured a fresh desktop render after removing the per-link loop; the visible drivetrain and full scene now render again without browser console errors.
+- Refreshed the checked-in preview.
+
+## 2026-12-24 10:31 UTC — interaction review
+
+- Used a local browser session to exercise tide switching, camera drift, scene export, and the water click. The tide label changed, drift reported pressed, a PNG data URL was produced, and the water click showed its response toast.

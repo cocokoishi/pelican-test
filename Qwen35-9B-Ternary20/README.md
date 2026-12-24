@@ -1,6 +1,6 @@
 # The Long Way Home
 
-A tiny interactive travel postcard about a pelican who takes the scenic route. The pelican, bicycle, floating harbor, boardwalk, lighthouse, airborne mail, and atmosphere are assembled from procedural Three.js geometry; there are no downloaded scene assets.
+A tiny interactive travel postcard about a pelican who takes the scenic route. The pelican, bicycle, floating harbor, boardwalk, lighthouse, airborne mail, and atmosphere are assembled from procedural Three.js geometry; there are no downloaded scene assets. The hand-built drivetrain includes front and rear sprockets, a chain, and synchronized pedal and wheel motion.
 
 ## Preview
 
