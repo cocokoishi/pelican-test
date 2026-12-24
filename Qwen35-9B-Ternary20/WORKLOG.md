@@ -93,3 +93,8 @@
 ## 2026-12-24 10:33 UTC — identity polish
 
 - Added a small original pelican favicon to complete the browser tab identity.
+
+## 2026-12-24 10:34 UTC — short-screen fit
+
+- Capped the scene's minimum height to the available viewport so short desktop windows keep the lower controls visible.
+- Reviewed a 1440×500 render and confirmed the title, postcard, and playback controls remain in view.
