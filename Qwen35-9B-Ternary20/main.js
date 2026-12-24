@@ -1119,6 +1119,7 @@ controls.addEventListener("start", () => {
   }
 });
 window.addEventListener("keydown", (event) => {
+  if (letterDialog.open) return;
   const interactiveFocus = ["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(document.activeElement.tagName);
   if (document.activeElement === canvas && nudgeCamera(event.code)) event.preventDefault();
   if (!interactiveFocus && !event.repeat && event.code === "KeyT") toggleDrift();

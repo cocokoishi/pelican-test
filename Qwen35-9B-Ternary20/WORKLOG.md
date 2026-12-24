@@ -389,3 +389,8 @@
 
 - Rechecked all three tide palettes and matching browser theme colors after the geometry batching changes.
 - Confirmed the R ripple still reaches open water and the courier letter still opens and closes with focus returning to the canvas.
+
+## 2026-12-24 16:24 UTC — modal keyboard isolation
+
+- Suspended scene-level shortcuts while the native letter dialog is open, preventing R and Space from operating on the background scene.
+- Confirmed R and Space are inert inside the dialog, Escape still closes it, and both shortcuts resume when the canvas is focused.
