@@ -155,3 +155,8 @@
 - Rechecked the 390px and 320px layouts; the reset control fits the mobile masthead as an icon while retaining its accessible name.
 - Verified in Chromium that Reset View changes drift from enabled to disabled and reports `BACK TO THE POSTCARD`.
 - Refreshed `preview.png` so the repository preview shows the reset control and current scene instructions.
+
+## 2026-12-24 11:13 UTC — short-screen masthead spacing
+
+- A 320×568 viewport exposed a collision between the compact wordmark and the field-note kicker.
+- Reduced the narrow masthead height and moved the story block down slightly; rechecked at 320×568 and 320×640.

@@ -128,16 +128,16 @@ input[type="range"]::-moz-range-thumb { width: 8px; height: 8px; border: 1px sol
   .edition > span:last-child { max-width: 56px; line-height: 1.35; }
 }
 @media (max-width: 360px) {
-  .masthead { inset: 14px 14px auto; }
+  .masthead { inset: 10px 14px auto; }
   .wordmark { gap: 7px; }
-  .wordmark-mark { width: 34px; height: 34px; }
-  .wordmark-mark svg { width: 24px; }
+  .wordmark-mark { width: 30px; height: 30px; }
+  .wordmark-mark svg { width: 22px; }
   .wordmark-copy strong { font-size: 10px; }
   .wordmark-copy small { font-size: 6px; }
   .masthead-tools { gap: 4px; }
   .icon-button { gap: 0; padding: 6px 4px; }
   .tide-button span { display: none; }
-  .story { top: 7%; left: 7vw; max-width: 270px; }
+  .story { top: 8.5%; left: 7vw; max-width: 270px; }
   h1 { margin: 12px 0 10px -3px; font-size: 50px; }
   .story-copy { margin: 12px 0 14px 2px; font-size: 11px; }
   .story-actions { gap: 9px; }
