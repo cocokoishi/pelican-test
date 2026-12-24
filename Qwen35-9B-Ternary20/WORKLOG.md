@@ -60,3 +60,18 @@
 
 - Added click and tap ripples on unobstructed water, with pointer-drag detection so looking around does not cast accidental ripples.
 - Reviewed the new prompt in a fresh desktop render and refreshed the project preview.
+
+## 2026-12-24 10:14 UTC — keepsake export
+
+- Added a responsive save-view control that downloads the current 3D camera view as a PNG.
+
+## 2026-12-24 10:18 UTC — frame-cost pass
+
+- Reduced water mesh density and moved the normal recalculation to every other frame after a software-WebGL interaction probe reported GPU pressure.
+- Trimmed the atmospheric particle field slightly while preserving the visible route and harbor composition.
+- Capped high-DPI rendering at 1.5× and lowered the shadow map to 1536px to reduce software-renderer pressure.
+
+## 2026-12-24 10:23 UTC — responsive review
+
+- Re-rendered the revised scene at desktop and portrait sizes after the frame-cost changes.
+- Confirmed the save control, route meter, and sea-ripple hint fit the revised header and footer; refreshed the preview.

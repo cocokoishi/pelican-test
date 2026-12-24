@@ -10,6 +10,7 @@ const speedSlider = document.querySelector("#speed");
 const speedReadout = document.querySelector("#speed-readout");
 const tideButton = document.querySelector("#tide");
 const driftButton = document.querySelector("#drift");
+const saveViewButton = document.querySelector("#save-view");
 const mailProgress = document.querySelector("#mail-progress");
 const mailProgressLabel = document.querySelector("#mail-progress-label");
 const mailProgressMeter = document.querySelector("#mail-progress-meter");
@@ -30,7 +31,7 @@ try {
   loadingNote.classList.add("is-error");
   throw error;
 }
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
@@ -233,7 +234,7 @@ scene.add(new THREE.HemisphereLight("#fff0d6", "#22565c", 2.1));
 const keyLight = new THREE.DirectionalLight(palette[0].key, 3.3);
 keyLight.position.set(-6, 12, 7);
 keyLight.castShadow = true;
-keyLight.shadow.mapSize.set(2048, 2048);
+keyLight.shadow.mapSize.set(1536, 1536);
 keyLight.shadow.camera.left = -19;
 keyLight.shadow.camera.right = 19;
 keyLight.shadow.camera.top = 15;
@@ -249,10 +250,11 @@ const rimLight = new THREE.PointLight("#f38d67", 85, 28, 2);
 rimLight.position.set(0.5, 6.1, -2.5);
 scene.add(rimLight);
 
-const waterGeometry = new THREE.PlaneGeometry(120, 88, 78, 58);
+const waterGeometry = new THREE.PlaneGeometry(120, 88, 62, 44);
 waterGeometry.rotateX(-Math.PI / 2);
 const waterPosition = waterGeometry.attributes.position;
 const waterBase = Float32Array.from(waterPosition.array);
+let waterFrame = 0;
 const waterMaterial = new THREE.MeshStandardMaterial({ color: palette[0].water, roughness: 0.31, metalness: 0.12, side: THREE.DoubleSide });
 const water = addMesh(scene, waterGeometry, waterMaterial, [0, -1.85, -4]);
 water.receiveShadow = true;
@@ -599,7 +601,7 @@ function makeBird(x, y, z, scale, phase) {
 }
 const birds = [makeBird(-8.7, 6.8, -5.2, 0.55, 0.5), makeBird(-3.8, 7.6, -11, 0.36, 2.1), makeBird(14, 6.9, -8, 0.43, 4.2)];
 
-const particleCount = 210;
+const particleCount = 180;
 const particlePositions = new Float32Array(particleCount * 3);
 const particleSeeds = new Float32Array(particleCount * 3);
 for (let i = 0; i < particleCount; i += 1) {
@@ -951,6 +953,14 @@ function toggleDrift() {
   syncDriftButton();
   showToast(autoDrift ? "THE POSTCARD IS TAKING THE SCENIC ROUTE" : "CAMERA BACK IN YOUR HANDS");
 }
+function downloadSceneView() {
+  renderer.render(scene, camera);
+  const download = document.createElement("a");
+  download.download = "the-long-way-home.png";
+  download.href = canvas.toDataURL("image/png");
+  download.click();
+  showToast("A LITTLE BIT OF THE HARBOR, SAVED");
+}
 rideButton.addEventListener("click", () => {
   riding = !riding;
   syncRideButton();
@@ -966,6 +976,7 @@ speedSlider.addEventListener("input", () => {
 });
 tideButton.addEventListener("click", () => applyMood(activeMood + 1));
 driftButton.addEventListener("click", toggleDrift);
+saveViewButton.addEventListener("click", downloadSceneView);
 controls.addEventListener("start", () => {
   if (autoDrift) {
     autoDrift = false;
@@ -1078,17 +1089,20 @@ function animate() {
     lastProgressBucket = progressBucket;
   }
 
-  const positions = waterGeometry.attributes.position;
-  for (let i = 0; i < positions.count; i += 1) {
-    const x = waterBase[i * 3];
-    const z = waterBase[i * 3 + 2];
-    const wave = Math.sin(x * 0.17 + elapsed * 0.56) * 0.035 +
-      Math.cos(z * 0.22 - elapsed * 0.44) * 0.026 +
-      Math.sin((x + z) * 0.095 + elapsed * 0.31) * 0.024;
-    positions.setY(i, wave * motion);
+  waterFrame += 1;
+  if (waterFrame % 2 === 0) {
+    const positions = waterGeometry.attributes.position;
+    for (let i = 0; i < positions.count; i += 1) {
+      const x = waterBase[i * 3];
+      const z = waterBase[i * 3 + 2];
+      const wave = Math.sin(x * 0.17 + elapsed * 0.56) * 0.035 +
+        Math.cos(z * 0.22 - elapsed * 0.44) * 0.026 +
+        Math.sin((x + z) * 0.095 + elapsed * 0.31) * 0.024;
+      positions.setY(i, wave * motion);
+    }
+    positions.needsUpdate = true;
+    waterGeometry.computeVertexNormals();
   }
-  positions.needsUpdate = true;
-  waterGeometry.computeVertexNormals();
   reflections.children.forEach((shard, index) => {
     shard.position.x += Math.sin(elapsed * 0.3 + index) * 0.0008 * motion;
     shard.material.opacity = 0.07 + (Math.sin(elapsed * 1.2 + index * 0.7) * 0.5 + 0.5) * 0.11;

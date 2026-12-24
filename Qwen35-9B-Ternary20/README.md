@@ -23,6 +23,7 @@ Three.js 0.188.0 and its OrbitControls addon load from jsDelivr. Google Fonts ar
 - Use the ride button to pause or resume.
 - Adjust the speed slider to set the pedal cadence and boardwalk drift.
 - Change the tide to shift the scene between dawn, honey hour, and blue hour.
+- Save the current 3D view as a PNG image.
 - Toggle a slow camera drift with the Drift View control or the T key; dragging returns camera control to you.
 - Follow the airborne letter through the sky and watch its live progress on the delivery card.
 - Click an open patch of water to send out a ripple.
