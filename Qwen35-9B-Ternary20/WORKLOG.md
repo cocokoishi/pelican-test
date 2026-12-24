@@ -203,3 +203,7 @@
 ## 2026-12-24 11:31 UTC — keyboard shortcut semantics
 
 - Added the camera orbit and zoom shortcuts to the focused scene canvas's `aria-keyshortcuts` metadata.
+
+## 2026-12-24 11:32 UTC — mood documentation accuracy
+
+- Aligned the README mood names with the three palettes presented by the tide control.
