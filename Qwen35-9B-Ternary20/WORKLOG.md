@@ -180,3 +180,7 @@
 
 - Matched the Three.js narrow-camera threshold to the CSS `max-width: 360px` rule, including the exact 360px boundary.
 - Rechecked the 360×640 viewport after aligning both breakpoints.
+
+## 2026-12-24 11:24 UTC — module connection warm-up
+
+- Added a preconnect for jsDelivr, which serves the Three.js module and OrbitControls, to begin the connection before the scene module request.
