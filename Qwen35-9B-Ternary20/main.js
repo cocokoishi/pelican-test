@@ -678,9 +678,10 @@ scene.add(bike);
 const framePaint = standard("#df7955", 0.3, 0.38);
 const frameHighlight = standard("#f0bd7b", 0.35, 0.46);
 const rubber = new THREE.MeshStandardMaterial({ color: "#264749", roughness: 0.72 });
-const spokeMaterial = standard("#dfc18c", 0.38, 0.58);
-const hubMaterial = standard("#e7b576", 0.28, 0.66);
 const wheelRadius = 0.96;
+const spokeMaterial = standard("#dfc18c", 0.38, 0.58);
+const wheelSpokeGeometry = new THREE.CylinderGeometry(0.008, 0.008, wheelRadius * 1.57, 5);
+const hubMaterial = standard("#e7b576", 0.28, 0.66);
 const wheelY = 1.035;
 const rearX = -1.58;
 const frontX = 1.58;
@@ -692,13 +693,17 @@ function makeWheel(x) {
   group.add(new THREE.Mesh(new THREE.TorusGeometry(wheelRadius, 0.075, 13, 72), rubber));
   group.add(new THREE.Mesh(new THREE.TorusGeometry(wheelRadius - 0.11, 0.025, 8, 72), frameHighlight));
   group.add(new THREE.Mesh(new THREE.TorusGeometry(wheelRadius - 0.21, 0.012, 6, 64), spokeMaterial));
+  const spokes = new THREE.InstancedMesh(wheelSpokeGeometry, spokeMaterial, 18);
+  const spokeTransform = new THREE.Object3D();
   for (let i = 0; i < 18; i += 1) {
     const angle = (i / 18) * Math.PI * 2;
-    const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, wheelRadius * 1.57, 5), spokeMaterial);
-    spoke.rotation.z = angle;
-    spoke.position.set(Math.cos(angle) * wheelRadius * 0.48, Math.sin(angle) * wheelRadius * 0.48, 0);
-    group.add(spoke);
+    spokeTransform.rotation.z = angle;
+    spokeTransform.position.set(Math.cos(angle) * wheelRadius * 0.48, Math.sin(angle) * wheelRadius * 0.48, 0);
+    spokeTransform.updateMatrix();
+    spokes.setMatrixAt(i, spokeTransform.matrix);
   }
+  spokes.instanceMatrix.needsUpdate = true;
+  group.add(spokes);
   const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.21, 16), hubMaterial);
   hub.rotation.x = Math.PI / 2;
   group.add(hub);

@@ -354,3 +354,8 @@
 - Blocked the Three.js CDN to confirm the connection message, unavailable-scene focus cleanup, and successful recovery after restoring the module.
 - Confirmed Save View downloads a 1440×900 PNG at a 1440×900 viewport.
 - Inspected Chromium's accessibility tree for named controls and states, delivery progress, the ride-speed slider, and the named letter dialog.
+
+## 2026-12-24 16:04 UTC — instanced wheel spokes
+
+- Replaced 36 independently drawn wheel-spoke meshes with two `InstancedMesh` batches sharing one spoke geometry.
+- Compared the 1440×900 rendering and reviewed the complete scene at 320×480; both retain the wheel detail and render without page overflow.
