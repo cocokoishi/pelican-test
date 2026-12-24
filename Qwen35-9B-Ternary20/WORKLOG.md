@@ -418,3 +418,8 @@
 ## 2026-12-24 16:39 UTC — short-screen forced colors
 
 - Rechecked the 320×360 letter in forced-colors mode; black text, white paper, button outline, and the complete page remain visible without overflow.
+
+## 2026-12-24 16:43 UTC — compact font fallback
+
+- Rechecked the 320×360 letter while both Google Fonts origins were blocked; the system-font fallback still fits and the page stays within the viewport.
+- Restored the font requests and confirmed the short dialog still fits with the project typefaces.
