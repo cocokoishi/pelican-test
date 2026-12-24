@@ -379,3 +379,8 @@
 
 - Batched 36 moving planks into four material-preserving `InstancedMesh` groups and their nine brass nails into one additional batch.
 - Reviewed the boardwalk at 1440×900 and 320×480; the planks, nail details, shadows, and responsive framing remain visible without page overflow.
+
+## 2026-12-24 16:20 UTC — font source notices
+
+- Added the three remotely loaded Google Fonts families to the third-party notices with their upstream SIL Open Font License 1.1 files and copyright lines.
+- Clarified that the font files are fetched at runtime and are not bundled in the repository.
