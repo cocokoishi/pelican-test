@@ -1,0 +1,28 @@
+# The Long Way Home
+
+A tiny interactive travel postcard about a pelican who takes the scenic route. The pelican, bicycle, floating harbor, boardwalk, lighthouse, and atmosphere are assembled from procedural Three.js geometry; there are no downloaded scene assets.
+
+## Preview
+
+![Desktop view of the pelican postal pilot crossing the floating boardwalk](./preview.png)
+
+## Run it
+
+The page uses ES modules, so serve this folder over HTTP instead of opening the HTML file directly:
+
+    cd Qwen35-9B-Ternary20
+    python3 -m http.server 4173
+
+Then visit http://localhost:4173.
+
+Three.js 0.188.0 and its OrbitControls addon load from jsDelivr. Google Fonts are an optional visual enhancement. An internet connection is needed for Three.js.
+
+## Controls
+
+- Drag to orbit; scroll to zoom.
+- Use the ride button to pause or resume.
+- Adjust the speed slider to set the pedal cadence and boardwalk drift.
+- Change the tide to shift the scene between dawn, honey hour, and blue hour.
+- Press Space to pause or resume.
+
+The camera starts in an authored composition, with a wider separate framing on narrow screens. The interaction is deliberately light: this is a postcard to explore, not a dashboard.

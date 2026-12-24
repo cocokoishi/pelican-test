@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f0b38d" />
+    <meta
+      name="description"
+      content="An interactive travel postcard about a pelican, a bicycle, and the very long way home."
+    />
+    <title>The Long Way Home — Pelican Postal Service</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div class="scene-shell">
+      <canvas id="world" aria-label="A 3D pelican riding a bicycle along a floating sea boardwalk"></canvas>
+      <div class="paper-grain" aria-hidden="true"></div>
+      <div class="edge-shade" aria-hidden="true"></div>
+
+      <header class="masthead">
+        <a class="wordmark" href="#home" aria-label="Pelican Postal Service home">
+          <span class="wordmark-mark" aria-hidden="true">
+            <svg viewBox="0 0 38 34" fill="none">
+              <path d="M4 21.5c5.2-1.4 8.4-5.8 9.3-12.8 5.4 3.4 8.2 8.2 8 14.2 4.5-2.6 7.1-6.2 7.7-10.8 3.5 5 4.5 10 2.8 15H7.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="18.2" cy="15.4" r="1" fill="currentColor"/>
+            </svg>
+          </span>
+          <span class="wordmark-copy"><strong>PELICAN</strong><small>POSTAL SERVICE</small></span>
+        </a>
+        <div class="flight-stamp"><span class="stamp-dot"></span> AIR MAIL, EVENTUALLY</div>
+        <button class="icon-button tide-button" id="tide" type="button" aria-label="Change the light of day" title="Change the light of day">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42m0-12.72-1.42 1.42m-9.88 9.88-1.42 1.42M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z"/></svg>
+          <span>CHANGE TIDE</span>
+        </button>
+      </header>
+
+      <main id="home" class="story">
+        <div class="story-kicker"><span>FIELD NOTE 08</span><i></i><span>THE FARAWAY COAST</span></div>
+        <h1>The long<br /><em>way home.</em></h1>
+        <p class="story-copy">Some letters are worth the view.<br />Some views are worth missing lunch.</p>
+        <div class="story-actions">
+          <button class="ride-button" id="ride" type="button" aria-pressed="true">
+            <span class="ride-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 18a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm14 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM8 15l3-7h3m-6 7h7l-4-7m0 0-2-2m2 2 2 3h3"/></svg></span>
+            <span class="ride-label">PAUSE THE RIDE</span>
+            <span class="ride-arrow" aria-hidden="true">↗</span>
+          </button>
+          <span class="ride-caption">A VERY SLOW DELIVERY</span>
+        </div>
+      </main>
+
+      <aside class="postcard" aria-label="Delivery details">
+        <div class="postcard-top"><span>DELIVERY LOG</span><span class="postmark">✳</span></div>
+        <div class="postcard-route"><span class="route-pin"></span><span>Somewhere over<br />the blue</span></div>
+        <div class="postcard-rule"></div>
+        <div class="postcard-bottom"><span>WIND</span><strong>GENTLE, MOSTLY</strong></div>
+      </aside>
+
+      <footer class="controls">
+        <div class="speed-control">
+          <label for="speed"><span>RIDE PACE</span><span class="speed-readout" id="speed-readout">LEISURELY</span></label>
+          <input id="speed" type="range" min="0" max="100" value="38" aria-label="Ride speed" />
+          <div class="speed-scale"><span>POST</span><span>EXPRESS</span></div>
+        </div>
+        <div class="look-hint"><span class="mouse-icon" aria-hidden="true"><i></i></span><span>DRAG TO LOOK<br />SCROLL TO WANDER</span></div>
+        <div class="edition"><span>VOL.</span><strong>01</strong><i></i><span>EST. THIS MORNING</span></div>
+      </footer>
+
+      <div class="loading-note" id="loading-note" role="status">FOLDING THE MAP<span>···</span></div>
+      <div class="toast" id="toast" aria-live="polite"></div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
