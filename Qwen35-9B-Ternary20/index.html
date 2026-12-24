@@ -42,10 +42,16 @@
           <span class="wordmark-copy"><strong>PELICAN</strong><small>POSTAL SERVICE</small></span>
         </a>
         <div class="flight-stamp"><span class="stamp-dot"></span> AIR MAIL, EVENTUALLY</div>
-        <button class="icon-button tide-button" id="tide" type="button" aria-label="Change the light of day" title="Change the light of day">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42m0-12.72-1.42 1.42m-9.88 9.88-1.42 1.42M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z"/></svg>
-          <span>CHANGE TIDE</span>
-        </button>
+        <div class="masthead-tools">
+          <button class="icon-button drift-button" id="drift" type="button" aria-label="Toggle slow camera drift" aria-pressed="false" title="Toggle slow camera drift">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.64-6.36M3 4v4h4m5-1v5l3 2"/><circle cx="12" cy="12" r="1"/></svg>
+            <span>DRIFT VIEW</span>
+          </button>
+          <button class="icon-button tide-button" id="tide" type="button" aria-label="Change the light of day" title="Change the light of day">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42m0-12.72-1.42 1.42m-9.88 9.88-1.42 1.42M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z"/></svg>
+            <span>CHANGE TIDE</span>
+          </button>
+        </div>
       </header>
 
       <main id="home" class="story">
@@ -75,7 +81,7 @@
           <input id="speed" type="range" min="0" max="100" value="38" aria-label="Ride speed" aria-valuetext="Leisurely pace" />
           <div class="speed-scale"><span>POST</span><span>EXPRESS</span></div>
         </div>
-        <div class="look-hint"><span class="mouse-icon" aria-hidden="true"><i></i></span><span>DRAG TO LOOK<br />SCROLL TO WANDER</span></div>
+        <div class="look-hint"><span class="mouse-icon" aria-hidden="true"><i></i></span><span>DRAG TO LOOK<br />SCROLL TO WANDER<br />T FOR A SLOW DRIFT</span></div>
         <div class="edition"><span>VOL.</span><strong>01</strong><i></i><span>EST. THIS MORNING</span></div>
       </footer>
 

@@ -1,6 +1,6 @@
 # The Long Way Home
 
-A tiny interactive travel postcard about a pelican who takes the scenic route. The pelican, bicycle, floating harbor, boardwalk, lighthouse, and atmosphere are assembled from procedural Three.js geometry; there are no downloaded scene assets.
+A tiny interactive travel postcard about a pelican who takes the scenic route. The pelican, bicycle, floating harbor, boardwalk, lighthouse, airborne mail, and atmosphere are assembled from procedural Three.js geometry; there are no downloaded scene assets.
 
 ## Preview
 
@@ -23,6 +23,7 @@ Three.js 0.188.0 and its OrbitControls addon load from jsDelivr. Google Fonts ar
 - Use the ride button to pause or resume.
 - Adjust the speed slider to set the pedal cadence and boardwalk drift.
 - Change the tide to shift the scene between dawn, honey hour, and blue hour.
+- Toggle a slow camera drift with the Drift View control or the T key; dragging returns camera control to you.
 - Press Space to pause or resume.
 - Press 0 to reset the camera after looking around.
 

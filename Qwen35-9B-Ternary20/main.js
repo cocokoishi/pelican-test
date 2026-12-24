@@ -9,6 +9,7 @@ const rideLabel = document.querySelector(".ride-label");
 const speedSlider = document.querySelector("#speed");
 const speedReadout = document.querySelector("#speed-readout");
 const tideButton = document.querySelector("#tide");
+const driftButton = document.querySelector("#drift");
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 180);
@@ -55,6 +56,7 @@ let activeMood = 0;
 let toastTimer = 0;
 let elapsed = 0;
 let mobileLayout = null;
+let autoDrift = false;
 let randomState = 0x5ea1e;
 
 function random() {
@@ -468,6 +470,33 @@ for (let i = 0; i < 13; i += 1) {
   dot.castShadow = false;
 }
 
+const courierEnvelope = new THREE.Group();
+const envelopePaper = standard("#fff0cb", 0.58);
+shapeMesh(courierEnvelope, (s) => {
+  s.moveTo(-0.28, -0.19);
+  s.lineTo(0.28, -0.19);
+  s.lineTo(0.28, 0.18);
+  s.lineTo(-0.28, 0.18);
+  s.closePath();
+}, envelopePaper, 0.055, 0.012);
+const foldInk = standard("#c77a58", 0.72);
+link(courierEnvelope, [-0.27, 0.16, 0.04], [0, -0.06, 0.045], 0.012, foldInk, 5);
+link(courierEnvelope, [0.27, 0.16, 0.04], [0, -0.06, 0.045], 0.012, foldInk, 5);
+link(courierEnvelope, [-0.27, -0.17, 0.04], [0, 0.035, 0.045], 0.01, foldInk, 5);
+link(courierEnvelope, [0.27, -0.17, 0.04], [0, 0.035, 0.045], 0.01, foldInk, 5);
+addMesh(courierEnvelope, new THREE.BoxGeometry(0.085, 0.085, 0.025), standard("#d6654e", 0.48), [0.17, 0.105, 0.06]);
+const courierSeal = addMesh(
+  courierEnvelope,
+  new THREE.CircleGeometry(0.042, 12),
+  new THREE.MeshBasicMaterial({ color: "#f7d58c" }),
+  [0.17, 0.105, 0.076],
+);
+courierSeal.castShadow = false;
+courierEnvelope.scale.setScalar(0.82);
+scene.add(courierEnvelope);
+const courierLight = new THREE.PointLight("#ffd49a", 3.5, 3.2, 2);
+scene.add(courierLight);
+
 function makeKite(x, y, z, scale, phase) {
   const kite = new THREE.Group();
   shapeMesh(kite, (s) => {
@@ -633,6 +662,27 @@ bike.add(basket);
 const crankGroup = new THREE.Group();
 crankGroup.position.copy(crank);
 bike.add(crankGroup);
+const gearMaterial = standard("#bd9664", 0.35, 0.55);
+const frontSprocket = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.027, 8, 48), gearMaterial);
+frontSprocket.position.z = 0.25;
+crankGroup.add(frontSprocket);
+const rearSprocket = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.023, 8, 40), gearMaterial);
+rearSprocket.position.z = 0.24;
+wheelGroups[0].add(rearSprocket);
+const chainCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(-1.58, 1.23, 0.34),
+  new THREE.Vector3(-1.18, 1.28, 0.34),
+  new THREE.Vector3(-0.65, 1.38, 0.34),
+  new THREE.Vector3(-0.15, 1.39, 0.34),
+  new THREE.Vector3(0.2, 1.2, 0.34),
+  new THREE.Vector3(0.2, 0.91, 0.34),
+  new THREE.Vector3(-0.15, 0.74, 0.34),
+  new THREE.Vector3(-0.65, 0.75, 0.34),
+  new THREE.Vector3(-1.18, 0.82, 0.34),
+  new THREE.Vector3(-1.78, 0.91, 0.34),
+  new THREE.Vector3(-1.78, 1.15, 0.34),
+], true, "centripetal");
+bike.add(new THREE.Mesh(new THREE.TubeGeometry(chainCurve, 64, 0.016, 6, true), gearMaterial));
 for (let side = 0; side < 2; side += 1) {
   const pedalArm = new THREE.Group();
   pedalArm.position.z = side === 0 ? 0.36 : -0.36;
@@ -835,6 +885,16 @@ function syncRideButton() {
   rideButton.setAttribute("aria-pressed", String(riding));
   rideLabel.textContent = riding ? "PAUSE THE RIDE" : "START THE RIDE";
 }
+function syncDriftButton() {
+  controls.autoRotate = autoDrift;
+  controls.autoRotateSpeed = 0.42;
+  driftButton.setAttribute("aria-pressed", String(autoDrift));
+}
+function toggleDrift() {
+  autoDrift = !autoDrift;
+  syncDriftButton();
+  showToast(autoDrift ? "THE POSTCARD IS TAKING THE SCENIC ROUTE" : "CAMERA BACK IN YOUR HANDS");
+}
 rideButton.addEventListener("click", () => {
   riding = !riding;
   syncRideButton();
@@ -849,8 +909,16 @@ speedSlider.addEventListener("input", () => {
   speedSlider.setAttribute("aria-valuetext", speedReadout.textContent.toLowerCase() + " pace");
 });
 tideButton.addEventListener("click", () => applyMood(activeMood + 1));
+driftButton.addEventListener("click", toggleDrift);
+controls.addEventListener("start", () => {
+  if (autoDrift) {
+    autoDrift = false;
+    syncDriftButton();
+  }
+});
 window.addEventListener("keydown", (event) => {
   const formIsFocused = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName);
+  if (!formIsFocused && !event.repeat && event.code === "KeyT") toggleDrift();
   if (!formIsFocused && !event.repeat && (event.code === "Digit0" || event.code === "Numpad0")) {
     event.preventDefault();
     camera.position.set(4.4, mobileLayout ? 6.65 : 5.8, 16.2);
@@ -937,6 +1005,12 @@ function animate() {
   for (const sweep of beaconSweeps) {
     sweep.rotation.y = Math.sin(elapsed * 0.22 + sweep.userData.phase) * 0.58 * motion;
   }
+  const deliveryPoint = routeCurve.getPointAt((0.19 + elapsed * 0.018 * motion) % 1);
+  courierEnvelope.position.copy(deliveryPoint);
+  courierEnvelope.position.y += Math.sin(elapsed * 2.1) * 0.08 * motion;
+  courierEnvelope.quaternion.copy(camera.quaternion);
+  courierEnvelope.rotateZ(Math.sin(elapsed * 2.4) * 0.08 * motion);
+  courierLight.position.copy(courierEnvelope.position);
 
   const positions = waterGeometry.attributes.position;
   for (let i = 0; i < positions.count; i += 1) {
@@ -971,4 +1045,5 @@ function animate() {
 }
 
 syncRideButton();
+syncDriftButton();
 animate();

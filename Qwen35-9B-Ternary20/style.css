@@ -28,6 +28,7 @@ button { color: inherit; }
 
 .masthead, .story, .postcard, .controls, .loading-note, .toast { position: absolute; z-index: 2; }
 .masthead { inset: 30px 4.1vw auto; display: flex; align-items: center; justify-content: space-between; }
+.masthead-tools { display: flex; align-items: center; gap: 20px; }
 .wordmark { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; }
 .wordmark-mark { display: grid; width: 39px; height: 39px; place-items: center; border: 1px solid rgba(25,58,61,.45); border-radius: 50%; }
 .wordmark-mark svg { width: 28px; }
@@ -94,6 +95,8 @@ input[type="range"]::-moz-range-thumb { width: 8px; height: 8px; border: 1px sol
 @media (max-width: 760px) {
   .scene-shell { min-height: min(620px, 100dvh); }
   .masthead { inset: 19px 22px auto; }
+  .masthead-tools { gap: 8px; }
+  .icon-button { gap: 6px; padding-left: 6px; font-size: 8px; }
   .flight-stamp { display: none; }
   .story { top: 8%; left: 8vw; max-width: 280px; }
   h1 { margin-top: 17px; font-size: clamp(58px, 14vw, 84px); }

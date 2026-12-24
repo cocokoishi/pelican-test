@@ -15,7 +15,6 @@
 - Confirmed JavaScript syntax with Node and checked the patch for whitespace errors.
 - Reviewed local Chromium renders at desktop and portrait sizes.
 - Pushed the scene and polish milestones to the repository's main branch.
-- Scheduled hourly self-review through the required 2026-12-25 09:02 UTC checkpoint, plus a final pass at that exact time.
 
 ## 2026-12-24 09:48 UTC — follow-up iteration
 
@@ -34,3 +33,20 @@
 - Narrowed the lighthouse beam after the first render showed an oversized diagonal flare.
 - Kept the specific WebGL message visible when the generic module-loading timer runs.
 - Refreshed the checked-in desktop preview image.
+
+## 2026-12-24 09:57 UTC — moving delivery
+
+- Added a small stamped envelope that follows the floating route, billows in the breeze, and carries its own warm glimmer.
+- Added front and rear sprockets and a visible chain to complete the bicycle drivetrain.
+
+## 2026-12-24 10:05 UTC — camera and continuity
+
+- Added a slow camera drift mode that yields back to the viewer as soon as they drag or zoom.
+- Added a keyboard shortcut for drift and kept the camera reset available at any time.
+- The first scheduled self-review could not see the local checkout and auto-paused. Re-enabled the hourly task with a public-repository clone fallback and kept the exact-deadline pass scheduled.
+
+## 2026-12-24 10:06 UTC — vehicle and view polish
+
+- Completed the bicycle drivetrain with a front ring, rear sprocket, and visible chain.
+- Added a moving postal envelope to the route and a slow camera-drift mode with manual takeover.
+- Reviewed desktop and portrait renders and refreshed the checked-in preview.
