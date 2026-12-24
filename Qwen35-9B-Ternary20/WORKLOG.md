@@ -221,3 +221,8 @@
 
 - Enlarged the mobile masthead controls to 36×42px hit areas while keeping the tide label and wordmark inside the 390px layout.
 - Reviewed the adjusted header at 390×844 and 320×568.
+
+## 2026-12-24 11:42 UTC — speed slider touch height
+
+- Expanded the mobile range input's touch area to 38px without changing its thin visual track.
+- Checked the bottom controls and delivery card at 320×568 and 390×844; they remain clear of each other.
