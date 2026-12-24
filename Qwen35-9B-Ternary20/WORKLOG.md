@@ -488,3 +488,8 @@
 
 - Disabled WebGL and confirmed the specific fallback notice, removal of the canvas from keyboard focus, and hiding of scene controls.
 - Reviewed the fallback screenshot; the remaining postcard content stays readable with no dead controls.
+
+## 2026-12-24 17:12 UTC — orbit and zoom stress pass
+
+- Dragged the camera into a steep side angle and zoomed after the InstancedMesh changes.
+- Confirmed the full boardwalk, brass details, wheel spokes, and pelican remain rendered with no page overflow.
