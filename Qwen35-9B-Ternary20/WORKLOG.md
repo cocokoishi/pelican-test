@@ -199,3 +199,7 @@
 
 - Tightened the masthead and control labels for the 761px–1024px range so the complete navigation stays on one line.
 - Reviewed 761×900 and 900×720 screenshots after the adjustment.
+
+## 2026-12-24 11:31 UTC — keyboard shortcut semantics
+
+- Added the camera orbit and zoom shortcuts to the focused scene canvas's `aria-keyshortcuts` metadata.
