@@ -67,6 +67,7 @@ let mobileLayout = null;
 let autoDrift = false;
 let lastProgressBucket = -1;
 let randomState = 0x5ea1e;
+let animationFrameId = null;
 
 function random() {
   randomState = (1664525 * randomState + 1013904223) >>> 0;
@@ -1102,7 +1103,11 @@ if (reducedMotion) {
 }
 
 function animate() {
-  requestAnimationFrame(animate);
+  if (document.hidden) {
+    animationFrameId = null;
+    return;
+  }
+  animationFrameId = requestAnimationFrame(animate);
   const delta = Math.min(clock.getDelta(), 0.04);
   elapsed += delta;
   const moodBlend = 1 - Math.exp(-delta * 3.1);
@@ -1211,6 +1216,15 @@ function animate() {
   renderer.render(scene, camera);
   if (!loadingNote.classList.contains("is-hidden")) loadingNote.classList.add("is-hidden");
 }
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    if (animationFrameId !== null) cancelAnimationFrame(animationFrameId);
+    animationFrameId = null;
+  } else if (animationFrameId === null) {
+    clock.getDelta();
+    animate();
+  }
+});
 
 syncRideButton();
 syncDriftButton();

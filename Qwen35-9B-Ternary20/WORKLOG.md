@@ -189,3 +189,8 @@
 
 - Reviewed the Rose Dusk screenshot and confirmed the mood control announces its updated accessible label.
 - Emulated reduced motion in Chromium and confirmed the ride and drift start paused with the `STILL POST` readout.
+
+## 2026-12-24 11:28 UTC — background render suspension
+
+- Stop scheduling WebGL frames while the tab is hidden and resume from a fresh clock delta when it becomes visible again.
+- Simulated the visibility transition in Chromium; frame requests stopped while hidden and resumed after returning.
