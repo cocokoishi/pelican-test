@@ -437,3 +437,7 @@
 
 - Documented the canvas keyboard model, live reduced-motion response, hidden-tab suspension, native letter dialog, forced-colors support, and WebGL/CDN fallback in the project README.
 - Checked the handoff text against the implemented controls and current browser reviews.
+
+## 2026-12-24 16:51 UTC — final export regression
+
+- Rechecked Save View after the geometry batching and responsive layout updates; Chromium exported a 1440×900 PNG from the 1440×900 scene without fallback or canvas errors.
