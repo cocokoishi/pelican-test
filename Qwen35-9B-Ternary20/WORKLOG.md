@@ -441,3 +441,8 @@
 ## 2026-12-24 16:51 UTC — final export regression
 
 - Rechecked Save View after the geometry batching and responsive layout updates; Chromium exported a 1440×900 PNG from the 1440×900 scene without fallback or canvas errors.
+
+## 2026-12-24 16:53 UTC — ride button semantics
+
+- Removed the pressed state from the ride control because its accessible action name changes between Pause and Start.
+- Confirmed the two action names in Chromium's accessibility tree and verified Space activates the ride from both the focused canvas and focused native button.

@@ -1024,7 +1024,6 @@ function applyMood(index) {
 }
 
 function syncRideButton() {
-  rideButton.setAttribute("aria-pressed", String(riding));
   rideLabel.textContent = riding ? "PAUSE THE RIDE" : "START THE RIDE";
 }
 function syncDriftButton() {
