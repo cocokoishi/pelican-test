@@ -297,3 +297,7 @@
 
 - Synced the browser theme color with Honey Hour, Rose Dusk, and Blue Hour when cycling the scene palette.
 - Confirmed the three visible mood labels and corresponding theme colors update in order.
+
+## 2026-12-24 12:15 UTC — compact portrait review
+
+- Reviewed the 320×480 portrait layout; story copy, ride action, postcard, and lower speed control remain within the viewport.
