@@ -377,16 +377,41 @@ scene.add(reflections);
 
 const deckMaterials = [standard("#b97851", 0.82), standard("#ce8a5b", 0.78), standard("#a96549", 0.84), standard("#d49360", 0.78)];
 const boardwalk = new THREE.Group();
+const plankGeometry = new THREE.BoxGeometry(0.72, 0.14, 3.6);
+const deckBatches = deckMaterials.map((material) => new THREE.InstancedMesh(plankGeometry, material, 9));
+const nailBatch = new THREE.InstancedMesh(
+  new THREE.BoxGeometry(0.055, 0.018, 0.14),
+  standard("#edbd79", 0.42, 0.35),
+  9,
+);
 const planks = [];
+const plankTransform = new THREE.Object3D();
+const nailTransform = new THREE.Object3D();
 for (let i = 0; i < 36; i += 1) {
-  const plank = addMesh(boardwalk, new THREE.BoxGeometry(0.72, 0.14, 3.6), deckMaterials[i % deckMaterials.length], [-14.5 + i * 0.83, 0.025, 0]);
-  plank.userData.baseX = plank.position.x;
-  planks.push(plank);
+  const baseX = -14.5 + i * 0.83;
+  const batch = deckBatches[i % deckBatches.length];
+  const instanceIndex = Math.floor(i / deckBatches.length);
+  plankTransform.position.set(baseX, 0.025, 0);
+  plankTransform.updateMatrix();
+  batch.setMatrixAt(instanceIndex, plankTransform.matrix);
+  planks.push({ baseX, batch, instanceIndex, nailIndex: i % 4 === 0 ? instanceIndex : -1 });
   if (i % 4 === 0) {
-    const brass = addMesh(plank, new THREE.BoxGeometry(0.055, 0.018, 0.14), standard("#edbd79", 0.42, 0.35), [0.2, 0.079, 1.48]);
-    brass.castShadow = false;
+    nailTransform.position.set(baseX + 0.2, 0.104, 1.48);
+    nailTransform.updateMatrix();
+    nailBatch.setMatrixAt(instanceIndex, nailTransform.matrix);
   }
 }
+for (const batch of deckBatches) {
+  batch.instanceMatrix.needsUpdate = true;
+  batch.castShadow = true;
+  batch.receiveShadow = true;
+  batch.frustumCulled = false;
+  boardwalk.add(batch);
+}
+nailBatch.instanceMatrix.needsUpdate = true;
+nailBatch.castShadow = false;
+nailBatch.frustumCulled = false;
+boardwalk.add(nailBatch);
 for (const z of [-1.72, 1.72]) {
   link(boardwalk, [-15, -0.17, z], [15, -0.17, z], 0.095, standard("#78503d", 0.87), 7);
   for (let x = -14; x <= 14; x += 2.8) {
@@ -1184,9 +1209,19 @@ function animate() {
   pedalPhase += delta * pace * 3.1 * motion;
   boardwalkDrift = (boardwalkDrift + travel) % 0.83;
   for (const plank of planks) {
-    plank.position.x = plank.userData.baseX - boardwalkDrift;
-    if (plank.position.x < -15.2) plank.position.x += 29.88;
+    let x = plank.baseX - boardwalkDrift;
+    if (x < -15.2) x += 29.88;
+    plankTransform.position.set(x, 0.025, 0);
+    plankTransform.updateMatrix();
+    plank.batch.setMatrixAt(plank.instanceIndex, plankTransform.matrix);
+    if (plank.nailIndex !== -1) {
+      nailTransform.position.set(x + 0.2, 0.104, 1.48);
+      nailTransform.updateMatrix();
+      nailBatch.setMatrixAt(plank.nailIndex, nailTransform.matrix);
+    }
   }
+  for (const batch of deckBatches) batch.instanceMatrix.needsUpdate = true;
+  nailBatch.instanceMatrix.needsUpdate = true;
   for (const wheel of wheelGroups) wheel.rotation.z -= travel / wheelRadius;
   updatePedalPose(pedalPhase);
   nearWingPivot.rotation.z = Math.sin(elapsed * 2.3) * 0.055 * motion + 0.03;

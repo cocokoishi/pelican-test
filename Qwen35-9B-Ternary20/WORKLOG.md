@@ -374,3 +374,8 @@
 
 - Captured the active ride at 1440×900 with the current on-screen keyboard hint, flying letter, and delivery progress visible.
 - Checked the preview composition and confirmed the page remains within the viewport before replacing the repository image.
+
+## 2026-12-24 16:19 UTC — instanced boardwalk
+
+- Batched 36 moving planks into four material-preserving `InstancedMesh` groups and their nine brass nails into one additional batch.
+- Reviewed the boardwalk at 1440×900 and 320×480; the planks, nail details, shadows, and responsive framing remain visible without page overflow.
