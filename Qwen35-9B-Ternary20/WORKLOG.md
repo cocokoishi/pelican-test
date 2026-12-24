@@ -531,3 +531,8 @@
 
 - Rechecked all 23 HTML IDs and their local label and ARIA references; there are no duplicates or unresolved targets.
 - Confirmed both module preload URLs still match the import map after the cold-start ordering fix.
+
+## 2026-12-24 17:51 UTC — compact control regression
+
+- Forced the longest waypoint label at 320×360; “Lighthouse reach” wraps inside the card without document overflow.
+- Rechecked pause, zero-speed delivery, Rose Dusk theme color, and Save View at 320×360; the progress stayed at 19%, the pace label read Snail Mail, and Save View produced the named PNG data URL.
