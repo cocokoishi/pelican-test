@@ -546,3 +546,8 @@
 
 - Emulated reduced motion after the scene loaded; the ride stayed paused and both pace labels changed to Still Post.
 - Restored normal motion and confirmed the selected Leisurely pace returned without restarting the ride at 320×360.
+
+## 2026-12-24 17:59 UTC — complete waypoint run
+
+- Ran the courier at full speed through all five live legs on 320×360: Outer Harbor (19%), Open Water (20%), Cloud Bank (40%), Lighthouse Reach (60%), and Home Stretch (80%).
+- Confirmed each route name matched its accessible progress phrase, the scene remained available, and the document stayed within 320×360 throughout.
