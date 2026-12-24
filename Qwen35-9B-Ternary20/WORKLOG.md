@@ -226,3 +226,8 @@
 
 - Expanded the mobile range input's touch area to 38px without changing its thin visual track.
 - Checked the bottom controls and delivery card at 320×568 and 390×844; they remain clear of each other.
+
+## 2026-12-24 11:43 UTC — keyboard focus path
+
+- Verified Tab focuses the scene canvas with a visible focus ring, then advances to the brand link.
+- Confirmed arrow keys are handled only while the canvas is focused, so normal links keep their keyboard behavior.
