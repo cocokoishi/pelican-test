@@ -347,7 +347,9 @@ canvas.addEventListener("pointermove", (event) => {
     -((event.clientY - bounds.top) / bounds.height) * 2 + 1,
   );
   rippleRaycaster.setFromCamera(ripplePointer, camera);
-  canvas.style.cursor = rippleRaycaster.intersectObject(courierEnvelope, true).length ? "pointer" : "";
+  const letterHit = rippleRaycaster.intersectObject(courierEnvelope, true)[0];
+  const waterHit = rippleRaycaster.intersectObject(water, false)[0];
+  canvas.style.cursor = letterHit && (!waterHit || letterHit.distance < waterHit.distance) ? "pointer" : "";
 });
 canvas.addEventListener("pointercancel", () => {
   pointerPress = null;

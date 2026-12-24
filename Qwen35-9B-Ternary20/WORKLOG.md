@@ -332,3 +332,8 @@
 
 - Added the R shortcut for a lower-left open-water target; verified a visible ripple at 320×568, 390×844, 700×360, and 1440×900.
 - Checked the letter dialog in forced-colors mode; text, border, close control, and backdrop remain high contrast.
+
+## 2026-12-24 15:44 UTC — courier letter hit target
+
+- Expanded the flying envelope's invisible 3D hit target and made its cursor indicate when the letter is clickable.
+- Confirmed the pointer opens the letter, the postmark button restores focus on close, and the visible water surface continues to produce its own ripple.
