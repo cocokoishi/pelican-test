@@ -318,3 +318,7 @@
 
 - Re-ran mood cycling, browser theme color, speed changes, keyboard orbit, drift stop, ride pause, camera reset, and a 320×568 water tap after the latest layout and fallback changes.
 - Confirmed the expected final control states and no page errors.
+
+## 2026-12-24 15:06 UTC — extended project checkpoint
+
+- Extended the required completion checkpoint to 2026-12-26 16:00 UTC and rescheduled the ongoing and final review tasks.

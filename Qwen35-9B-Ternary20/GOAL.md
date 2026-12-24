@@ -2,7 +2,7 @@
 
 **Project:** The Long Way Home — an original, interactive Three.js scene of a pelican riding a bicycle.  
 **Started:** 2026-12-24 09:03 UTC  
-**Required completion checkpoint:** 2026-12-25 09:02 UTC
+**Required completion checkpoint:** 2026-12-26 16:00 UTC
 
 ## The goal
 
