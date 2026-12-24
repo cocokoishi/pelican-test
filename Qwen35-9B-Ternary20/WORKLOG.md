@@ -558,3 +558,8 @@
 - Reviewed the letter and route trace together at 1440×900 and 320×360; the scene remained available and both documents stayed within their viewports.
 - Confirmed a live 19%→20% transition advances the route trace with the courier and switches the spoken progress to Open Water.
 - Refreshed the desktop preview to show the growing delivery trail.
+
+## 2026-12-24 18:05 UTC — route trace orbit pass
+
+- Dragged to a steep view and zoomed after adding the progress trace; the letter, trail, and delivery card remained rendered.
+- Confirmed the canvas and document stayed at 1440×900 with no fallback or page overflow.
