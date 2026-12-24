@@ -55,3 +55,8 @@
 
 - Connected the flying envelope's position to an accessible, live delivery meter on the postcard.
 - Compared fresh desktop and mobile renders; the card stays clear of the bicycle in both layouts.
+
+## 2026-12-24 10:10 UTC — interactive water
+
+- Added click and tap ripples on unobstructed water, with pointer-drag detection so looking around does not cast accidental ripples.
+- Reviewed the new prompt in a fresh desktop render and refreshed the project preview.

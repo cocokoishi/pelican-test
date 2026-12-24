@@ -256,6 +256,58 @@ const waterBase = Float32Array.from(waterPosition.array);
 const waterMaterial = new THREE.MeshStandardMaterial({ color: palette[0].water, roughness: 0.31, metalness: 0.12, side: THREE.DoubleSide });
 const water = addMesh(scene, waterGeometry, waterMaterial, [0, -1.85, -4]);
 water.receiveShadow = true;
+const rippleRaycaster = new THREE.Raycaster();
+const ripplePointer = new THREE.Vector2();
+const rippleGeometry = new THREE.TorusGeometry(0.12, 0.012, 7, 48);
+const ripples = [];
+let pointerPress = null;
+
+function addWaterRipple(point) {
+  const ring = new THREE.Mesh(
+    rippleGeometry,
+    new THREE.MeshBasicMaterial({
+      color: "#f6e7bd",
+      transparent: true,
+      opacity: 0.7,
+      depthWrite: false,
+      toneMapped: false,
+    }),
+  );
+  ring.position.copy(point);
+  ring.position.y += 0.018;
+  ring.rotation.x = -Math.PI / 2;
+  ring.userData.age = 0;
+  scene.add(ring);
+  ripples.push(ring);
+  if (ripples.length > 8) {
+    const oldest = ripples.shift();
+    scene.remove(oldest);
+    oldest.material.dispose();
+  }
+  showToast("THE SEA ANSWERED");
+}
+
+canvas.addEventListener("pointerdown", (event) => {
+  if (event.button !== 0) return;
+  pointerPress = { id: event.pointerId, x: event.clientX, y: event.clientY };
+});
+canvas.addEventListener("pointerup", (event) => {
+  if (!pointerPress || pointerPress.id !== event.pointerId) return;
+  const movement = Math.hypot(event.clientX - pointerPress.x, event.clientY - pointerPress.y);
+  pointerPress = null;
+  if (movement > 7) return;
+  const bounds = canvas.getBoundingClientRect();
+  ripplePointer.set(
+    ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
+    -((event.clientY - bounds.top) / bounds.height) * 2 + 1,
+  );
+  rippleRaycaster.setFromCamera(ripplePointer, camera);
+  const firstHit = rippleRaycaster.intersectObjects(scene.children, true)[0];
+  if (firstHit && firstHit.object === water) addWaterRipple(firstHit.point);
+});
+canvas.addEventListener("pointercancel", () => {
+  pointerPress = null;
+});
 
 const reflectionMaterial = new THREE.MeshBasicMaterial({
   color: "#ffd99b", transparent: true, opacity: 0.14, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -1052,6 +1104,18 @@ function animate() {
   for (const mote of dustMotes) {
     mote.position.y += Math.sin(elapsed * 1.7 + mote.userData.phase) * 0.0008 * motion;
     mote.material.opacity = 0.5 + (Math.sin(elapsed * 2.1 + mote.userData.phase) + 1) * 0.2;
+  }
+  for (let i = ripples.length - 1; i >= 0; i -= 1) {
+    const ripple = ripples[i];
+    ripple.userData.age += delta * (reducedMotion ? 0.42 : 1);
+    const progress = Math.min(ripple.userData.age / 1.25, 1);
+    ripple.scale.setScalar(1 + progress * 4.5);
+    ripple.material.opacity = (1 - progress) * 0.7;
+    if (progress >= 1) {
+      scene.remove(ripple);
+      ripple.material.dispose();
+      ripples.splice(i, 1);
+    }
   }
   controls.update();
   renderer.render(scene, camera);

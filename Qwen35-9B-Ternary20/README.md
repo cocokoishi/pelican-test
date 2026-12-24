@@ -25,6 +25,7 @@ Three.js 0.188.0 and its OrbitControls addon load from jsDelivr. Google Fonts ar
 - Change the tide to shift the scene between dawn, honey hour, and blue hour.
 - Toggle a slow camera drift with the Drift View control or the T key; dragging returns camera control to you.
 - Follow the airborne letter through the sky and watch its live progress on the delivery card.
+- Click an open patch of water to send out a ripple.
 - Press Space to pause or resume.
 - Press 0 to reset the camera after looking around.
 
