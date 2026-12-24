@@ -446,3 +446,8 @@
 
 - Removed the pressed state from the ride control because its accessible action name changes between Pause and Start.
 - Confirmed the two action names in Chromium's accessibility tree and verified Space activates the ride from both the focused canvas and focused native button.
+
+## 2026-12-24 16:55 UTC — live motion preference after button update
+
+- Rechecked reduced-motion transitions: the ride pauses and reads STILL POST; restoring normal motion restores the pace label without restarting the ride.
+- Confirmed Space resumes the ride and updates the changing action label after the preference returns to normal.
