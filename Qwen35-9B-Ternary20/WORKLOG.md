@@ -399,3 +399,8 @@
 
 - Confirmed a tap on the flying envelope still opens the letter after wheel and boardwalk instancing.
 - Confirmed an open-water tap at 1440×900 still creates its ripple and acknowledgement.
+
+## 2026-12-24 16:28 UTC — remote font fallback
+
+- Blocked both Google Fonts origins at 320×480; the system-font fallback kept the scene available and the page within the viewport.
+- Restored the font requests and confirmed the scene remained available without introducing layout overflow.
