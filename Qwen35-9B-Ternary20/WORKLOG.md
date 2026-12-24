@@ -305,3 +305,7 @@
 ## 2026-12-24 12:16 UTC — mobile hit-area measurements
 
 - Measured each 320px masthead control at 36×42px and the ride-speed slider at 38px tall in Chromium.
+
+## 2026-12-24 12:17 UTC — repository landing page
+
+- Added a root README with the project preview, quick local run command, and a link to the detailed folder guide.
