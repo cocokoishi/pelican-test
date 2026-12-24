@@ -592,19 +592,24 @@ const routeCurve = new THREE.CatmullRomCurve3([
   new THREE.Vector3(-0.4, 4.3, -15), new THREE.Vector3(6.8, 5.3, -15),
   new THREE.Vector3(11.8, 4.1, -11.2),
 ]);
+const routeDots = [];
 scene.add(new THREE.Mesh(
   new THREE.TubeGeometry(routeCurve, 80, 0.022, 8, false),
   new THREE.MeshBasicMaterial({ color: "#f6d59d", transparent: true, opacity: 0.52 }),
 ));
 for (let i = 0; i < 13; i += 1) {
   const point = routeCurve.getPoint(i / 12);
+  const dotColor = i % 3 === 0 ? "#ffe5ac" : "#e99b76";
   const dot = addMesh(
     scene,
     new THREE.SphereGeometry(i % 3 === 0 ? 0.065 : 0.04, 9, 7),
-    new THREE.MeshBasicMaterial({ color: i % 3 === 0 ? "#ffe5ac" : "#e99b76" }),
+    new THREE.MeshBasicMaterial({ color: dotColor, transparent: true, opacity: 0.72, depthWrite: false }),
     [point.x, point.y, point.z],
   );
   dot.castShadow = false;
+  dot.userData.waypointIndex = i;
+  dot.userData.baseColor = dotColor;
+  routeDots.push(dot);
 }
 
 const courierEnvelope = new THREE.Group();
@@ -1268,6 +1273,13 @@ function animate() {
     mailProgress.setAttribute("aria-valuetext", "Delivery is " + percent + " percent complete, " + leg.phrase);
     mailProgressLabel.textContent = String(percent).padStart(2, "0") + "%";
     if (routeStop.textContent !== leg.label) routeStop.textContent = leg.label;
+    const nextWaypoint = Math.ceil(deliveryProgress * (routeDots.length - 1));
+    for (const dot of routeDots) {
+      const isNext = dot.userData.waypointIndex === nextWaypoint;
+      dot.scale.setScalar(isNext ? 1.65 : 1);
+      dot.material.color.set(isNext ? "#fff4ce" : dot.userData.baseColor);
+      dot.material.opacity = isNext ? 1 : 0.72;
+    }
     lastProgressBucket = progressBucket;
   }
 
