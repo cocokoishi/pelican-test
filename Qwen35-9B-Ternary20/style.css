@@ -61,6 +61,11 @@ h1 em { color: #b6533d; font-weight: 500; }
 .postcard-top { display: flex; justify-content: space-between; align-items: center; font: 8px var(--mono); letter-spacing: .15em; opacity: .75; }
 .postmark { display: grid; place-items: center; width: 23px; height: 23px; border: 1px solid rgba(255,246,223,.6); border-radius: 50%; font-size: 14px; }
 .postcard-route { display: flex; align-items: flex-start; gap: 10px; margin: 17px 0 13px; font: 500 17px/1.15 var(--serif); }
+.postcard-progress { margin: 0 0 12px; }
+.postcard-progress-label { display: flex; justify-content: space-between; margin-bottom: 5px; color: rgba(255,246,223,.66); font: 7px var(--mono); letter-spacing: .1em; }
+.postcard-progress-label strong { color: #f5c782; font-weight: 400; }
+.postcard-track { height: 2px; overflow: hidden; background: rgba(255,246,223,.2); }
+.postcard-track i { display: block; width: 100%; height: 100%; transform: scaleX(.19); transform-origin: left center; background: #edbc78; }
 .route-pin { position: relative; width: 8px; height: 8px; flex: 0 0 auto; margin-top: 4px; border: 1px solid #f4af75; border-radius: 50%; }
 .route-pin::after { content: ""; position: absolute; left: 3px; top: 7px; height: 17px; border-left: 1px dotted #f4af75; }
 .postcard-rule { border-top: 1px solid rgba(255,246,223,.22); }
@@ -103,6 +108,7 @@ input[type="range"]::-moz-range-thumb { width: 8px; height: 8px; border: 1px sol
   .story-copy { font-size: 12px; margin-top: 16px; margin-bottom: 20px; }
   .postcard { right: 14px; bottom: 91px; width: 128px; padding: 10px; }
   .postcard-route { margin: 11px 0 9px; font-size: 14px; }
+  .postcard-progress { margin-bottom: 9px; }
   .postcard-bottom { margin-top: 8px; }
   .controls { inset: auto 22px 20px; grid-template-columns: 1fr auto; gap: 10px; }
   .speed-control { width: min(170px, 44vw); }

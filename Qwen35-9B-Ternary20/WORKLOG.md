@@ -50,3 +50,8 @@
 - Completed the bicycle drivetrain with a front ring, rear sprocket, and visible chain.
 - Added a moving postal envelope to the route and a slow camera-drift mode with manual takeover.
 - Reviewed desktop and portrait renders and refreshed the checked-in preview.
+
+## 2026-12-24 10:08 UTC — live route status
+
+- Connected the flying envelope's position to an accessible, live delivery meter on the postcard.
+- Compared fresh desktop and mobile renders; the card stays clear of the bicycle in both layouts.

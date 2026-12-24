@@ -10,6 +10,9 @@ const speedSlider = document.querySelector("#speed");
 const speedReadout = document.querySelector("#speed-readout");
 const tideButton = document.querySelector("#tide");
 const driftButton = document.querySelector("#drift");
+const mailProgress = document.querySelector("#mail-progress");
+const mailProgressLabel = document.querySelector("#mail-progress-label");
+const mailProgressMeter = document.querySelector("#mail-progress-meter");
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 180);
@@ -57,6 +60,7 @@ let toastTimer = 0;
 let elapsed = 0;
 let mobileLayout = null;
 let autoDrift = false;
+let lastProgressBucket = -1;
 let randomState = 0x5ea1e;
 
 function random() {
@@ -1005,12 +1009,22 @@ function animate() {
   for (const sweep of beaconSweeps) {
     sweep.rotation.y = Math.sin(elapsed * 0.22 + sweep.userData.phase) * 0.58 * motion;
   }
-  const deliveryPoint = routeCurve.getPointAt((0.19 + elapsed * 0.018 * motion) % 1);
+  const deliveryProgress = (0.19 + elapsed * 0.018 * motion) % 1;
+  const deliveryPoint = routeCurve.getPointAt(deliveryProgress);
   courierEnvelope.position.copy(deliveryPoint);
   courierEnvelope.position.y += Math.sin(elapsed * 2.1) * 0.08 * motion;
   courierEnvelope.quaternion.copy(camera.quaternion);
   courierEnvelope.rotateZ(Math.sin(elapsed * 2.4) * 0.08 * motion);
   courierLight.position.copy(courierEnvelope.position);
+  mailProgressMeter.style.transform = "scaleX(" + deliveryProgress.toFixed(3) + ")";
+  const progressBucket = Math.floor(deliveryProgress * 20);
+  if (progressBucket !== lastProgressBucket) {
+    const percent = Math.round(deliveryProgress * 100);
+    mailProgress.setAttribute("aria-valuenow", String(percent));
+    mailProgress.setAttribute("aria-valuetext", "Delivery is " + percent + " percent complete");
+    mailProgressLabel.textContent = String(percent).padStart(2, "0") + "%";
+    lastProgressBucket = progressBucket;
+  }
 
   const positions = waterGeometry.attributes.position;
   for (let i = 0; i < positions.count; i += 1) {
