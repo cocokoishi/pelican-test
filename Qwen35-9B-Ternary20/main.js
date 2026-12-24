@@ -15,6 +15,9 @@ const tideButton = document.querySelector("#tide");
 const driftButton = document.querySelector("#drift");
 const saveViewButton = document.querySelector("#save-view");
 const resetViewButton = document.querySelector("#reset-view");
+const letterDialog = document.querySelector("#letter-dialog");
+const openLetterButton = document.querySelector("#open-letter");
+const closeLetterButton = document.querySelector("#close-letter");
 const mailProgress = document.querySelector("#mail-progress");
 const mailProgressLabel = document.querySelector("#mail-progress-label");
 const mailProgressMeter = document.querySelector("#mail-progress-meter");
@@ -315,11 +318,29 @@ canvas.addEventListener("pointerup", (event) => {
     -((event.clientY - bounds.top) / bounds.height) * 2 + 1,
   );
   rippleRaycaster.setFromCamera(ripplePointer, camera);
+  const letterHit = rippleRaycaster.intersectObject(courierEnvelope, true)[0];
+  const waterHit = rippleRaycaster.intersectObject(water, false)[0];
+  if (letterHit && (!waterHit || letterHit.distance < waterHit.distance)) {
+    openLetter();
+    return;
+  }
   const firstHit = rippleRaycaster.intersectObjects(scene.children, true)[0];
-  if (firstHit && firstHit.object === water) addWaterRipple(firstHit.point, event.clientX, event.clientY);
+  if (!firstHit) return;
+  if (firstHit.object === water) addWaterRipple(firstHit.point, event.clientX, event.clientY);
+});
+canvas.addEventListener("pointermove", (event) => {
+  if (pointerPress || event.pointerType === "touch") return;
+  const bounds = canvas.getBoundingClientRect();
+  ripplePointer.set(
+    ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
+    -((event.clientY - bounds.top) / bounds.height) * 2 + 1,
+  );
+  rippleRaycaster.setFromCamera(ripplePointer, camera);
+  canvas.style.cursor = rippleRaycaster.intersectObject(courierEnvelope, true).length ? "pointer" : "";
 });
 canvas.addEventListener("pointercancel", () => {
   pointerPress = null;
+  canvas.style.cursor = "";
 });
 
 const reflectionMaterial = new THREE.MeshBasicMaterial({
@@ -561,6 +582,12 @@ const courierSeal = addMesh(
   [0.17, 0.105, 0.076],
 );
 courierSeal.castShadow = false;
+const envelopeHitTarget = new THREE.Mesh(
+  new THREE.SphereGeometry(0.42, 12, 8),
+  new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0, colorWrite: false, depthWrite: false }),
+);
+envelopeHitTarget.name = "letter-hit-target";
+courierEnvelope.add(envelopeHitTarget);
 courierEnvelope.scale.setScalar(0.82);
 scene.add(courierEnvelope);
 const courierLight = new THREE.PointLight("#ffd49a", 3.5, 3.2, 2);
@@ -1023,6 +1050,9 @@ function returnToPostcard() {
   resetCamera();
   showToast("BACK TO THE POSTCARD");
 }
+function openLetter() {
+  if (!letterDialog.open) letterDialog.showModal();
+}
 rideButton.addEventListener("click", () => {
   riding = !riding;
   syncRideButton();
@@ -1036,6 +1066,8 @@ tideButton.addEventListener("click", () => applyMood(activeMood + 1));
 driftButton.addEventListener("click", toggleDrift);
 saveViewButton.addEventListener("click", downloadSceneView);
 resetViewButton.addEventListener("click", returnToPostcard);
+openLetterButton.addEventListener("click", openLetter);
+closeLetterButton.addEventListener("click", () => letterDialog.close());
 controls.addEventListener("start", () => {
   if (autoDrift) {
     autoDrift = false;

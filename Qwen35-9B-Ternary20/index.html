@@ -34,6 +34,7 @@
         Drag or use a pointer to orbit the scene. Scroll to zoom. Tap or click open water to make a ripple.
         Press Space to pause or resume the ride, T to toggle slow camera drift, and 0 to reset the camera.
         When the scene has keyboard focus, use the arrow keys to orbit and Page Up or Page Down to zoom.
+        Click the flying letter or its postmark to read the note.
       </p>
       <div class="paper-grain" aria-hidden="true"></div>
       <div class="edge-shade" aria-hidden="true"></div>
@@ -84,7 +85,7 @@
       </main>
 
       <aside class="postcard" aria-label="Delivery details">
-        <div class="postcard-top"><span>DELIVERY LOG</span><span class="postmark">✳</span></div>
+        <div class="postcard-top"><span>DELIVERY LOG</span><button class="postmark letter-button" id="open-letter" type="button" aria-label="Read the letter from the postal pilot" title="Read the letter">✳</button></div>
         <div class="postcard-route"><span class="route-pin"></span><span>Somewhere over<br />the blue</span></div>
         <div class="postcard-progress" id="mail-progress" role="progressbar" aria-label="Aerial delivery progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="19" aria-valuetext="Delivery is 19 percent complete">
           <div class="postcard-progress-label"><span>ON ITS WAY</span><strong id="mail-progress-label">19%</strong></div>
@@ -94,13 +95,22 @@
         <div class="postcard-bottom"><span>WIND</span><strong id="wind-readout">GENTLE, MOSTLY</strong></div>
       </aside>
 
+      <dialog class="letter-dialog" id="letter-dialog" aria-labelledby="letter-title" aria-describedby="letter-copy">
+        <button class="letter-close" id="close-letter" type="button" aria-label="Close the letter">×</button>
+        <div class="letter-kicker">PELICAN POSTAL SERVICE · AIR MAIL, EVENTUALLY</div>
+        <h2 id="letter-title">FOR WHOEVER FINDS THIS</h2>
+        <p id="letter-copy">Dear kind stranger,<br /><br />The map said short. The sea said slow. I took the long blue way home.<br /><br />If you can see the water, it worked.</p>
+        <p class="letter-signature">— YOUR PELICAN</p>
+        <div class="letter-footnote">FIELD NOTE 08 · THE FARAWAY COAST</div>
+      </dialog>
+
       <footer class="controls">
         <div class="speed-control">
           <label for="speed"><span>RIDE PACE</span><span class="speed-readout" id="speed-readout">LEISURELY</span></label>
           <input id="speed" type="range" min="0" max="100" value="38" aria-label="Ride speed" aria-valuetext="Leisurely pace" />
           <div class="speed-scale"><span>POST</span><span>EXPRESS</span></div>
         </div>
-        <div class="look-hint"><span class="mouse-icon" aria-hidden="true"><i></i></span><span>DRAG OR ARROWS TO LOOK<br />T FOR A SLOW DRIFT<br />PGUP / DN TO ZOOM · 0 TO RESET<br />CLICK SEA FOR A RIPPLE</span></div>
+        <div class="look-hint"><span class="mouse-icon" aria-hidden="true"><i></i></span><span>DRAG OR ARROWS TO LOOK<br />T FOR A SLOW DRIFT<br />PGUP / DN TO ZOOM · 0 TO RESET<br />CLICK SEA FOR A RIPPLE · LETTER TO READ</span></div>
         <div class="edition"><span>VOL.</span><strong>01</strong><i></i><span>EST. THIS MORNING</span></div>
       </footer>
 

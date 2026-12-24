@@ -27,6 +27,7 @@ Three.js 0.188.0 and its OrbitControls addon load from jsDelivr. Google Fonts ar
 - Save the current 3D view as a PNG image.
 - Toggle a slow camera drift with the Drift View control or the T key; manual camera controls stop the drift.
 - Follow the airborne letter through the sky and watch its live progress on the delivery card.
+- Click the flying letter or its postmark to read a note from the postal pilot.
 - Click an open patch of water to send out a ripple.
 - Press Space to pause or resume.
 - Press 0 to reset the camera after looking around.

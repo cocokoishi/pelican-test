@@ -322,3 +322,8 @@
 ## 2026-12-24 15:06 UTC — extended project checkpoint
 
 - Extended the required completion checkpoint to 2026-12-26 16:00 UTC and rescheduled the ongoing and final review tasks.
+
+## 2026-12-24 15:34 UTC — interactive courier letter
+
+- Added a native letter dialog reachable from the postmark button and the flying envelope's expanded 3D hit target.
+- Verified keyboard focus enters and returns from the dialog, the letter fits at 320×480, and water taps still produce ripples instead of opening the letter.
