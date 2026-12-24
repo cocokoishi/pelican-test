@@ -243,3 +243,8 @@
 - A 700×360 viewport wrapped the title to three lines and clipped the ride button.
 - Added a compact short-landscape layout that preserves the main title, ride button, postcard, and lower controls.
 - Rechecked the layout at 700×360 and 640×360.
+
+## 2026-12-24 11:52 UTC — landscape story accessibility
+
+- Kept the short-landscape story copy available to screen readers while clipping it out of the compact visual layout.
+- Rechecked the 700×360 render after changing the copy's presentation.
