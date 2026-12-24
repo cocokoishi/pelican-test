@@ -89,3 +89,7 @@
 ## 2026-12-24 10:31 UTC — interaction review
 
 - Used a local browser session to exercise tide switching, camera drift, scene export, and the water click. The tide label changed, drift reported pressed, a PNG data URL was produced, and the water click showed its response toast.
+
+## 2026-12-24 10:33 UTC — identity polish
+
+- Added a small original pelican favicon to complete the browser tab identity.
