@@ -313,3 +313,8 @@
 ## 2026-12-24 12:19 UTC — accessibility tree review
 
 - Inspected Chromium's accessibility tree: the scene is exposed as a named Canvas with its interaction instructions, and the buttons, slider, and delivery progress expose their labels.
+
+## 2026-12-24 12:21 UTC — narrow interaction regression pass
+
+- Re-ran mood cycling, browser theme color, speed changes, keyboard orbit, drift stop, ride pause, camera reset, and a 320×568 water tap after the latest layout and fallback changes.
+- Confirmed the expected final control states and no page errors.
