@@ -359,3 +359,8 @@
 
 - Replaced 36 independently drawn wheel-spoke meshes with two `InstancedMesh` batches sharing one spoke geometry.
 - Compared the 1440×900 rendering and reviewed the complete scene at 320×480; both retain the wheel detail and render without page overflow.
+
+## 2026-12-24 16:06 UTC — visible Space shortcut
+
+- Added the Space-to-pause shortcut to the desktop's on-screen look hint and strengthened its text contrast over the sea.
+- Reviewed the four-line hint at 1440×900; it remains centered and the page stays within the viewport.

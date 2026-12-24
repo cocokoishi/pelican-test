@@ -95,7 +95,7 @@ input[type="range"]::-moz-range-track { height: 1px; background: rgba(25,58,61,.
 input[type="range"]::-webkit-slider-thumb { width: 9px; height: 9px; margin-top: -4px; appearance: none; border: 1px solid var(--ink); border-radius: 50%; background: #f7e6c9; box-shadow: 0 0 0 3px rgba(25,58,61,.13); }
 input[type="range"]::-moz-range-thumb { width: 8px; height: 8px; border: 1px solid var(--ink); border-radius: 50%; background: #f7e6c9; box-shadow: 0 0 0 3px rgba(25,58,61,.13); }
 .speed-scale { margin-top: 4px; opacity: .52; font-size: 7px; }
-.look-hint { justify-self: center; display: flex; align-items: center; gap: 10px; color: rgba(25,58,61,.6); font: 8px/1.5 var(--mono); letter-spacing: .09em; }
+.look-hint { justify-self: center; display: flex; align-items: center; gap: 10px; color: rgba(25,58,61,.82); font: 8px/1.5 var(--mono); letter-spacing: .09em; }
 .mouse-icon { position: relative; display: block; width: 15px; height: 21px; border: 1px solid rgba(25,58,61,.58); border-radius: 8px; }
 .mouse-icon i { position: absolute; left: 6px; top: 4px; width: 1px; height: 4px; background: currentColor; animation: scroll 1.4s ease-in-out infinite; }
 .edition { display: flex; align-items: center; gap: 8px; font: 8px var(--mono); letter-spacing: .12em; opacity: .65; }
