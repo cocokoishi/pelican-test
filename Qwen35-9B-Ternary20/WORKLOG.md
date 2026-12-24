@@ -348,3 +348,9 @@
 - Tightened letter spacing for short landscape screens; confirmed the full dialog fits at 700×360 with no page overflow.
 - Declared the canvas's T, R, 0, and Space shortcuts alongside orbit and zoom keys, then exercised each action in Chromium.
 - Rechecked live reduced-motion changes: the ride pauses, the pace label updates, and normal motion restores the selected pace without restarting the ride.
+
+## 2026-12-24 16:01 UTC — fallback and export review
+
+- Blocked the Three.js CDN to confirm the connection message, unavailable-scene focus cleanup, and successful recovery after restoring the module.
+- Confirmed Save View downloads a 1440×900 PNG at a 1440×900 viewport.
+- Inspected Chromium's accessibility tree for named controls and states, delivery progress, the ride-speed slider, and the named letter dialog.
