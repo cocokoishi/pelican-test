@@ -519,3 +519,4 @@
 
 - Guarded the boardwalk instance updates, wheel rotations, and pedal limb transforms behind positive travel so paused or zero-speed scenes do not upload unchanged drivetrain matrices.
 - Rechecked both pause and active ride at Snail Mail speed on a 320×360 viewport; delivery stayed at 19% and the canvas stayed within its viewport.
+- Confirmed the positive-travel path still advances from 19% to 20% at full speed and switches the route to Open Water.
