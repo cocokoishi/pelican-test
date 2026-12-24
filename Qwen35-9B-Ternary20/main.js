@@ -1032,6 +1032,8 @@ const onMotionPreferenceChange = (event) => {
   if (reducedMotion) {
     riding = false;
     syncRideButton();
+    autoDrift = false;
+    syncDriftButton();
     speedReadout.textContent = "STILL POST";
     windReadout.textContent = "SOFT BREEZE";
     speedSlider.setAttribute("aria-valuetext", "still post pace");

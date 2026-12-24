@@ -141,3 +141,7 @@
 ## 2026-12-24 11:02 UTC — portal motion
 
 - Added a slow parallax sway to the route arch so the landmark moves subtly with the harbor atmosphere.
+
+## 2026-12-24 11:03 UTC — reduced-motion consistency
+
+- Stopped auto camera drift as well as pedaling when a live system change enables reduced motion.
