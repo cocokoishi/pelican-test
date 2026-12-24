@@ -493,3 +493,7 @@
 
 - Dragged the camera into a steep side angle and zoomed after the InstancedMesh changes.
 - Confirmed the full boardwalk, brass details, wheel spokes, and pelican remain rendered with no page overflow.
+
+## 2026-12-24 17:16 UTC — keyboard drift stop
+
+- Retested with the local preview server online: T turns camera drift on, and a canvas-focused Arrow Left stops it and updates the drift button's pressed state.
