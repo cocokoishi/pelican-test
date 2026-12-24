@@ -69,6 +69,7 @@ let elapsed = 0;
 let mobileLayout = null;
 let autoDrift = false;
 let lastProgressBucket = -1;
+let deliveryProgress = 0.19;
 let randomState = 0x5ea1e;
 let animationFrameId = null;
 
@@ -1205,7 +1206,7 @@ function animate() {
   }
   archGroup.rotation.y = Math.sin(elapsed * 0.12) * 0.08 * motion;
   archGroup.rotation.z = Math.sin(elapsed * 0.09) * 0.025 * motion;
-  const deliveryProgress = (0.19 + elapsed * 0.018 * motion) % 1;
+  deliveryProgress = (deliveryProgress + delta * 0.018 * pace * motion) % 1;
   const deliveryPoint = routeCurve.getPointAt(deliveryProgress);
   courierEnvelope.position.copy(deliveryPoint);
   courierEnvelope.position.y += Math.sin(elapsed * 2.1) * 0.08 * motion;

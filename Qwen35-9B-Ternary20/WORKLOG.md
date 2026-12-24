@@ -364,3 +364,8 @@
 
 - Added the Space-to-pause shortcut to the desktop's on-screen look hint and strengthened its text contrast over the sea.
 - Reviewed the four-line hint at 1440×900; it remains centered and the page stays within the viewport.
+
+## 2026-12-24 16:14 UTC — ride-linked delivery progress
+
+- Made the envelope and delivery percentage advance with accumulated riding pace, so pause and zero speed hold the current position.
+- Chromium confirmed the percentage stayed fixed while paused and at zero speed, then advanced from 35% to 40% after riding resumed at full speed.
