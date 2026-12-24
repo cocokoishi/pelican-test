@@ -53,8 +53,9 @@ controls.update();
 
 const clock = new THREE.Clock();
 const worldX = 1.5;
-let riding = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+let reducedMotion = motionPreference.matches;
+let riding = !reducedMotion;
 let rideSpeed = 0.38;
 let pedalPhase = 0.38;
 let boardwalkDrift = 0;
@@ -1026,6 +1027,21 @@ window.addEventListener("keydown", (event) => {
     showToast(riding ? "DELIVERY RESUMED" : "A SMALL TEA BREAK");
   }
 });
+const onMotionPreferenceChange = (event) => {
+  reducedMotion = event.matches;
+  if (reducedMotion) {
+    riding = false;
+    syncRideButton();
+    speedReadout.textContent = "STILL POST";
+    windReadout.textContent = "SOFT BREEZE";
+    speedSlider.setAttribute("aria-valuetext", "still post pace");
+  } else {
+    updateSpeedReadout();
+  }
+  showToast(reducedMotion ? "THE WORLD IS MOVING MORE GENTLY" : "FULL BREEZE RESTORED");
+};
+if (motionPreference.addEventListener) motionPreference.addEventListener("change", onMotionPreferenceChange);
+else motionPreference.addListener(onMotionPreferenceChange);
 
 function resize() {
   const width = window.innerWidth;

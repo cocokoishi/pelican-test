@@ -133,3 +133,7 @@
 - Adjusted the ring again after the interaction screenshot showed its line was still too faint.
 - Added a screen-space echo over the accepted water click so the ripple remains readable above the moving surface.
 - Enlarged the echo's first frame so it reads clearly before the expansion animation begins.
+
+## 2026-12-24 10:58 UTC — live motion preference
+
+- Applied operating-system reduced-motion changes immediately while the page remains open, pausing the ride when reduced motion is enabled.
