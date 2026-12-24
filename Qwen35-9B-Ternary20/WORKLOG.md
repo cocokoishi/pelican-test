@@ -455,3 +455,8 @@
 ## 2026-12-24 16:56 UTC — small-screen scene export
 
 - Confirmed Save View exports a 320×360 PNG at a 320×360 short-portrait viewport, with the page and canvas both within the same bounds.
+
+## 2026-12-24 16:59 UTC — dynamic speed slider name
+
+- Removed the slider's static `aria-label` so its associated visible label carries the current pace in the accessible name.
+- Chromium's accessibility tree now reports RIDE PACE LEISURELY initially and RIDE PACE SNAIL MAIL when speed is set to zero.
