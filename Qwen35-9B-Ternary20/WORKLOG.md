@@ -647,3 +647,8 @@
 - Cycled through the new mood in Chromium and confirmed its active label and theme color. Reviewed the rendered scene at desktop size; its cream title and copy remain readable against the dusk sky.
 - Checked increased contrast and forced colors in Moonpost. Controls keep dark text on their light surfaces, the delivery card uses a solid backdrop and stronger border, and forced colors returns title, controls, and card to system text and canvas colors.
 - Confirmed the page stays within the 320×360 mobile viewport with the new mood active.
+
+## 2026-12-25 02:09 UTC — Moonpost preview
+
+- Captured a clean 1440×900 Moonpost frame without keyboard focus or toast overlays and added it to the README beside the Honey Hour preview.
+- Reviewed the saved screenshot and confirmed it shows the new crescent control, cool sky, warm boardwalk, courier, and live delivery card.

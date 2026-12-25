@@ -10,9 +10,11 @@ A tiny interactive travel postcard about a pelican who takes the scenic route. T
 - Floating islands, a looping boardwalk, a lighthouse sweep, clouds, birds, a kite, and a flying letter on a 13-beacon route with a smooth lit trail and a gently pulsing next marker.
 - Instanced deck planks and wheel spokes keep repeated geometry compact while the world moves.
 
-## Preview
+## Previews
 
-![Desktop view of the pelican postal pilot crossing the floating boardwalk](./preview.png)
+![Honey Hour: the pelican postal pilot crossing the floating boardwalk](./preview.png)
+
+![Moonpost: the pelican and flying letter beneath a cool blue night sky](./moonpost-preview.png)
 
 ## Run it
 
