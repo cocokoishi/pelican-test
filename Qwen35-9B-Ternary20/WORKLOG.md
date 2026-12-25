@@ -662,3 +662,9 @@
 
 - Added F on the focused scene canvas to enter or leave full-screen view, with a polite state toast and Escape support.
 - Verified F enters the scene shell, F exits it, Escape exits it, and F on the speed slider leaves full screen off.
+
+## 2026-12-25 04:00 UTC — touch full-screen control
+
+- Added a visible Full Screen toggle to the scene tools and synchronized its accessible pressed state and changing action name with the browser full-screen state.
+- At 320×360, the five header controls remained 36×42px with a small gap after the wordmark and no page overflow. A touch-style click entered full screen, and Escape restored the button to its off state.
+- Confirmed the five-control header also fits at 1024×768 and 1440×900.

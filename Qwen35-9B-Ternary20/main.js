@@ -15,6 +15,7 @@ const tideButton = document.querySelector("#tide");
 const driftButton = document.querySelector("#drift");
 const saveViewButton = document.querySelector("#save-view");
 const resetViewButton = document.querySelector("#reset-view");
+const fullscreenButton = document.querySelector("#fullscreen-view");
 const letterDialog = document.querySelector("#letter-dialog");
 const openLetterButton = document.querySelector("#open-letter");
 const closeLetterButton = document.querySelector("#close-letter");
@@ -1155,6 +1156,13 @@ function toggleSceneFullscreen() {
   }
   sceneShell.requestFullscreen().catch(() => showToast("FULL SCREEN IS UNAVAILABLE HERE"));
 }
+function syncFullscreenButton() {
+  const isFullscreen = Boolean(document.fullscreenElement);
+  fullscreenButton.setAttribute("aria-pressed", String(isFullscreen));
+  fullscreenButton.setAttribute("aria-label", isFullscreen ? "Exit full-screen scene" : "Enter full-screen scene");
+  fullscreenButton.title = isFullscreen ? "Exit full-screen scene" : "Enter full-screen scene";
+  fullscreenButton.querySelector("span").textContent = isFullscreen ? "EXIT FULL SCREEN" : "FULL SCREEN";
+}
 function openLetter() {
   if (!letterDialog.open) letterDialog.showModal();
 }
@@ -1171,6 +1179,7 @@ tideButton.addEventListener("click", () => applyMood(activeMood + 1));
 driftButton.addEventListener("click", toggleDrift);
 saveViewButton.addEventListener("click", downloadSceneView);
 resetViewButton.addEventListener("click", returnToPostcard);
+fullscreenButton.addEventListener("click", toggleSceneFullscreen);
 openLetterButton.addEventListener("click", openLetter);
 closeLetterButton.addEventListener("click", () => letterDialog.close());
 controls.addEventListener("start", () => {
@@ -1207,6 +1216,7 @@ window.addEventListener("keydown", (event) => {
   }
 });
 document.addEventListener("fullscreenchange", () => {
+  syncFullscreenButton();
   showToast(document.fullscreenElement ? "THE HARBOR, FULL SCREEN" : "BACK TO THE POSTCARD");
 });
 const onMotionPreferenceChange = (event) => {
@@ -1410,4 +1420,5 @@ document.addEventListener("visibilitychange", () => {
 
 syncRideButton();
 syncDriftButton();
+syncFullscreenButton();
 animate();

@@ -35,7 +35,7 @@ Three.js 0.188.0 and its OrbitControls addon load from jsDelivr. Google Fonts ar
 - Adjust the speed slider to set the pedal cadence and boardwalk drift.
 - Change the tide to shift the scene between Honey Hour, Rose Dusk, Blue Hour, and Moonpost, or press M with the scene focused.
 - Save the current 3D view as a PNG named for its light palette.
-- Focus the 3D scene and press F for full-screen viewing; press F again or Escape to leave.
+- Use the Full Screen control, or focus the 3D scene and press F; press F again or Escape to leave.
 - Toggle a slow camera drift with the Drift View control or the T key; manual camera controls stop the drift.
 - Follow the airborne letter from Outer Harbor through Open Water, Cloud Bank, Lighthouse Reach, and the Home Stretch; the delivery card tracks each leg.
 - Click the flying letter or its postmark to read a note from the postal pilot.
