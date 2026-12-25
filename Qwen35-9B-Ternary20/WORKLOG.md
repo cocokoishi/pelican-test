@@ -652,3 +652,8 @@
 
 - Captured a clean 1440×900 Moonpost frame without keyboard focus or toast overlays and added it to the README beside the Honey Hour preview.
 - Reviewed the saved screenshot and confirmed it shows the new crescent control, cool sky, warm boardwalk, courier, and live delivery card.
+
+## 2026-12-25 02:11 UTC — mood-named scene exports
+
+- Changed Save View downloads to include the active light palette in the PNG filename, so saved scenes can be kept together without ambiguous duplicate names.
+- Checked the generated names in Chromium for Honey Hour and Moonpost: `the-long-way-home-honey-hour.png` and `the-long-way-home-moonpost.png`.

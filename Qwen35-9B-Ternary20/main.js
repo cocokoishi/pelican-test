@@ -1104,7 +1104,7 @@ function updateSpeedReadout() {
 function downloadSceneView() {
   renderer.render(scene, camera);
   const download = document.createElement("a");
-  download.download = "the-long-way-home.png";
+  download.download = "the-long-way-home-" + palette[activeMood].id + ".png";
   download.href = canvas.toDataURL("image/png");
   download.click();
   showToast("A LITTLE BIT OF THE HARBOR, SAVED");
