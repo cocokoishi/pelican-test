@@ -679,3 +679,8 @@
 
 - Kept the Full Screen control's accessible name stable and used `aria-pressed` for its actual state, while the visible label still changes between entering and exiting.
 - Chromium's accessibility tree reports “Full-screen scene view” with pressed=false/true/false across Space activation and Escape exit.
+
+## 2026-12-25 04:08 UTC — goal checklist refresh
+
+- Updated the persisted goal checklist to capture the four light moods, full-screen viewing, mood-named exports, mobile controls, contrast modes, and renderer recovery now present in the project.
+- Kept the required 2026-12-26 16:00 UTC checkpoint and the rule to make useful changes rather than wait.
