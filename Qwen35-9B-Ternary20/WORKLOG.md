@@ -700,3 +700,8 @@
 
 - Forced WebGL context loss and restoration while Moonpost was active. The fallback hid the unavailable scene, and restoration returned its canvas description, tab focus, and controls.
 - Captured the restored frame and confirmed the shader and separate crescent geometry rendered together after recovery.
+
+## 2026-12-25 04:30 UTC — Moonpost PNG export
+
+- Exported the active Moonpost scene through Save View after the crescent and sky-shader changes.
+- Verified the real download name `the-long-way-home-moonpost.png`, 1440×900 PNG dimensions, and the crescent in the exported frame.
