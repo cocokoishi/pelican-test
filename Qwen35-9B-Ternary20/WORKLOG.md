@@ -705,3 +705,8 @@
 
 - Exported the active Moonpost scene through Save View after the crescent and sky-shader changes.
 - Verified the real download name `the-long-way-home-moonpost.png`, 1440×900 PNG dimensions, and the crescent in the exported frame.
+
+## 2026-12-25 05:15 UTC — repository landing gallery
+
+- Added the Moonpost preview to the repository-root README so both the warm opening scene and the crescent night route are visible from the GitHub landing page.
+- Confirmed the two README image paths resolve to the checked 1440×900 PNGs.
