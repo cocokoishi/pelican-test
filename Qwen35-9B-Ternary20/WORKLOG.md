@@ -573,3 +573,8 @@
 
 - Increased the route trace to 160 points and now extend its draw range as the courier advances, without replacing the static vertex buffer.
 - Instrumented a 320×360 full-speed pass; the trace advanced from vertices 36 to 38 as delivery crossed 20% into Open Water, with no fallback or overflow.
+
+## 2026-12-25 01:10 UTC — reset target relation
+
+- Linked Reset View to the scene canvas with `aria-controls` so its affected view is explicit in the accessibility tree.
+- Confirmed Chromium exposes the canvas relationship and that activating Reset View after Drift restores `aria-pressed="false"` with the scene still available.
