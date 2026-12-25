@@ -578,3 +578,8 @@
 
 - Linked Reset View to the scene canvas with `aria-controls` so its affected view is explicit in the accessibility tree.
 - Confirmed Chromium exposes the canvas relationship and that activating Reset View after Drift restores `aria-pressed="false"` with the scene still available.
+
+## 2026-12-25 01:11 UTC — forced-colors waypoint fit
+
+- Reviewed the longest waypoint name in forced-colors mode at 320×360; its text stayed black on white and wrapped within the delivery card.
+- Confirmed the scene remained available and the document stayed within the viewport.
