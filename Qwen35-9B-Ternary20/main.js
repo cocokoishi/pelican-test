@@ -80,6 +80,23 @@ const deliveryLegs = [
 ];
 let randomState = 0x5ea1e;
 let animationFrameId = null;
+let contextRecoveryTimer = 0;
+let sceneHasRendered = false;
+
+canvas.addEventListener("webglcontextlost", (event) => {
+  event.preventDefault();
+  window.clearTimeout(contextRecoveryTimer);
+  window.markSceneUnavailable?.("THE HARBOR LOST ITS WAY — RECONNECTING");
+  contextRecoveryTimer = window.setTimeout(() => {
+    window.markSceneUnavailable?.("THE HARBOR COULD NOT RECONNECT — TRY RELOADING");
+  }, 10000);
+});
+canvas.addEventListener("webglcontextrestored", () => {
+  window.clearTimeout(contextRecoveryTimer);
+  contextRecoveryTimer = 0;
+  window.markSceneAvailable?.();
+  showToast("THE HARBOR IS BACK IN MOTION");
+});
 
 function random() {
   randomState = (1664525 * randomState + 1013904223) >>> 0;
@@ -1350,7 +1367,10 @@ function animate() {
   }
   controls.update();
   renderer.render(scene, camera);
-  if (!loadingNote.classList.contains("is-hidden")) loadingNote.classList.add("is-hidden");
+  if (!sceneHasRendered) {
+    sceneHasRendered = true;
+    window.markSceneAvailable?.();
+  }
 }
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {

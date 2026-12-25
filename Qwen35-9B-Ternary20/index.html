@@ -31,7 +31,7 @@
   </head>
   <body>
     <div class="scene-shell">
-      <canvas id="world" tabindex="0" aria-label="A 3D pelican riding a bicycle along a floating sea boardwalk" aria-describedby="scene-instructions" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown PageUp PageDown T R 0 Space"></canvas>
+      <canvas id="world" tabindex="0" aria-label="A 3D pelican riding a bicycle along a floating sea boardwalk" aria-describedby="scene-instructions" aria-busy="true" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown PageUp PageDown T R 0 Space"></canvas>
       <p class="visually-hidden" id="scene-instructions">
         Drag or use a pointer to orbit the scene. Scroll to zoom. Tap or click open water to make a ripple.
         Press Space to pause or resume the ride, T to toggle slow camera drift, R to send a ripple toward open water in the lower-left, and 0 to reset the camera.
@@ -52,12 +52,12 @@
           <span class="wordmark-copy"><strong>PELICAN</strong><small>POSTAL SERVICE</small></span>
         </a>
         <div class="flight-stamp"><span class="stamp-dot"></span> AIR MAIL, EVENTUALLY</div>
-        <div class="masthead-tools">
-          <button class="icon-button drift-button" id="drift" type="button" aria-label="Toggle slow camera drift" aria-keyshortcuts="T" aria-pressed="false" title="Toggle slow camera drift">
+        <div class="masthead-tools" role="group" aria-label="Scene tools">
+          <button class="icon-button drift-button" id="drift" type="button" aria-label="Toggle slow camera drift" aria-controls="world" aria-keyshortcuts="T" aria-pressed="false" title="Toggle slow camera drift">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.64-6.36M3 4v4h4m5-1v5l3 2"/><circle cx="12" cy="12" r="1"/></svg>
             <span>DRIFT VIEW</span>
           </button>
-          <button class="icon-button save-button" id="save-view" type="button" aria-label="Download a picture of the 3D scene" title="Save a picture of the 3D scene">
+          <button class="icon-button save-button" id="save-view" type="button" aria-label="Download a picture of the 3D scene" aria-controls="world" title="Save a picture of the 3D scene">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 16v4h14v-4"/></svg>
             <span>SAVE VIEW</span>
           </button>
@@ -65,7 +65,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2.1 5.4M4 5v6h6"/><path d="M12 8v4l2.5 1.5"/></svg>
             <span>RESET VIEW</span>
           </button>
-          <button class="icon-button tide-button" id="tide" type="button" aria-label="Change the light of day; current mood: honey hour" title="Change the light of day">
+          <button class="icon-button tide-button" id="tide" type="button" aria-label="Change the light of day; current mood: honey hour" aria-controls="world" title="Change the light of day">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42m0-12.72-1.42 1.42m-9.88 9.88-1.42 1.42M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z"/></svg>
             <span>CHANGE TIDE</span>
           </button>
@@ -77,7 +77,7 @@
         <h1>The long<br /><em>way home.</em></h1>
         <p class="story-copy">Some letters are worth the view.<br />Some views are worth missing lunch.</p>
         <div class="story-actions">
-          <button class="ride-button" id="ride" type="button" aria-keyshortcuts="Space">
+          <button class="ride-button" id="ride" type="button" aria-controls="world" aria-keyshortcuts="Space">
             <span class="ride-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 18a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm14 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM8 15l3-7h3m-6 7h7l-4-7m0 0-2-2m2 2 2 3h3"/></svg></span>
             <span class="ride-label">PAUSE THE RIDE</span>
             <span class="ride-arrow" aria-hidden="true">↗</span>
@@ -87,7 +87,7 @@
       </main>
 
       <aside class="postcard" aria-label="Delivery details">
-        <div class="postcard-top"><span>DELIVERY LOG</span><button class="postmark letter-button" id="open-letter" type="button" aria-label="Read the letter from the postal pilot" title="Read the letter">✳</button></div>
+        <div class="postcard-top"><span>DELIVERY LOG</span><button class="postmark letter-button" id="open-letter" type="button" aria-label="Read the letter from the postal pilot" aria-controls="letter-dialog" title="Read the letter">✳</button></div>
         <div class="postcard-route"><span class="route-pin"></span><span id="route-stop" aria-live="polite" aria-atomic="true">Outer harbor</span></div>
         <div class="postcard-progress" id="mail-progress" role="progressbar" aria-label="Aerial delivery progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="19" aria-valuetext="Delivery is 19 percent complete, leaving the outer harbor">
           <div class="postcard-progress-label"><span>ON ITS WAY</span><strong id="mail-progress-label">19%</strong></div>
@@ -106,10 +106,10 @@
         <div class="letter-footnote">FIELD NOTE 08 · THE FARAWAY COAST</div>
       </dialog>
 
-      <footer class="controls">
+      <footer class="controls" aria-label="Scene controls">
         <div class="speed-control">
           <label for="speed"><span>RIDE PACE</span><span class="speed-readout" id="speed-readout">LEISURELY</span></label>
-          <input id="speed" type="range" min="0" max="100" value="38" aria-valuetext="Leisurely pace" />
+          <input id="speed" type="range" min="0" max="100" value="38" aria-controls="world" aria-valuetext="Leisurely pace" />
           <div class="speed-scale"><span>POST</span><span>EXPRESS</span></div>
         </div>
         <div class="look-hint"><span class="mouse-icon" aria-hidden="true"><i></i></span><span>DRAG OR ARROWS TO LOOK<br />T FOR A SLOW DRIFT · SPACE TO PAUSE<br />PGUP / DN TO ZOOM · 0 TO RESET<br />R OR CLICK SEA FOR A RIPPLE · LETTER TO READ</span></div>
@@ -125,24 +125,41 @@
         const note = document.querySelector("#loading-note");
         const shell = document.querySelector(".scene-shell");
         const canvas = document.querySelector("#world");
-        if (!note || !shell || shell.classList.contains("is-scene-unavailable")) return;
+        if (!note || !shell || !canvas) return;
+        canvas.setAttribute("aria-busy", "false");
         note.textContent = message;
+        note.classList.remove("is-hidden");
         note.classList.add("is-error");
         shell.classList.add("is-scene-unavailable");
         canvas.removeAttribute("tabindex");
         canvas.removeAttribute("aria-describedby");
         canvas.setAttribute("aria-hidden", "true");
-        document.querySelector("#scene-instructions")?.remove();
+        document.querySelector("#scene-instructions")?.setAttribute("aria-hidden", "true");
+      };
+      const markSceneAvailable = () => {
+        const note = document.querySelector("#loading-note");
+        const shell = document.querySelector(".scene-shell");
+        const canvas = document.querySelector("#world");
+        const instructions = document.querySelector("#scene-instructions");
+        if (!note || !shell || !canvas) return;
+        shell.classList.remove("is-scene-unavailable");
+        note.classList.remove("is-error");
+        note.classList.add("is-hidden");
+        canvas.setAttribute("tabindex", "0");
+        canvas.setAttribute("aria-describedby", "scene-instructions");
+        canvas.removeAttribute("aria-hidden");
+        canvas.setAttribute("aria-busy", "false");
+        instructions?.removeAttribute("aria-hidden");
       };
       window.markSceneUnavailable = markSceneUnavailable;
+      window.markSceneAvailable = markSceneAvailable;
       document.querySelector("#scene-module").addEventListener("error", () => {
         markSceneUnavailable("THE WIND IS BLOCKING THE HARBOR — CHECK YOUR CONNECTION");
       }, { once: true });
       window.setTimeout(() => {
         const note = document.querySelector("#loading-note");
         if (note && !note.classList.contains("is-hidden") && !note.classList.contains("is-error")) {
-          note.textContent = "THE WIND IS TAKING ITS TIME — CHECK YOUR CONNECTION";
-          note.classList.add("is-error");
+          markSceneUnavailable("THE WIND IS TAKING ITS TIME — CHECK YOUR CONNECTION");
         }
       }, 12000);
     </script>

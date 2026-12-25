@@ -628,3 +628,10 @@
 
 - Dragged the camera, immediately applied Arrow Left on the focused canvas, then compared the view with a frame 1.8 seconds later.
 - The keyboard nudge held its new angle without residual pointer damping; the scene stayed available at 1440×900.
+
+## 2026-12-25 01:51 UTC — loading recovery and increased contrast
+
+- Added a canvas busy state that ends after the first rendered frame, plus reversible scene availability so recovered contexts restore the canvas description, keyboard focus, and scene controls.
+- Simulated a blocked Three.js CDN request in Chromium; the fallback hid scene controls, removed the canvas from the tab order, and hid its instructions from assistive technology. Reloaded with the CDN restored and confirmed the canvas returned to its normal accessible state.
+- Used `WEBGL_lose_context` to force context loss and restoration; confirmed the reconnecting fallback, recovered canvas state, and polite “harbor is back” toast.
+- Increased contrast around the delivery card, its postmark, progress track, slider readout, and small scene controls. At 320×360, every masthead tool remained inside the viewport, the page measured exactly 320×360, and the card text stayed light on its dark surface.

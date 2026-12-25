@@ -233,6 +233,21 @@ input[type="range"]::-moz-range-thumb { width: 8px; height: 8px; border: 1px sol
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .screen-ripple { animation-duration: .3s !important; }
 }
+@media (prefers-contrast: more) {
+  h1 em { color: #873a2c; }
+  .story-copy, .story-kicker, .look-hint, .edition, .flight-stamp, .ride-caption, .wordmark-copy small,
+  .speed-readout, .speed-scale, .letter-kicker, .letter-footnote { color: var(--ink); opacity: 1; }
+  .postcard-top, .postcard-progress-label, .postcard-bottom { color: var(--paper); opacity: 1; }
+  .icon-button, .ride-button { border: 1px solid var(--ink); background: rgba(255,247,233,.96); }
+  .mouse-icon { border-color: var(--ink); }
+  .postmark { border-color: var(--paper); }
+  .postcard { color: var(--paper); border-color: var(--paper); background: #103f43; box-shadow: 0 0 0 1px var(--ink); backdrop-filter: none; }
+  .postcard-track { background: rgba(255,247,233,.55); }
+  .postcard-rule { border-color: rgba(255,247,233,.6); }
+  .postcard-progress-label strong, .postcard-bottom strong { color: var(--paper); }
+  .loading-note { border: 1px solid var(--ink); background: var(--paper); }
+  .toast { border: 1px solid var(--paper); background: #103f43; }
+}
 @media (forced-colors: active) {
   body { color: CanvasText; background: Canvas; }
   .paper-grain, .edge-shade { display: none; }
