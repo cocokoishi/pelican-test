@@ -30,7 +30,7 @@
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <div class="scene-shell">
+    <div class="scene-shell" data-mood="honey-hour">
       <canvas id="world" tabindex="0" aria-label="A 3D pelican riding a bicycle along a floating sea boardwalk" aria-describedby="scene-instructions" aria-busy="true" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown PageUp PageDown T M R 0 Space"></canvas>
       <p class="visually-hidden" id="scene-instructions">
         Drag or use a pointer to orbit the scene. Scroll to zoom. Tap or click open water to make a ripple.
@@ -66,7 +66,7 @@
             <span>RESET VIEW</span>
           </button>
           <button class="icon-button tide-button" id="tide" type="button" aria-label="Change the light of day; current mood: honey hour" aria-controls="world" aria-keyshortcuts="M" title="Change the light of day">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42m0-12.72-1.42 1.42m-9.88 9.88-1.42 1.42M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><g class="tide-day-icon"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42m0-12.72-1.42 1.42m-9.88 9.88-1.42 1.42M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z"/></g><path class="tide-night-icon" d="M20.1 15.4A8.5 8.5 0 0 1 8.6 3.9 8.5 8.5 0 1 0 20.1 15.4Z"/></svg>
             <span>CHANGE TIDE</span>
           </button>
         </div>

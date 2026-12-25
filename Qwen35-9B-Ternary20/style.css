@@ -49,6 +49,7 @@ button { color: inherit; }
 .stamp-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--coral); box-shadow: 0 0 0 4px rgba(231,121,88,.15); }
 .icon-button { display: flex; align-items: center; gap: 9px; border: 0; padding: 10px 0 10px 10px; background: transparent; font: 9px var(--mono); letter-spacing: .1em; cursor: pointer; }
 .icon-button svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.4; stroke-linecap: round; }
+.tide-night-icon { display: none; }
 .icon-button:hover span { text-decoration: underline; text-underline-offset: 4px; }
 
 .story { top: 23%; left: 10.2vw; max-width: 430px; pointer-events: none; }
@@ -116,6 +117,27 @@ input[type="range"]::-moz-range-thumb { width: 8px; height: 8px; border: 1px sol
 .letter-copy { margin: 0; font-size: 13px; line-height: 1.75; }
 .letter-signature { margin: 20px 0 26px; color: #b6533d; text-align: right; font: 500 11px var(--mono); letter-spacing: .08em; }
 .letter-footnote { padding-top: 12px; border-top: 1px solid rgba(25,58,61,.2); }
+
+.scene-shell[data-mood="moonpost"] .edge-shade {
+  background: linear-gradient(90deg, rgba(14,31,52,.28), transparent 45%, rgba(18,39,58,.12)), linear-gradient(0deg, rgba(11,29,48,.32), transparent 23%, transparent 72%, rgba(28,48,70,.12));
+}
+.scene-shell[data-mood="moonpost"] .wordmark, .scene-shell[data-mood="moonpost"] .icon-button,
+.scene-shell[data-mood="moonpost"] .ride-button, .scene-shell[data-mood="moonpost"] .controls { color: #fff0d5; }
+.scene-shell[data-mood="moonpost"] .wordmark-mark { border-color: rgba(255,240,213,.7); }
+.scene-shell[data-mood="moonpost"] .wordmark-copy small, .scene-shell[data-mood="moonpost"] .flight-stamp,
+.scene-shell[data-mood="moonpost"] .story-kicker, .scene-shell[data-mood="moonpost"] .story-copy,
+.scene-shell[data-mood="moonpost"] .ride-caption, .scene-shell[data-mood="moonpost"] .look-hint,
+.scene-shell[data-mood="moonpost"] .edition { color: #fff0d5; opacity: 1; }
+.scene-shell[data-mood="moonpost"] h1 { color: #fff7e6; text-shadow: 0 2px 20px rgba(16,34,55,.26); }
+.scene-shell[data-mood="moonpost"] h1 em { color: #ffc092; }
+.scene-shell[data-mood="moonpost"] .speed-readout { color: #ffd197; }
+.scene-shell[data-mood="moonpost"] input[type="range"]::-webkit-slider-runnable-track,
+.scene-shell[data-mood="moonpost"] input[type="range"]::-moz-range-track { background: rgba(255,240,213,.64); }
+.scene-shell[data-mood="moonpost"] .mouse-icon { border-color: rgba(255,240,213,.78); }
+.scene-shell[data-mood="moonpost"] .ride-button { border-color: rgba(255,240,213,.72); background: rgba(22,43,66,.35); }
+.scene-shell[data-mood="moonpost"] .postcard { background: rgba(27,48,69,.86); border-color: rgba(255,240,213,.42); }
+.scene-shell[data-mood="moonpost"] .tide-day-icon { display: none; }
+.scene-shell[data-mood="moonpost"] .tide-night-icon { display: inline; }
 
 @keyframes scroll { 0%, 100% { transform: translateY(0); opacity: .45; } 50% { transform: translateY(4px); opacity: 1; } }
 @keyframes sea-ripple { to { transform: translate(-50%,-50%) scale(8.5); opacity: 0; } }
@@ -247,6 +269,9 @@ input[type="range"]::-moz-range-thumb { width: 8px; height: 8px; border: 1px sol
   .postcard-progress-label strong, .postcard-bottom strong { color: var(--paper); }
   .loading-note { border: 1px solid var(--ink); background: var(--paper); }
   .toast { border: 1px solid var(--paper); background: #103f43; }
+  .scene-shell[data-mood="moonpost"] .icon-button, .scene-shell[data-mood="moonpost"] .ride-button { color: var(--ink); }
+  .scene-shell[data-mood="moonpost"] h1 em { color: #ffd2a7; }
+  .scene-shell[data-mood="moonpost"] .postcard { color: var(--paper); border-color: var(--paper); background: #103f43; box-shadow: 0 0 0 1px var(--ink); backdrop-filter: none; }
 }
 @media (forced-colors: active) {
   body { color: CanvasText; background: Canvas; }
@@ -262,4 +287,14 @@ input[type="range"]::-moz-range-thumb { width: 8px; height: 8px; border: 1px sol
   .letter-dialog h2, .letter-kicker, .letter-copy, .letter-signature, .letter-footnote, .letter-close { color: CanvasText; }
   .letter-dialog::backdrop { background: Canvas; }
   input[type="range"]::-webkit-slider-runnable-track, input[type="range"]::-moz-range-track { background: ButtonText; }
+  .scene-shell[data-mood="moonpost"] .wordmark, .scene-shell[data-mood="moonpost"] .icon-button,
+  .scene-shell[data-mood="moonpost"] .ride-button, .scene-shell[data-mood="moonpost"] .controls { color: CanvasText; }
+  .scene-shell[data-mood="moonpost"] h1, .scene-shell[data-mood="moonpost"] h1 em,
+  .scene-shell[data-mood="moonpost"] .story-copy, .scene-shell[data-mood="moonpost"] .story-kicker,
+  .scene-shell[data-mood="moonpost"] .flight-stamp, .scene-shell[data-mood="moonpost"] .ride-caption,
+  .scene-shell[data-mood="moonpost"] .look-hint, .scene-shell[data-mood="moonpost"] .edition { color: CanvasText; }
+  .scene-shell[data-mood="moonpost"] .ride-button, .scene-shell[data-mood="moonpost"] .icon-button,
+  .scene-shell[data-mood="moonpost"] .postcard { border-color: ButtonText; background: Canvas; }
+  .scene-shell[data-mood="moonpost"] .postcard { color: CanvasText; }
+  .scene-shell[data-mood="moonpost"] .speed-readout { color: LinkText; }
 }

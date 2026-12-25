@@ -640,3 +640,10 @@
 
 - Added M as a shortcut for the three light palettes and exposed it on the scene canvas and Change Tide button.
 - Updated the keyboard instructions and README, then checked in Chromium that M cycles from the focused canvas or tide button and does nothing while the speed slider is focused.
+
+## 2026-12-25 02:04 UTC — Moonpost lighting
+
+- Added a fourth, cool Moonpost palette with a blue-violet sky, warm horizon, matching browser theme color, night-adapted scene copy, and a crescent icon on the light control.
+- Cycled through the new mood in Chromium and confirmed its active label and theme color. Reviewed the rendered scene at desktop size; its cream title and copy remain readable against the dusk sky.
+- Checked increased contrast and forced colors in Moonpost. Controls keep dark text on their light surfaces, the delivery card uses a solid backdrop and stronger border, and forced colors returns title, controls, and card to system text and canvas colors.
+- Confirmed the page stays within the 320×360 mobile viewport with the new mood active.
