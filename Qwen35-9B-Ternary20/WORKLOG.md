@@ -668,3 +668,9 @@
 - Added a visible Full Screen toggle to the scene tools and synchronized its accessible pressed state and changing action name with the browser full-screen state.
 - At 320×360, the five header controls remained 36×42px with a small gap after the wordmark and no page overflow. A touch-style click entered full screen, and Escape restored the button to its off state.
 - Confirmed the five-control header also fits at 1024×768 and 1440×900.
+
+## 2026-12-25 04:04 UTC — easier pace control
+
+- Expanded the desktop ride-speed slider hit area to 32px and its visible thumb to 16px, keeping negative margins so the slim control row does not grow.
+- Preserved 38px mobile targets and the compact 1024×500 layout with explicit responsive margins.
+- Measured slider targets at 32px on 1440×900 and 1024×500, and 38px on 320×360 and 700×360. All pages stayed within their viewport; reviewed the larger thumb in the desktop render.

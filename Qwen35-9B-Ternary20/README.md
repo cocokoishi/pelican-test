@@ -49,6 +49,7 @@ Three.js 0.188.0 and its OrbitControls addon load from jsDelivr. Google Fonts ar
 
 - The scene canvas has an accessible name, shortcut instructions, and a busy state that clears after the first rendered frame or an initialization failure.
 - Scene tools are grouped and linked to the canvas; T, 0, and Space shortcuts are exposed on their matching controls and work with those controls focused.
+- The ride-pace slider keeps a 32px desktop hit area and a 38px mobile target, with a 16px visible thumb.
 - The scene responds when reduced-motion or increased-contrast preferences change and suspends its animation loop in hidden tabs.
 - Increased contrast strengthens secondary copy, controls, and the delivery card while preserving the scene artwork.
 - The courier note uses a native dialog, restores focus on close, and keeps its text and close button visible in forced-colors mode.
