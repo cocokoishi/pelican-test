@@ -618,3 +618,8 @@
 
 - Saved the authored camera state before resetting OrbitControls, clearing leftover orbit and pan damping from the previous drag.
 - Dragged to a new angle, reset immediately, and compared the composition after 1.8 seconds; the authored framing stayed fixed and drift remained off.
+
+## 2026-12-25 01:33 UTC — drift reset across resize
+
+- Kept Drift View active while resizing from 1440×900 to 500×700; its pressed state stayed synchronized and the document fit both viewports.
+- Reset on the resized view, then returned to 1440×900; drift remained off and the scene stayed available.
