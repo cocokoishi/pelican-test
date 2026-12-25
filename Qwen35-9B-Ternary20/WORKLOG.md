@@ -583,3 +583,8 @@
 
 - Reviewed the longest waypoint name in forced-colors mode at 320×360; its text stayed black on white and wrapped within the delivery card.
 - Confirmed the scene remained available and the document stayed within the viewport.
+
+## 2026-12-25 01:13 UTC — drift reset stability
+
+- Enabled camera drift, activated Reset View, then compared the authored composition immediately and 1.8 seconds later.
+- The drift button returned to `aria-pressed="false"` and the camera framing stayed fixed while ambient scene details continued moving.
