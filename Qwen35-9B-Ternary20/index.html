@@ -31,10 +31,10 @@
   </head>
   <body>
     <div class="scene-shell">
-      <canvas id="world" tabindex="0" aria-label="A 3D pelican riding a bicycle along a floating sea boardwalk" aria-describedby="scene-instructions" aria-busy="true" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown PageUp PageDown T R 0 Space"></canvas>
+      <canvas id="world" tabindex="0" aria-label="A 3D pelican riding a bicycle along a floating sea boardwalk" aria-describedby="scene-instructions" aria-busy="true" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown PageUp PageDown T M R 0 Space"></canvas>
       <p class="visually-hidden" id="scene-instructions">
         Drag or use a pointer to orbit the scene. Scroll to zoom. Tap or click open water to make a ripple.
-        Press Space to pause or resume the ride, T to toggle slow camera drift, R to send a ripple toward open water in the lower-left, and 0 to reset the camera.
+        Press Space to pause or resume the ride, T to toggle slow camera drift, M to change the light of day, R to send a ripple toward open water in the lower-left, and 0 to reset the camera.
         When the scene has keyboard focus, use the arrow keys to orbit and Page Up or Page Down to zoom.
         Click the flying letter or its postmark to read the note.
       </p>
@@ -65,7 +65,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2.1 5.4M4 5v6h6"/><path d="M12 8v4l2.5 1.5"/></svg>
             <span>RESET VIEW</span>
           </button>
-          <button class="icon-button tide-button" id="tide" type="button" aria-label="Change the light of day; current mood: honey hour" aria-controls="world" title="Change the light of day">
+          <button class="icon-button tide-button" id="tide" type="button" aria-label="Change the light of day; current mood: honey hour" aria-controls="world" aria-keyshortcuts="M" title="Change the light of day">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42m0-12.72-1.42 1.42m-9.88 9.88-1.42 1.42M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z"/></svg>
             <span>CHANGE TIDE</span>
           </button>
@@ -112,7 +112,7 @@
           <input id="speed" type="range" min="0" max="100" value="38" aria-controls="world" aria-valuetext="Leisurely pace" />
           <div class="speed-scale"><span>POST</span><span>EXPRESS</span></div>
         </div>
-        <div class="look-hint"><span class="mouse-icon" aria-hidden="true"><i></i></span><span>DRAG OR ARROWS TO LOOK<br />T FOR A SLOW DRIFT · SPACE TO PAUSE<br />PGUP / DN TO ZOOM · 0 TO RESET<br />R OR CLICK SEA FOR A RIPPLE · LETTER TO READ</span></div>
+        <div class="look-hint"><span class="mouse-icon" aria-hidden="true"><i></i></span><span>DRAG OR ARROWS TO LOOK<br />T FOR DRIFT · M FOR LIGHT · SPACE TO PAUSE<br />PGUP / DN TO ZOOM · 0 TO RESET<br />R OR CLICK SEA FOR A RIPPLE · LETTER TO READ</span></div>
         <div class="edition"><span>VOL.</span><strong>01</strong><i></i><span>EST. THIS MORNING</span></div>
       </footer>
 
