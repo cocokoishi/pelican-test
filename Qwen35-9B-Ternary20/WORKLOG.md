@@ -613,3 +613,8 @@
 
 - Exposed Space on the ride button so assistive technology can identify its native activation key.
 - Confirmed Space on the focused button toggles Pause to Start, and Chromium exposes the Space shortcut in the accessibility tree.
+
+## 2026-12-25 01:31 UTC — reset after a drag
+
+- Saved the authored camera state before resetting OrbitControls, clearing leftover orbit and pan damping from the previous drag.
+- Dragged to a new angle, reset immediately, and compared the composition after 1.8 seconds; the authored framing stayed fixed and drift remained off.

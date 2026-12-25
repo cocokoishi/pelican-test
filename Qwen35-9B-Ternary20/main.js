@@ -1095,7 +1095,8 @@ function resetCamera() {
   const isMobile = mobileLayout !== "desktop";
   camera.position.set(4.4, isNarrow ? 6.9 : isMobile ? 6.65 : 5.8, 16.2);
   controls.target.set(1.5, isNarrow ? 3.35 : isMobile ? 3.1 : 2.25, 0);
-  controls.update();
+  controls.saveState();
+  controls.reset();
 }
 function nudgeCamera(key) {
   const spherical = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
