@@ -598,3 +598,8 @@
 
 - Reviewed the postcard and open letter at 360×280; both fit the exact viewport without clipping, and the title, ride control, delivery card, and footer keep their own space.
 - Confirmed the scene stayed available with no document overflow.
+
+## 2026-12-25 01:22 UTC — focus-aware camera shortcuts
+
+- Exposed T and 0 on the Drift View and Reset View controls and allow each shortcut when its matching button has focus.
+- Verified T does not toggle from the speed slider or Reset View, while T on Drift and 0 on Reset work and keep `aria-pressed` synchronized.
