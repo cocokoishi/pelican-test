@@ -684,3 +684,8 @@
 
 - Updated the persisted goal checklist to capture the four light moods, full-screen viewing, mood-named exports, mobile controls, contrast modes, and renderer recovery now present in the project.
 - Kept the required 2026-12-26 16:00 UTC checkpoint and the rule to make useful changes rather than wait.
+
+## 2026-12-25 04:09 UTC — current interface previews
+
+- Refreshed Honey Hour and Moonpost at the same 1440×900 viewport so both README previews show the current Full Screen control and enlarged pace slider.
+- Reviewed both PNGs without focus or toast overlays; each has the postcard scene and its live delivery card at the route start.
