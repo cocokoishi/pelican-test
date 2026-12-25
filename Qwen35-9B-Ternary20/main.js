@@ -1115,7 +1115,8 @@ function nudgeCamera(key) {
     syncDriftButton();
   }
   camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(spherical));
-  controls.update();
+  controls.saveState();
+  controls.reset();
   return true;
 }
 function returnToPostcard() {

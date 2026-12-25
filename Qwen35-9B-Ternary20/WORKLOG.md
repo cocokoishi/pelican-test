@@ -623,3 +623,8 @@
 
 - Kept Drift View active while resizing from 1440×900 to 500×700; its pressed state stayed synchronized and the document fit both viewports.
 - Reset on the resized view, then returned to 1440×900; drift remained off and the scene stayed available.
+
+## 2026-12-25 01:36 UTC — keyboard nudge after drag
+
+- Dragged the camera, immediately applied Arrow Left on the focused canvas, then compared the view with a frame 1.8 seconds later.
+- The keyboard nudge held its new angle without residual pointer damping; the scene stayed available at 1440×900.
