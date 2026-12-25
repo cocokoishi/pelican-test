@@ -695,3 +695,8 @@
 - Replaced the Moonpost sun disk with a procedural 3D crescent and kept the normal sun, glow, and ring together in a separate visual group for the other moods.
 - Reduced the Moonpost sky corona to zero and separated mood-transition timing from the capped scene-motion step. Under software-rendered low frame rates, the night palette settled within 1.6 seconds instead of retaining a second, offset glow.
 - Captured and reviewed a clean 1440×900 Moonpost frame with the crescent, Full Screen control, enlarged slider, and live route card; updated the README preview and goal checklist.
+
+## 2026-12-25 04:28 UTC — Moonpost context restoration
+
+- Forced WebGL context loss and restoration while Moonpost was active. The fallback hid the unavailable scene, and restoration returned its canvas description, tab focus, and controls.
+- Captured the restored frame and confirmed the shader and separate crescent geometry rendered together after recovery.
