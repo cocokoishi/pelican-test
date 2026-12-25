@@ -1159,7 +1159,6 @@ function toggleSceneFullscreen() {
 function syncFullscreenButton() {
   const isFullscreen = Boolean(document.fullscreenElement);
   fullscreenButton.setAttribute("aria-pressed", String(isFullscreen));
-  fullscreenButton.setAttribute("aria-label", isFullscreen ? "Exit full-screen scene" : "Enter full-screen scene");
   fullscreenButton.title = isFullscreen ? "Exit full-screen scene" : "Enter full-screen scene";
   fullscreenButton.querySelector("span").textContent = isFullscreen ? "EXIT FULL SCREEN" : "FULL SCREEN";
 }

@@ -674,3 +674,8 @@
 - Expanded the desktop ride-speed slider hit area to 32px and its visible thumb to 16px, keeping negative margins so the slim control row does not grow.
 - Preserved 38px mobile targets and the compact 1024×500 layout with explicit responsive margins.
 - Measured slider targets at 32px on 1440×900 and 1024×500, and 38px on 320×360 and 700×360. All pages stayed within their viewport; reviewed the larger thumb in the desktop render.
+
+## 2026-12-25 04:06 UTC — full-screen toggle semantics
+
+- Kept the Full Screen control's accessible name stable and used `aria-pressed` for its actual state, while the visible label still changes between entering and exiting.
+- Chromium's accessibility tree reports “Full-screen scene view” with pressed=false/true/false across Space activation and Escape exit.
