@@ -588,3 +588,8 @@
 
 - Enabled camera drift, activated Reset View, then compared the authored composition immediately and 1.8 seconds later.
 - The drift button returned to `aria-pressed="false"` and the camera framing stayed fixed while ambient scene details continued moving.
+
+## 2026-12-25 01:14 UTC — route loop endpoint
+
+- Adjusted the trace vertex count to include the terminal route point as progress reaches the loop boundary, while clamping it to the 161 available vertices.
+- Checked representative counts from the route start through 99.9999%; the line now reaches its final point before progress wraps.

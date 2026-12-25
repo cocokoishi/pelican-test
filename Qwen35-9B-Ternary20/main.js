@@ -599,6 +599,9 @@ scene.add(new THREE.Mesh(
   new THREE.MeshBasicMaterial({ color: "#f6d59d", transparent: true, opacity: 0.52 }),
 ));
 const routeTraceSegments = 160;
+function routeTraceVertexCount(progress) {
+  return Math.min(routeTraceSegments + 1, Math.ceil(progress * routeTraceSegments) + 1);
+}
 const routeTraceGeometry = new THREE.BufferGeometry().setFromPoints(
   Array.from({ length: routeTraceSegments + 1 }, (_, index) => {
     const point = routeCurve.getPointAt(index / routeTraceSegments);
@@ -606,7 +609,7 @@ const routeTraceGeometry = new THREE.BufferGeometry().setFromPoints(
     return point;
   }),
 );
-routeTraceGeometry.setDrawRange(0, Math.floor(deliveryProgress * routeTraceSegments) + 1);
+routeTraceGeometry.setDrawRange(0, routeTraceVertexCount(deliveryProgress));
 scene.add(new THREE.Line(
   routeTraceGeometry,
   new THREE.LineBasicMaterial({ color: "#fff1c7", transparent: true, opacity: 0.92, depthWrite: false, toneMapped: false }),
@@ -1298,7 +1301,7 @@ function animate() {
     lastProgressBucket = progressBucket;
   }
   routeDots[highlightedWaypoint]?.scale.setScalar(1.65 + Math.sin(elapsed * 2.2) * 0.08 * motion);
-  const routeTraceCount = Math.floor(deliveryProgress * routeTraceSegments) + 1;
+  const routeTraceCount = routeTraceVertexCount(deliveryProgress);
   if (routeTraceGeometry.drawRange.count !== routeTraceCount) routeTraceGeometry.setDrawRange(0, routeTraceCount);
 
   waterFrame += 1;
