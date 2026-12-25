@@ -593,3 +593,8 @@
 
 - Adjusted the trace vertex count to include the terminal route point as progress reaches the loop boundary, while clamping it to the 161 available vertices.
 - Checked representative counts from the route start through 99.9999%; the line now reaches its final point before progress wraps.
+
+## 2026-12-25 01:16 UTC — short landscape viewport
+
+- Reviewed the postcard and open letter at 360×280; both fit the exact viewport without clipping, and the title, ride control, delivery card, and footer keep their own space.
+- Confirmed the scene stayed available with no document overflow.
