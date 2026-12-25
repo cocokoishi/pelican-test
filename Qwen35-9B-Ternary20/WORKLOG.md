@@ -608,3 +608,8 @@
 ## 2026-12-25 01:24 UTC — shortcut reference audit
 
 - Rechecked all 23 IDs, the Reset View canvas reference, and the canvas, Drift View, and Reset View shortcut declarations; all targets resolve and no IDs are duplicated.
+
+## 2026-12-25 01:27 UTC — ride keyboard activation
+
+- Exposed Space on the ride button so assistive technology can identify its native activation key.
+- Confirmed Space on the focused button toggles Pause to Start, and Chromium exposes the Space shortcut in the accessibility tree.
