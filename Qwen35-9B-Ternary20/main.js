@@ -175,6 +175,7 @@ const skyUniforms = {
   uMiddle: { value: color(palette[0].middle) },
   uHorizon: { value: color(palette[0].horizon) },
   uSunColor: { value: color(palette[0].sun) },
+  uSunIntensity: { value: 1 },
   uSunDirection: { value: new THREE.Vector3(...palette[0].sunDirection).normalize() },
 };
 const moodTargets = palette.map((mood) => ({
@@ -186,6 +187,7 @@ const moodTargets = palette.map((mood) => ({
   fill: color(mood.fill),
   water: color(mood.water),
   sun: color(mood.sun),
+  sunIntensity: mood.id === "moonpost" ? 0 : 1,
   sunDirection: new THREE.Vector3(...mood.sunDirection).normalize(),
   sunPosition: new THREE.Vector3(...mood.sunPosition),
 }));
@@ -209,6 +211,7 @@ const sky = new THREE.Mesh(
       uniform vec3 uMiddle;
       uniform vec3 uHorizon;
       uniform vec3 uSunColor;
+      uniform float uSunIntensity;
       uniform vec3 uSunDirection;
       varying vec3 vDirection;
       void main() {
@@ -216,8 +219,8 @@ const sky = new THREE.Mesh(
         vec3 lower = mix(uHorizon, uMiddle, smoothstep(0.02, 0.53, h));
         vec3 skyColor = mix(lower, uTop, smoothstep(0.46, 1.0, h));
         float sunDot = dot(normalize(vDirection), normalize(uSunDirection));
-        float corona = pow(max(sunDot, 0.0), 13.0) * 0.24;
-        float disc = smoothstep(0.9973, 0.9992, sunDot);
+        float corona = pow(max(sunDot, 0.0), 13.0) * 0.24 * uSunIntensity;
+        float disc = smoothstep(0.9973, 0.9992, sunDot) * uSunIntensity;
         skyColor = mix(skyColor, uSunColor, clamp(corona + disc, 0.0, 0.96));
         gl_FragColor = vec4(skyColor, 1.0);
         #include <tonemapping_fragment>
@@ -258,12 +261,26 @@ const sunDisk = new THREE.Mesh(
   new THREE.MeshBasicMaterial({ color: palette[0].sun, toneMapped: false }),
 );
 sunVisual.add(sunDisk);
+const moonShape = new THREE.Shape();
+moonShape.moveTo(0, 1.2);
+moonShape.absarc(0, 0, 1.2, Math.PI / 2, -Math.PI / 2, true);
+moonShape.quadraticCurveTo(0.64, 0, 0, 1.2);
+const moonCrescent = new THREE.Mesh(
+  new THREE.ShapeGeometry(moonShape, 32),
+  new THREE.MeshBasicMaterial({ color: "#fff0c9", side: THREE.DoubleSide, toneMapped: false }),
+);
+moonCrescent.position.x = -0.6;
+const moonVisual = new THREE.Group();
+moonVisual.position.copy(sunVisual.position);
+moonVisual.visible = false;
+moonVisual.add(moonCrescent);
 const sunHaloRing = new THREE.Mesh(
   new THREE.TorusGeometry(1.55, 0.025, 8, 80),
   new THREE.MeshBasicMaterial({ color: "#fff0c8", transparent: true, opacity: 0.36, toneMapped: false }),
 );
 sunVisual.add(sunHaloRing);
 scene.add(sunVisual);
+scene.add(moonVisual);
 
 scene.fog = new THREE.FogExp2(palette[0].fog, 0.0115);
 scene.add(new THREE.HemisphereLight("#fff0d6", "#22565c", 2.1));
@@ -1066,6 +1083,9 @@ function applyMood(index) {
   activeMood = index % palette.length;
   const mood = palette[activeMood];
   moodTarget = moodTargets[activeMood];
+  const isMoonpost = mood.id === "moonpost";
+  sunVisual.visible = !isMoonpost;
+  moonVisual.visible = isMoonpost;
   sceneShell.dataset.mood = mood.id;
   themeColorMeta?.setAttribute("content", mood.chrome);
   tideButton.querySelector("span").textContent = mood.name;
@@ -1270,13 +1290,15 @@ function animate() {
     return;
   }
   animationFrameId = requestAnimationFrame(animate);
-  const delta = Math.min(clock.getDelta(), 0.04);
+  const frameDelta = clock.getDelta();
+  const delta = Math.min(frameDelta, 0.04);
   elapsed += delta;
-  const moodBlend = 1 - Math.exp(-delta * 3.1);
+  const moodBlend = reducedMotion ? 1 : 1 - Math.exp(-Math.min(frameDelta, 0.8) * 3.1);
   skyUniforms.uTop.value.lerp(moodTarget.top, moodBlend);
   skyUniforms.uMiddle.value.lerp(moodTarget.middle, moodBlend);
   skyUniforms.uHorizon.value.lerp(moodTarget.horizon, moodBlend);
   skyUniforms.uSunColor.value.lerp(moodTarget.sun, moodBlend);
+  skyUniforms.uSunIntensity.value += (moodTarget.sunIntensity - skyUniforms.uSunIntensity.value) * moodBlend;
   skyUniforms.uSunDirection.value.lerp(moodTarget.sunDirection, moodBlend).normalize();
   scene.fog.color.lerp(moodTarget.fog, moodBlend);
   keyLight.color.lerp(moodTarget.key, moodBlend);
@@ -1284,6 +1306,7 @@ function animate() {
   waterMaterial.color.lerp(moodTarget.water, moodBlend);
   rimLight.color.lerp(moodTarget.sun, moodBlend);
   sunVisual.position.lerp(moodTarget.sunPosition, moodBlend);
+  moonVisual.position.copy(sunVisual.position);
   sunGlow.material.color.lerp(moodTarget.sun, moodBlend);
   sunDisk.material.color.lerp(moodTarget.sun, moodBlend);
   sunHaloRing.material.color.lerp(moodTarget.sun, moodBlend);

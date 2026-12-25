@@ -689,3 +689,9 @@
 
 - Refreshed Honey Hour and Moonpost at the same 1440×900 viewport so both README previews show the current Full Screen control and enlarged pace slider.
 - Reviewed both PNGs without focus or toast overlays; each has the postcard scene and its live delivery card at the route start.
+
+## 2026-12-25 04:25 UTC — separate Moonpost crescent
+
+- Replaced the Moonpost sun disk with a procedural 3D crescent and kept the normal sun, glow, and ring together in a separate visual group for the other moods.
+- Reduced the Moonpost sky corona to zero and separated mood-transition timing from the capped scene-motion step. Under software-rendered low frame rates, the night palette settled within 1.6 seconds instead of retaining a second, offset glow.
+- Captured and reviewed a clean 1440×900 Moonpost frame with the crescent, Full Screen control, enlarged slider, and live route card; updated the README preview and goal checklist.

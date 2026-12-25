@@ -5,7 +5,7 @@ A tiny interactive travel postcard about a pelican who takes the scenic route. T
 ## Scene craft
 
 - A custom sky shader, layered haze, a moving water mesh, and scattered light-reflection shards.
-- Four shifting light palettes with matching browser theme colors, including the cool Moonpost night scene.
+- Four shifting light palettes with matching browser theme colors, including the cool Moonpost night scene with its own 3D crescent moon.
 - A hand-built pelican and bicycle, with synchronized pedal and wheel motion and a modeled drivetrain.
 - Floating islands, a looping boardwalk, a lighthouse sweep, clouds, birds, a kite, and a flying letter on a 13-beacon route with a smooth lit trail and a gently pulsing next marker.
 - Instanced deck planks and wheel spokes keep repeated geometry compact while the world moves.
