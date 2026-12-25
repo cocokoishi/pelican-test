@@ -603,3 +603,4 @@
 
 - Exposed T and 0 on the Drift View and Reset View controls and allow each shortcut when its matching button has focus.
 - Verified T does not toggle from the speed slider or Reset View, while T on Drift and 0 on Reset work and keep `aria-pressed` synchronized.
+- Confirmed Chromium's accessibility tree exposes the T and 0 shortcuts and the Reset View relation to the canvas.
