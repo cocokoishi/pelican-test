@@ -1144,6 +1144,17 @@ function returnToPostcard() {
   resetCamera();
   showToast("BACK TO THE POSTCARD");
 }
+function toggleSceneFullscreen() {
+  if (document.fullscreenElement) {
+    if (document.exitFullscreen) document.exitFullscreen().catch(() => showToast("FULL SCREEN IS UNAVAILABLE HERE"));
+    return;
+  }
+  if (!document.fullscreenEnabled || !sceneShell.requestFullscreen) {
+    showToast("FULL SCREEN IS UNAVAILABLE HERE");
+    return;
+  }
+  sceneShell.requestFullscreen().catch(() => showToast("FULL SCREEN IS UNAVAILABLE HERE"));
+}
 function openLetter() {
   if (!letterDialog.open) letterDialog.showModal();
 }
@@ -1170,11 +1181,20 @@ controls.addEventListener("start", () => {
 });
 window.addEventListener("keydown", (event) => {
   if (letterDialog.open) return;
+  if (event.code === "Escape" && document.fullscreenElement) {
+    event.preventDefault();
+    toggleSceneFullscreen();
+    return;
+  }
   const interactiveFocus = ["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(document.activeElement.tagName);
   if (document.activeElement === canvas && nudgeCamera(event.code)) event.preventDefault();
   if ((!interactiveFocus || document.activeElement === driftButton) && !event.repeat && event.code === "KeyT") toggleDrift();
   if ((!interactiveFocus || document.activeElement === tideButton) && !event.repeat && event.code === "KeyM") applyMood(activeMood + 1);
   if (!interactiveFocus && !event.repeat && event.code === "KeyR") sendGuidedRipple();
+  if (document.activeElement === canvas && !event.repeat && event.code === "KeyF") {
+    event.preventDefault();
+    toggleSceneFullscreen();
+  }
   if ((!interactiveFocus || document.activeElement === resetViewButton) && !event.repeat && (event.code === "Digit0" || event.code === "Numpad0")) {
     event.preventDefault();
     returnToPostcard();
@@ -1185,6 +1205,9 @@ window.addEventListener("keydown", (event) => {
     syncRideButton();
     showToast(riding ? "DELIVERY RESUMED" : "A SMALL TEA BREAK");
   }
+});
+document.addEventListener("fullscreenchange", () => {
+  showToast(document.fullscreenElement ? "THE HARBOR, FULL SCREEN" : "BACK TO THE POSTCARD");
 });
 const onMotionPreferenceChange = (event) => {
   reducedMotion = event.matches;

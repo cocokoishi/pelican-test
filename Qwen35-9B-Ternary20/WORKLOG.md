@@ -657,3 +657,8 @@
 
 - Changed Save View downloads to include the active light palette in the PNG filename, so saved scenes can be kept together without ambiguous duplicate names.
 - Checked the generated names in Chromium for Honey Hour and Moonpost: `the-long-way-home-honey-hour.png` and `the-long-way-home-moonpost.png`.
+
+## 2026-12-25 03:56 UTC — full-screen harbor view
+
+- Added F on the focused scene canvas to enter or leave full-screen view, with a polite state toast and Escape support.
+- Verified F enters the scene shell, F exits it, Escape exits it, and F on the speed slider leaves full screen off.
