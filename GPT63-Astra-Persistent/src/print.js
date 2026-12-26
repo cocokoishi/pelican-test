@@ -103,7 +103,11 @@ export function addPrintButton(renderer, scene, camera, state) {
         if (cancelled()) return
         if (!file) throw Error('Could not encode image')
         const a = document.createElement('a')
-        const name = 'Pelican-' + state.route.name + (state.flight ? '-飞邮' : '') + '-3840.jpg'
+        const name =
+          'Pelican-' +
+          state.route.name +
+          (state.planet ? '-星球' : state.flight ? '-飞邮' : '') +
+          '-3840.jpg'
         url = URL.createObjectURL(file)
         a.href = url
         a.download = name

@@ -1,0 +1,429 @@
+#globe {
+  gap: 7px;
+  height: 46px;
+  padding: 0 17px;
+  font-size: 15px;
+  font-weight: 800;
+  background: linear-gradient(130deg, #313a74, #225989);
+  color: #fff4d1;
+  border-color: #ebeffb66;
+}
+#globe:hover {
+  background: #344f9c;
+}
+#globe svg {
+  width: 21px;
+}
+body.circling :is(header, footer, #event, #toast, #arrived, #storyFade) {
+  display: none !important;
+}
+#planetary {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  color: #fff8e0;
+  --edge: max(19px, 3vw);
+}
+#spinSurface {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+}
+#spinSurface:active {
+  cursor: grabbing;
+}
+#planetary button {
+  color: inherit;
+  touch-action: manipulation;
+  background: none;
+  cursor: pointer;
+  border: none;
+  border-radius: 50%;
+}
+#planetary button:focus-visible,
+#orbitLocation:focus-within {
+  outline: 2px solid #ffcf68;
+  outline-offset: 3px;
+}
+#orbitTop,
+#orbitBottom {
+  display: flex;
+  position: absolute;
+  left: var(--edge);
+  right: var(--edge);
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+#orbitTop {
+  top: var(--top);
+}
+#orbitBottom {
+  bottom: var(--bottom);
+}
+#planetary #planetVisit,
+#planetary #planetExit,
+#orbitTools,
+#orbitDeck,
+#orbitLocation {
+  pointer-events: auto;
+  backdrop-filter: blur(13px);
+  -webkit-backdrop-filter: blur(13px);
+  color: #fff9e9;
+  display: flex;
+  align-items: center;
+  border: 1px solid #e5f4ff45;
+  background: #0b1537c9;
+  box-shadow:
+    0 7px 30px #040e2429,
+    inset 0 1px 0 #ffffff10;
+}
+#planetary #planetExit,
+#planetary #planetVisit {
+  border-radius: 29px;
+  font-size: 15px;
+  font-weight: 800;
+  gap: 9px;
+  padding: 12px 19px;
+}
+#planetExit svg {
+  width: 17px;
+}
+#planetVisit svg,
+#planetNext svg {
+  transform: scaleX(-1);
+}
+#planetary #planetVisit {
+  color: #382b27;
+  background: linear-gradient(150deg, #ffe8a0, #ffba49);
+  border-color: #ffd993;
+  padding: 16px 24px;
+}
+#planetary #planetVisit:hover {
+  background: #ffebb4;
+}
+#orbitLocation {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  padding: 13px 23px;
+  border-radius: 24px;
+  width: 242px;
+}
+#orbitLocation label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+#orbitLocation b {
+  font-size: 24px;
+  letter-spacing: 0.04em;
+}
+#orbitLocation label span {
+  font: bold 18px/1 system-ui;
+  margin-top: -4px;
+  color: #ffce83;
+}
+#orbitLocation small {
+  font-size: 12px;
+  opacity: 0.96;
+  letter-spacing: 0.046em;
+}
+#orbitMileage {
+  color: #ffd789;
+  font-weight: 740;
+}
+#orbitDirectory {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+#orbitDirectory option {
+  color: #143451;
+  background: #fffbf2;
+}
+#orbitTools,
+#orbitDeck {
+  gap: 5px;
+  border-radius: 60px;
+  padding: 5px;
+}
+#orbitDeck {
+  padding: 7px 12px;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 7px;
+}
+#orbitDeck span {
+  background: #fcffff55;
+  width: 1px;
+  height: 25px;
+  margin: 0 5px;
+}
+#orbitTools button,
+#orbitDeck button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+#planetary #planetPlay {
+  background: #ffcb6e;
+  color: #382c39;
+  width: 51px;
+  height: 51px;
+}
+#planetary button:hover {
+  background: #ffffff25;
+}
+#planetary #planetPlay:hover {
+  background: #ffe4ae;
+}
+#planetSpeed {
+  font:
+    20px Ride,
+    sans-serif;
+}
+#orbitTip {
+  position: absolute;
+  left: var(--edge);
+  top: calc(var(--top) + 64px);
+  pointer-events: none;
+  background: #101842b8;
+  border-radius: 28px;
+  color: #fff8df;
+  padding: 11px 18px;
+  font-size: 13px;
+  font-weight: 710;
+  white-space: nowrap;
+}
+#planetary .orbitPin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: #f8f4ff;
+  border: 1px solid #fff6de;
+  padding: 0;
+  background: #142555de;
+  box-shadow: 0 3px 6px #04164669;
+  font:
+    14px Ride,
+    system-ui;
+  height: 27px;
+  width: 27px;
+}
+#planetary .orbitPin.sent {
+  background: #087b74;
+}
+#planetary .orbitPin.here,
+#planetary .orbitPin:hover {
+  color: #172f56;
+  background: #ffce64;
+  outline: 3px solid #fdd77955;
+}
+body.cosmosOnly #planetary :is(#orbitTop, #orbitBottom, #orbitTip, #orbitPins) {
+  display: none;
+}
+@media (max-width: 1180px), (max-height: 520px) {
+  #globe {
+    width: 46px;
+    padding: 0;
+  }
+  #globe span {
+    display: none;
+  }
+}
+@media (max-width: 950px) {
+  #orbitLocation {
+    width: 191px;
+    padding: 11px 17px;
+  }
+  #orbitLocation b {
+    font-size: 20px;
+  }
+  #orbitDeck {
+    gap: 2px;
+  }
+}
+@media (max-width: 800px) {
+  #globe {
+    width: 40px;
+    height: 40px;
+  }
+  #orbitLocation {
+    width: 174px;
+  }
+  #planetary #planetVisit {
+    padding: 12px 16px;
+  }
+  #orbitDeck button {
+    width: 38px;
+    height: 38px;
+  }
+  #planetary #planetPlay {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (max-width: 560px), (max-height: 460px) and (max-width: 700px) {
+  #globe {
+    display: none;
+  }
+}
+@media (max-width: 723px) {
+  #planetary {
+    --edge: max(14px, 3vw);
+  }
+  #orbitLocation {
+    padding: 12px 15px;
+    border-radius: 20px;
+  }
+  #orbitLocation b {
+    font-size: 17px;
+  }
+  #orbitLocation small {
+    font-size: 10px;
+  }
+  #orbitTools {
+    gap: 0;
+    padding: 3px 6px;
+  }
+  #orbitTools button {
+    width: 37px;
+    height: 37px;
+  }
+  #planetary #planetExit {
+    height: 44px;
+    padding: 0 14px;
+    gap: 4px;
+  }
+  #planetary #planetVisit {
+    font-size: 14px;
+    gap: 4px;
+  }
+  #orbitTip {
+    left: 50%;
+    transform: translateX(-50%);
+    top: calc(var(--top) + 60px);
+    font-size: 12px;
+  }
+  #orbitBottom {
+    padding-bottom: 72px;
+  }
+  #orbitDeck {
+    bottom: 0;
+  }
+  #planetary .orbitPin {
+    height: 25px;
+    width: 25px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 374px) {
+  #orbitLocation {
+    width: 159px;
+    padding: 10px 13px;
+  }
+  #planetary #planetVisit {
+    padding: 12px 14px;
+    font-size: 13px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #orbitTip {
+    display: none;
+  }
+  #orbitBottom {
+    padding-bottom: 0;
+    bottom: 9px;
+  }
+  #orbitTop {
+    top: 9px;
+  }
+  #planetary {
+    --edge: 10px;
+  }
+  #orbitTools,
+  #orbitDeck {
+    gap: 0;
+    padding: 4px 6px;
+  }
+  #orbitDeck {
+    bottom: 0;
+  }
+  #orbitTools button,
+  #orbitDeck button {
+    width: 34px;
+    height: 34px;
+  }
+  #orbitTools svg,
+  #orbitDeck svg {
+    width: 17px;
+    height: 17px;
+  }
+  #planetary #planetPlay {
+    width: 35px;
+    height: 35px;
+  }
+  #planetSpeed {
+    font-size: 16px;
+  }
+  #orbitLocation {
+    width: 156px;
+    padding: 7px 13px;
+    border-radius: 15px;
+  }
+  #orbitLocation b {
+    font-size: 15px;
+  }
+  #orbitLocation small {
+    font-size: 9px;
+  }
+  #orbitStatus {
+    display: none;
+  }
+  #planetary #planetExit,
+  #planetary #planetVisit {
+    font-size: 12px;
+    padding: 10px 13px;
+    height: 39px;
+    gap: 4px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) and (max-width: 570px) {
+  #orbitLocation {
+    width: 128px;
+  }
+  #orbitLocation small {
+    display: none;
+  }
+  #orbitLocation b {
+    font-size: 13px;
+  }
+  #planetary #planetVisit span {
+    display: none;
+  }
+  #planetary #planetVisit {
+    width: 42px;
+  }
+}
+#planetary .orbitPin {
+  transition:
+    background 0.25s,
+    color 0.2s;
+}
+@media (min-height: 541px) and (max-width: 580px) {
+  #planetary .orbitPin {
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
+  }
+}

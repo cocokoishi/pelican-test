@@ -22,7 +22,9 @@
     "cinema": "node scripts/check-cinema.mjs",
     "print": "node scripts/check-print.mjs",
     "assemble": "node scripts/assemble.mjs",
-    "folio": "node scripts/check-folio.mjs"
+    "folio": "node scripts/check-folio.mjs",
+    "starcards": "node scripts/planet-pictures.mjs",
+    "planet": "node scripts/check-planet.mjs"
   },
   "dependencies": {
     "three": "0.180.0"

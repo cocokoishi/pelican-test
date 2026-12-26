@@ -158,8 +158,8 @@ function towns(root) {
     const altitude = boat ? 1.064 * sizes[i] : whale ? sizes[i] : bank + 0.04 + yoffset[i]
     const port = place(
       group(root),
-      i * arc + (whale ? 0.032 : 0),
-      whale ? 0.683 : boat ? 0.509 : 0.62 + 0.035 * Math.sin(3 * i),
+      i * arc + (whale ? -0.009 : 0),
+      whale ? 0.685 : boat ? 0.455 : 0.62 + 0.035 * Math.sin(3 * i),
       seaLevel + altitude,
     )
     const model = landmarkModel(port, kind)

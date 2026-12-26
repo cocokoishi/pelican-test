@@ -34,6 +34,8 @@ const page = template
       readFileSync('src/encounters/cinema.css', 'utf8') +
       '\n' +
       readFileSync('src/folio/book.css', 'utf8') +
+      '\n' +
+      readFileSync('src/planet/planet.css', 'utf8') +
       '\n</style>',
   )
   .replace('COVERDATA', base64('src/cover.webp'))

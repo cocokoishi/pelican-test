@@ -173,7 +173,7 @@ function courier(scene, j) {
 
 function create() {
   const scene = new T.Scene()
-  const camera = new T.PerspectiveCamera(30, 1, 0.08, 215)
+  const camera = new T.PerspectiveCamera(30, 1, 0.08, 450)
   scene.add(camera)
   const planet = group(scene)
   const key = new T.DirectionalLight(0xffedcc, 2.232)
@@ -238,10 +238,10 @@ function create() {
     const middle = 1 - wide - close
     const h =
       (middle * 15.81 * Math.max(1, 0.893 / aspect) +
-        wide * 32.34 * Math.max(1, 0.79 / aspect) +
+        wide * 35.93 * Math.max(1, 0.711 / aspect) +
         close * 9.16 * Math.max(1, 0.79 / aspect)) *
       zoom
-    const targetY = middle * 9.38 + wide * 2.18 + close * 12.72
+    const targetY = middle * 9.38 + wide * 0.62 + close * 12.72
     const yaw =
       middle * (0.26 + 0.16 * Math.sin(time * 0.18)) +
       close * (0.445 + 0.231 * Math.sin(time * 0.234)) +

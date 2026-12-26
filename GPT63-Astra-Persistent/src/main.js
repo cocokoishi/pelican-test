@@ -1,3 +1,4 @@
+import { atlasPlanet } from './planet/controller.js'
 import { keepsake } from './folio/book.js'
 import { cinema } from './encounters/cinema.js'
 import { fallback } from './encounters/gallery.js'
@@ -56,6 +57,10 @@ function start(renderer) {
     },
   }
   const hud = ui(trip, options, sound)
+  const planet = atlasPlanet(renderer, trip, sound, options, hud, () => {
+    invalidated = true
+  })
+  options.planet = planet
   const air = flightDeck({ canvas, camera, renderer, scene, sound, trip, hud, options, pose, landscape })
   function resize() {
     invalidated = true
@@ -80,6 +85,12 @@ function start(renderer) {
     if (hud.open && document.querySelector('dialog .printActions')) {
       // Keep the exact pose and lighting of the exposed frame while a high-resolution copy is prepared.
       sound.tick(0, false, false)
+      requestAnimationFrame(draw)
+      return
+    }
+    if (planet.active) {
+      planet.draw(dt, invalidated)
+      invalidated = false
       requestAnimationFrame(draw)
       return
     }
