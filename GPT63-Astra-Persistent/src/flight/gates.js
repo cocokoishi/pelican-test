@@ -1,4 +1,4 @@
-import { T, group, mesh, box, rod, ring } from '../shape.js'
+import { T, group, box, rod, ring } from '../shape.js'
 import { batch, round } from '../scenery.js'
 import { gateAt, dock, ease } from './course.js'
 const gold = 0xffbd15,

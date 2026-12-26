@@ -10,7 +10,8 @@
     "film": "node scripts/film.mjs",
     "posters": "node scripts/check-posters.mjs",
     "flight": "node scripts/check-flight.mjs",
-    "gallery": "node scripts/flight-gallery.mjs"
+    "gallery": "node scripts/flight-gallery.mjs",
+    "airfilm": "node scripts/air-film.mjs"
   },
   "dependencies": {
     "three": "0.180.0"
