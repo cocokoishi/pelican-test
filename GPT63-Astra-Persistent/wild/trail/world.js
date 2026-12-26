@@ -15,6 +15,8 @@ import { entrants } from '../race/entrants.js'
 import { markers } from '../race/markers.js'
 import { locationAt, routes } from '../race/course.js'
 import { chase } from '../film/chase.js'
+import { breach } from '../venues/humpback.js'
+import { velocityEffects } from '../effects/velocity.js'
 
 const yieldPaint = () => new Promise((ok) => requestAnimationFrame(() => setTimeout(ok, 0)))
 async function resources(progress, sky) {
@@ -58,10 +60,12 @@ export async function world(canvas, state, progress = () => {}, fault = console.
   await yieldPaint()
   const team = entrants(scene)
   const signals = markers(scene)
+  const motion = velocityEffects(scene, team)
   progress(0.718, '整理鹈鹕的飞羽')
   await yieldPaint()
   const mirror = roadMirror(gl, scene)
   const water = ocean(scene, sun)
+  const oceanLife = breach(scene)
   const road = roadSurface(mirror)
   const surface = pavingRing(scene, road.coating)
   const land = coastline(scene)
@@ -109,12 +113,14 @@ export async function world(canvas, state, progress = () => {}, fault = console.
     const camera = choice.camera
     team.pose(s, bank, camera, config)
     signals.update(s, bank.origin)
+    motion.update(s, bank, camera, config)
     surface.place(s.d, bank.origin)
     road.set(bank, t, { ...config, lift })
     land.place(s.d, bank, config)
     const reefs = banks.place(s.d, bank, config, camera, h, islands)
     plants.place(s.d, bank, config, camera, h, t)
     tower.update(t, camera, bank, config.dark)
+    water.uniforms.upwelling.value.copy(oceanLife.update(s, bank, config.dark))
     water.move(t, bank, config, reefs, tower.echo)
     sun.center(0, 0.896 + lift, 0)
     sun.advance(t)

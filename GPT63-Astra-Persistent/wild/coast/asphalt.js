@@ -1,5 +1,6 @@
 import { T, V, lerp, wrap, sin, cos, grid, attr, part, group } from '../lib/space.js'
 import { materialPair, packedMaps } from '../lib/pbr.js'
+import { inChannel } from '../race/lines.js'
 import { grain } from '../lib/grain.js'
 import { centre, track, shoulder, inland } from './track.js'
 
@@ -206,6 +207,16 @@ export function stripGeometry(start, origin) {
   g.setAttribute('uv', attr(uv, 2))
   g.setAttribute('normal', attr(surfaceNormals))
   g.setAttribute('carriageway', attr(coords, 2))
+  const source = g.index.array
+  let tail = 0
+  for (let j = 0; j < n; j++) {
+    if (inChannel(start + (sectionLength * (j + 0.5)) / n)) continue
+    const a = j * q * 6,
+      b = a + q * 6
+    if (tail !== a) source.copyWithin(tail, a, b)
+    tail += b - a
+  }
+  if (tail !== source.length) g.setIndex(new T.BufferAttribute(source.slice(0, tail), 1))
   return g
 }
 export function pavingRing(parent, material, reach = 5) {

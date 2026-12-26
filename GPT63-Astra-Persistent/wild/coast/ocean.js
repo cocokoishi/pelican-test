@@ -58,6 +58,7 @@ const waterField = `
  uniform float seaLevel;
  uniform vec4 shelves[10];
  uniform vec4 lampRefl;
+ uniform vec4 upwelling;
  varying vec3 seaPoint;
  varying vec2 farSlope;
  varying vec2 anchor;
@@ -90,7 +91,7 @@ const waterField = `
    // A shallow breaker follows each exposed stack, including the island
    // under the lighthouse. Persistent whitewater trails the advancing foam.
    vec2 p=seaPoint.xz;
-   float bed=-dot(landSide,p)-12.1;
+   float bed=-dot(landSide,p)-13.77;
    for(int i=0;i<10;i++)bed=min(bed,reefDistance(shelves[i],p));
    float nearLedge=1.-smoothstep(1.,21.,bed+elevation*3.);
    float crest=.78*elevation+.29*a.z+.167*b.z+.15*c.z+.085*ripples.z;
@@ -100,6 +101,16 @@ const waterField = `
    float breakwater=wash*smoothstep(.236,.74,bubbles+wash*.15);
    float seaFoam=smoothstep(.271,.583,crest-.084*farSlope.x)*smoothstep(.434,.83,bubbles)*.483;
    float white=clamp(breakwater+.74*seaFoam,0.,1.);
+   if(upwelling.w>.001){
+     float fall=smoothstep(-.111,.91,upwelling.z);
+     float clock=max(.0,upwelling.z+mix(1.15,-.72,fall));
+     float d0=length(p-upwelling.xy+vec2(.51,.317)*elevation+.37*farSlope);
+     float r=1.86+clock*4.16;
+     float swell=1.-smoothstep(.28*r,r+1.41,d0+3.4*a.y-.6*b.z);
+     float ring=1.-smoothstep(.71,2.74,abs(d0-r+elevation*.88+b.z*.86));
+     float force=mix(1.,.38,smoothstep(.38,1.62,clock));
+     white=clamp(white+upwelling.w*(.78*force*swell+.71*ring)*(.36+1.05*bubbles+.336*c.z),.0,1.);
+   }
    float scattered=mix(1.,.117,nightTime);
    float sunSide=clamp(dot(solarDir,N),.0,1.);
    vec3 water=mix(deepWater,shoalWater,nearLedge*.834);
@@ -162,6 +173,7 @@ export function ocean(parent, daylight) {
     origin: { value: new T.Vector2() },
     deepWater: { value: C(0x145469) },
     shoalWater: { value: C(0x318888) },
+    upwelling: { value: new T.Vector4(0, 0, 0, 0) },
     lampRefl: { value: new T.Vector4(1000, 1000, 1, 0) },
     seaLevel: { value: 0 },
     oceanEnergy: { value: 1 },

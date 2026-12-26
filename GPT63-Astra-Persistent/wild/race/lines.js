@@ -164,6 +164,15 @@ export function sprint(index) {
     }
   }
   add(splitLength, 'line', 0)
+  // The big launch ramps span the whole carriageway. Leave the narrow
+  // takeoffs optional, so a racing line can go around the outside.
+  for (let i = 0; i < entries.length - 1; i++) {
+    const ramp = entries[i]
+    if (ramp.type !== 'ramp' || ramp.width < 8.333) continue
+    ramp.z = 0
+    ramp.width = 9.784
+    ramp.cut = Math.min(ramp.id === 1 ? 30 : 28 + (index % 5), entries[i + 1].at - ramp.at - 6.94)
+  }
   if (slots.size > 9) slots.delete(slots.keys().next().value)
   slots.set(index, entries)
   return entries
@@ -190,4 +199,31 @@ export function rampAt(d, z, item) {
   if (d < start || d > item.at || Math.abs(z - item.z) > item.width * 0.5) return null
   const u = (d - start) / item.length
   return { height: rampHeight(u, item.rise), slope: rampSlope(u, item.rise, item.length), u }
+}
+
+// Coordinates are snapped to the asphalt's longitudinal sample grid.
+const snap = (d) => (Math.round((d * 7) / 3) * 3) / 7
+export function breakwater(mark) {
+  if (!mark?.cut) return null
+  return { from: snap(mark.at + 0.703), to: snap(mark.at + mark.cut), at: mark.at }
+}
+const coves = new Map()
+export function passages(index) {
+  if (coves.has(index)) return coves.get(index)
+  const gaps = sprint(index)
+    .filter((m) => m.cut)
+    .map(breakwater)
+  coves.set(index, gaps)
+  return gaps
+}
+export function coveAt(d) {
+  if (d < 0 || d >= total) return null
+  for (const piece of passages(splitAt(d))) {
+    if (d >= piece.from - 13.3 && d <= piece.to + 12.8) return piece
+  }
+  return null
+}
+export function inChannel(d) {
+  const cut = coveAt(d)
+  return cut && d >= cut.from && d < cut.to
 }

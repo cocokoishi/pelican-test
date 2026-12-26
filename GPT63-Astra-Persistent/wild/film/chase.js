@@ -34,7 +34,7 @@ function live(p, index, aspect, reverse) {
   const pulse = clamp(p.thrust, 0, 1) * sin(0.194 + p.thrust * 2.93)
   const roll = 0.104 * p.lean + 0.17 * bend + rocking + p.heading * 0.081
   const rscale = Math.max(1, 0.889 / aspect)
-  const high = portrait ? 0.525 : 0.569
+  const high = portrait ? 0.502 : 0.514
   if (index === 1 && !reverse) {
     return frame(
       -1.258 + 0.032 * idle,
@@ -77,12 +77,12 @@ function live(p, index, aspect, reverse) {
   }
   const start = smooth(0.452, 1.943, p.since)
   const speedZoom = shot * 0.263 + pulse * 0.162
-  const drift = sin(0.33 * t + 0.53) * 0.088
-  const distance = (3.312 + 0.473 * speed + speedZoom + 0.817 * arch) * clamp(0.77 / aspect, 1, 1.419)
+  const drift = sin(0.33 * t + 0.53) * (portrait ? 0.023 : 0.071)
+  const distance = (3.986 + 0.374 * speed + speedZoom + 0.478 * arch) * clamp(0.741 / aspect, 1, 1.39)
   const height =
     1.213 + 0.261 * speed - 0.149 * shot - dive - 0.549 * arch - 0.154 * p.pump + 0.041 * sin(t * 0.296)
   const motion = clamp(p.v * 0.27, 0, 1)
-  const yaw = -1.397 + drift + p.heading * 0.367 - 0.166 * bend
+  const yaw = (portrait ? -1.506 : -1.397) + drift + p.heading * 0.284 - 0.27 * bend
   const reveal = arch * (portrait ? 0.287 : 0.803) * p.launchCam
   const look = frame(
     yaw + reveal,
@@ -92,7 +92,7 @@ function live(p, index, aspect, reverse) {
     V(0.193 + 0.177 * speed, level + 0.044, clamp(0.264 * p.heading, -0.14, 0.14)),
     {
       roll: roll * (1 - 0.23 * arch) + 0.042 * reveal,
-      cy: high - 0.058 * arch,
+      cy: high - 0.017 * arch,
       cx: 0.471 - reveal * 0.057,
       bias: -0.387 + arch * 0.308,
       aperture: 0.00141 + 0.00052 * arch,
@@ -102,14 +102,14 @@ function live(p, index, aspect, reverse) {
   // shows the animal in profile before dropping in behind its rear wheel.
   if (start < 1) {
     const az = 0.109 - 0.386 * smooth(0, 1, p.since)
-    const radius = portrait ? 3.749 / aspect : Math.max(4.461, 4.9 / aspect)
+    const radius = portrait ? 3.997 / aspect : Math.max(4.281, 5.147 / aspect)
     look.azimuth = lerp(az, look.azimuth, start)
     look.range = lerp(radius, look.range, start)
     look.rise = lerp(0.213, look.rise, start)
     look.roll = lerp(0.017, look.roll, start) + 0.035 * sin(PI * start)
     look.fov = lerp(31.77, look.fov, start)
-    look.cx = lerp(portrait ? 0.493 : 0.443, look.cx, start)
-    look.cy = lerp(0.501, look.cy, start)
+    look.cx = lerp(portrait ? 0.493 : 0.503, look.cx, start)
+    look.cy = lerp(0.469, look.cy, start)
     look.target.x *= start
     look.bias *= start
     look.aperture = lerp(0.00237, look.aperture, start)

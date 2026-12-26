@@ -20,6 +20,7 @@ import { batch } from '../lib/batch.js'
 import { illustrated, type } from '../lib/lettering.js'
 import { track } from '../coast/track.js'
 import { reflected } from '../coast/reflection.js'
+import { abutments, marineConcrete } from './bridge.js'
 import { along, rampHeight } from './lines.js'
 
 function stencil(name, draw, w = 512, h = 512) {
@@ -207,6 +208,7 @@ function enamel(name, map, power = 0.03) {
 }
 function stock() {
   const mat = {
+    concrete: marineConcrete(),
     pole: metal(0x9d9f95, 0.373, 0.748),
     black: metal(0x252d2e, 0.421, 0.658),
     white: solid(0xe6dfcd, 0.721),
@@ -398,13 +400,20 @@ function make(parent, item, m) {
     else if (item.type === 'hurdle') movable = obstacle(root, item, m)
     else sail(root, item, m, item.type === 'air')
   }
+  if (item.cut) abutments(root, item, m)
   reflected(root)
   return { root, item, movable }
 }
 function dispose(root) {
   root.removeFromParent()
   root.traverse((obj) => {
-    if (obj.isMesh) obj.geometry.dispose()
+    if (
+      obj.isMesh &&
+      !obj.geometry.isBoxGeometry &&
+      !obj.geometry.isCylinderGeometry &&
+      !['BoxGeometry', 'CylinderGeometry', 'SphereGeometry'].includes(obj.geometry.type)
+    )
+      obj.geometry.dispose()
   })
 }
 export function markers(parent) {

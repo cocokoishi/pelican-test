@@ -1,6 +1,6 @@
 import { clamp, easeIn, sin, smooth, TAU } from '../lib/space.js'
 import { groundLevel, curvature, bank } from '../coast/track.js'
-import { rampAt, timingWindow, verge, nextMark } from './lines.js'
+import { rampAt, timingWindow, verge, nextMark, breakwater } from './lines.js'
 import { total } from './course.js'
 
 export const gravity = 9.81
@@ -60,6 +60,7 @@ export function racer(id, d, z = 0) {
     bell: -90,
     draft: 0,
     ramp: null,
+    crossing: null,
     shove: 0,
     slide: 0,
     attack: 0,
@@ -223,6 +224,24 @@ function aerial(p, dt, control, surface, on) {
       }
     }
   }
+  if (p.crossing) {
+    const edge = p.crossing
+    if (p.d >= edge.to + 1.3) {
+      p.crossing = null
+      on('channel', p, { distance: edge.to - edge.from })
+    } else {
+      // Air rolling up from the cliff face catches a low rider. Even a
+      // deliberate nose dive must clear the concrete expansion joint.
+      const until = edge.to + 1.3 - p.d
+      const u = clamp(until / (edge.to - edge.at + 1.3))
+      const bound = 1.46 * u + 0.328 + 0.817 * sin(Math.PI * u)
+      if (p.lift < bound + 0.03) {
+        p.lift = bound + 0.03
+        p.y = surface + p.lift
+        p.vy = Math.max(p.vy, -p.v * 0.072)
+      }
+    }
+  }
   if (p.lift <= 0) {
     landing(p, on)
     p.y = surface
@@ -278,6 +297,14 @@ function cross(p, item, on) {
     return
   }
   if (variant === 'ramp') {
+    if (item.cut) {
+      p.crossing = breakwater(item)
+      p.v = Math.max(18.86, p.v)
+      if (p.air && p.lift > item.rise + 0.137) {
+        p.vy = Math.max(p.vy, 3.31)
+        p.pump = 0
+      }
+    }
     if (hit && (!p.air || p.lift <= item.rise + 0.137)) {
       const pumped = p.pump > 0.5
       p.pitch = Math.atan(rampSlopeAtLip(item))

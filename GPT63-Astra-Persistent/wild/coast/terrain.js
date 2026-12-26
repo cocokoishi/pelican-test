@@ -2,12 +2,13 @@ import { T, sin, cos, smooth, attr, grid, wrap, part, group } from '../lib/space
 import { grain } from '../lib/grain.js'
 import { materialPair, packedMaps } from '../lib/pbr.js'
 import { track, centre, shoulder, inland } from './track.js'
+import { coveAt } from '../race/lines.js'
 import { sectionLength } from './asphalt.js'
 
 const skins = ['rocky_terrain_02', 'coast_sand_01', 'coast_land_rocks_01', 'grass_ground']
 export const terrainAssets = skins.flatMap((name) => materialPair('land/' + name))
 
-export function terrainHeight(s, outward, side, altitude) {
+function rawHeight(s, outward, side, altitude) {
   const v = outward
   const ripple =
     0.061 * sin(0.55 * s + 0.841 * v) + 0.029 * sin(1.591 * s + 3.68 * v) + 0.022 * cos(2.752 * s - 2.079 * v)
@@ -31,6 +32,16 @@ export function terrainHeight(s, outward, side, altitude) {
     smooth(1.91, 19.38, v) * hills +
     smooth(13, 49, v) * (8.41 + 4.34 * sin(0.094 * s + 0.271 * v) + 0.341 * hills)
   )
+}
+export function terrainHeight(s, outward, side, altitude) {
+  const h = rawHeight(s, outward, side, altitude)
+  const gap = coveAt(s)
+  if (!gap) return h
+  const coast = side < 0
+  const extent = coast ? 1 : smooth(21.45, 8.505, outward)
+  const k = smooth(gap.from - 8.68, gap.from + 1, s) * smooth(gap.to + 8.84, gap.to - 0.914, s) * extent
+  const gully = -altitude - 4.37 + 0.913 * sin(0.36 * s + outward * 1.73)
+  return h * (1 - k) + gully * k
 }
 export function terrainPoint(s, v, side) {
   const station = track(s)

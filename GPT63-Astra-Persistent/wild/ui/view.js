@@ -20,6 +20,7 @@ const printable = (n) => format.format(Math.round(n))
 const body = document.body
 const message = {
   pad: '冲刺带',
+  channel: '飞越海沟',
   gate: '穿旗',
   air: '飞越双旗',
   pass: '超车',

@@ -95,6 +95,9 @@ export function race(book, notice = () => {}) {
         s.gateTime = s.clock
         reward('air', data.perfect ? 600 : 375, 20, data)
         break
+      case 'channel':
+        reward('channel', Math.round(data.distance * 15), 15, data)
+        break
       case 'gate':
         s.gateTime = s.clock
         reward('gate', data.perfect ? 450 : 240, 17, data)
