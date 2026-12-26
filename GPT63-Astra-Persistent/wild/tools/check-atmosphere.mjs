@@ -77,6 +77,18 @@ const source = await build({
      frame('clear sky')
      sun.sky.polar.value=1
      frame('aurora')
+     await sun.set('shore')
+     // Back-to-back probes against black targets of equal radiance.
+     const card=new T.Mesh(new T.PlaneGeometry(90,90),new T.MeshBasicMaterial({color:0x000000,side:T.DoubleSide}))
+     scene.add(card)
+     view.fov=3
+     view.far=1860
+     view.updateProjectionMatrix()
+     for(const [d,y] of [[6,0],[173,0],[460,0],[460,93],[460,163],[1660,0]]){
+       card.position.set(0,y,-Math.sqrt(d*d-y*y))
+       view.lookAt(card.position)
+       frame('mist '+d+'m / '+y+'m')
+     }
      renderer.dispose()
      return info
    }
@@ -105,6 +117,10 @@ try {
   assert.ok(samples[9].light < 154 && samples[11].light < 136)
   assert.ok(samples[9].metal > samples[10].metal + 26)
   assert.ok(samples[12].light + samples[12].metal > samples[11].light + samples[11].metal + 0.7)
+  const [close, road, ground, low, loft, edge] = samples.slice(13).map((m) => m.metal)
+  assert.ok(close < 0.5 && road > 26 && road < 109)
+  assert.ok(ground > road + 59 && edge > ground + 15)
+  assert.ok(low < ground - 31 && loft < low - 9)
   assert.ok(samples.every((m) => m.err === 0))
   for (const [i, j] of [
     [0, 1],

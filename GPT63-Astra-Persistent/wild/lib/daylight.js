@@ -1,4 +1,5 @@
 import { T, V, C, sin, cos, group, rad, lerp } from './space.js'
+import { marineAtmosphere } from './aerial.js'
 import { imageMap, decode, unpin } from './stock.js'
 import {
   nightCode,
@@ -335,6 +336,7 @@ export function environmentMixer(renderer) {
 
 export function daylight(renderer, scene) {
   shadowBorder()
+  marineAtmosphere()
   const sky = skyUniforms()
   const active = dome(sky, false)
   active.layers.enable(1)

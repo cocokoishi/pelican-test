@@ -161,8 +161,8 @@ function ridgeline(uniforms) {
     metalness: 0.009,
     ...packedMaps('land/rocky_terrain_02'),
     side: T.DoubleSide,
-    fog: false,
   })
+  material.userData.distant = true
   material.customProgramCacheKey = () => 'mountain-atmosphere'
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms)
@@ -177,8 +177,6 @@ function ridgeline(uniforms) {
       )
     shader.fragmentShader =
       `
-    uniform vec3 marineFog;
-    uniform float mountainDensity;
     uniform sampler2D layerNoise;
     uniform float desertSlope;
     uniform float surveyDatum;
@@ -222,31 +220,12 @@ function ridgeline(uniforms) {
      normal=normalize(tbn*normalize(vec3(slope,1.)));
    `,
         )
-        .replace(
-          '#include <opaque_fragment>',
-          `
-     float dist=length(vViewPosition);
-     float dryAir=smoothstep(7.,207.,elevation);
-     float haze=max(.0,dist-19.)*mountainDensity*(1.-.57*dryAir);
-     float highHaze=.941*(1.-exp(-haze*.897));
-     float recession=1.-exp(-.783*haze);
-     vec3 reflectedAir=marineFog*vec3(.444,.541,.632);
-     vec3 aerial=mix(reflectedAir,marineFog,.872*recession*(1.-.337*dryAir));
-     float softness=1.-smoothstep(488.,1051.,dist);
-     aerial*=1.+(.14*(sediment-.5)+.108*(flank-.5))*softness;
-     outgoingLight=mix(outgoingLight,aerial,highHaze);
-     outgoingLight=mix(outgoingLight,marineFog,smoothstep(991.,1744.,dist));
-     #include <opaque_fragment>
-   `,
-        )
   }
   return material
 }
 export function highlands(parent) {
   const root = group(parent, 'Distant headlands')
   const air = {
-    marineFog: { value: C(0xc3ccdc) },
-    mountainDensity: { value: 0.0043 },
     layerNoise: { value: grain() },
     desertSlope: { value: 0 },
     surveyDatum: { value: 0 },
@@ -287,8 +266,6 @@ export function highlands(parent) {
     air.countryOrigin.value.set(origin.x % 4096, origin.z % 4096)
     air.highSnow.value = cfg.ice || 0
     air.distantSun.value.copy(spec.sun)
-    air.marineFog.value.set(spec.fog)
-    air.mountainDensity.value = spec.density * 0.711
     air.desertSlope.value = clamp(cfg.desert)
   }
   return { root, update, tiles }

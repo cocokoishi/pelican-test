@@ -47,7 +47,7 @@ const lighting = T.ShaderChunk.lights_fragment_begin.replace(
  `,
 )
 export function receiveSun(m, uniforms) {
-  if (!m?.isMeshStandardMaterial || m.transparent || m.fog === false) return false
+  if (!m?.isMeshStandardMaterial || m.transparent || m.fog === false || m.userData.distant) return false
   shadeHook(m, 'country-shadow', (shader) => {
     Object.assign(shader.uniforms, uniforms)
     shader.vertexShader =
