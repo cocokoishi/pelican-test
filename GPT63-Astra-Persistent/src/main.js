@@ -1,3 +1,4 @@
+import { flightDeck } from './flight/controller.js'
 import { createScene } from './scene.js'
 import { T } from './shape.js'
 import { photograph } from './souvenir.js'
@@ -42,6 +43,7 @@ function start(renderer) {
     },
   }
   const hud = ui(trip, options, sound)
+  const air = flightDeck({ canvas, camera, renderer, scene, sound, trip, hud, options, pose, landscape })
   let invalidated = true
   function resize() {
     invalidated = true
@@ -60,6 +62,12 @@ function start(renderer) {
     const dt = Math.max(0, Math.min(0.25, (now - last) / 1000))
     last = now
     if (lost || document.hidden) {
+      requestAnimationFrame(draw)
+      return
+    }
+    if (air.active) {
+      air.draw(dt, invalidated)
+      invalidated = false
       requestAnimationFrame(draw)
       return
     }

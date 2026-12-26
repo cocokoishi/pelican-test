@@ -48,3 +48,28 @@ test('Gate crossings do not depend on frame rate', () => {
   assert.ok(slow.score < 1500)
   assert.equal(slow.score, fast.score)
 })
+
+import { journey } from '../src/journey.js'
+test('Air scores merge into old postal saves without advancing or replacing the main ride', () => {
+  const values = new Map()
+  globalThis.localStorage = { getItem: (k) => values.get(k), setItem: (k, v) => values.set(k, v) }
+  const trip = journey()
+  trip.advance(58)
+  const origin = JSON.parse(trip.exportSave())
+  delete origin.flights
+  assert.ok(trip.logFlight(13, 2040))
+  assert.ok(!trip.logFlight(13, 1500))
+  assert.ok(!trip.logFlight(24, 100))
+  const current = journey()
+  assert.equal(current.progress, 348)
+  assert.equal(current.records[13], 2040)
+  assert.ok(current.importSave(JSON.stringify(origin)))
+  assert.equal(current.records[13], 2040)
+  const upgrade = JSON.parse(current.exportSave())
+  upgrade.flights[21] = 2300
+  upgrade.flights[13] = 100
+  assert.ok(current.importSave(JSON.stringify(upgrade)))
+  assert.equal(current.records[13], 2040)
+  assert.equal(current.records[21], 2300)
+  assert.equal(current.progress, 348)
+})

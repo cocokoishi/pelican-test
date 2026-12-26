@@ -1,0 +1,514 @@
+#dispatch {
+  gap: 7px;
+  padding: 0 17px;
+  height: 46px;
+  color: white;
+  font-weight: 800;
+  font-size: 15px;
+  border-color: #ffffff45;
+  background: #153954;
+}
+#dispatch svg {
+  transform: rotate(-31deg);
+  width: 20px;
+}
+#dispatch:hover {
+  background: #215476;
+}
+body.flying :is(header, footer, #arrived, #event, #toast) {
+  display: none !important;
+}
+#air {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  touch-action: none;
+  cursor: default;
+  --edge: max(16px, env(safe-area-inset-left), min(3.1vw, 44px));
+  --dark: #112f4ce6;
+  --bronze: #ffa022;
+}
+body.airClean #air {
+  opacity: 0;
+}
+#flightTop,
+#flightActions,
+#flightAim,
+#flightHint,
+#flightFeedback {
+  position: absolute;
+}
+#flightTop {
+  top: var(--top);
+  left: var(--edge);
+  right: var(--edge);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.airName,
+.airTools,
+#gateCount,
+#flightActions,
+#points {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.airName {
+  padding: 8px 20px 8px 8px;
+  line-height: 1.4;
+  border-radius: 32px;
+  gap: 9px;
+}
+.airName small {
+  display: block;
+  text-transform: uppercase;
+  font-size: 11px;
+  color: #41627b;
+  font-weight: 650;
+}
+#airExit {
+  height: 38px;
+  width: 38px;
+  border-radius: 50%;
+  background: #e6eff0;
+}
+#airExit:hover {
+  background: #cfdee2;
+}
+#airProgress {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translateX(-50%);
+  padding: 8px 20px 13px;
+  border-radius: 24px;
+}
+#gateCount {
+  justify-content: center;
+  gap: 6px;
+  height: 27px;
+}
+#gateCount svg {
+  width: 20px;
+  color: #ee7233;
+}
+#gateCount b {
+  font: 21px Ride;
+}
+#gateCount span {
+  font-size: 12px;
+  color: #b74015;
+  font-weight: 800;
+}
+#gateMarks,
+.gateReport {
+  display: flex;
+  gap: 3px;
+}
+#gateMarks {
+  margin-top: 4px;
+}
+#gateMarks i {
+  width: clamp(4px, 0.69vw, 10px);
+  height: 6px;
+  background: #d1e2e7;
+  border-radius: 5px;
+}
+#gateMarks .star,
+.gateReport .star {
+  background: #ffb51b;
+  color: #7b3706;
+}
+#gateMarks .hit,
+.gateReport .hit {
+  background: #19b3a2;
+  color: white;
+}
+#gateMarks .miss,
+.gateReport .miss {
+  background: #eccbc1;
+  color: #7f4d42;
+}
+#points {
+  height: 46px;
+  padding: 0 17px;
+  border-radius: 24px;
+  font-weight: 900;
+  background: var(--dark);
+  color: white;
+  border-color: #ffffff42;
+  font-variant-numeric: tabular-nums;
+}
+#airPause {
+  background: var(--orange);
+  color: white;
+}
+#flightActions {
+  right: var(--edge);
+  bottom: var(--bottom);
+  align-items: end;
+}
+#flightAim {
+  left: var(--edge);
+  bottom: var(--bottom);
+  text-align: center;
+  font-weight: 800;
+  border-radius: 24px;
+  padding: 9px 9px 1px;
+  background: var(--dark);
+  color: white;
+  border: 1px solid #ffffff77;
+  box-shadow: 0 6px 22px #15395424;
+}
+#indicator,
+#stick {
+  position: relative;
+  width: clamp(104px, 10vw, 142px);
+  aspect-ratio: 1;
+  background:
+    linear-gradient(90deg, transparent 49.45%, #ffffff61 49.5% 50.5%, transparent 50.6%),
+    linear-gradient(transparent 49.45%, #ffffff61 49.5% 50.5%, transparent 50.6%);
+  border: 1px solid #ffffff6b;
+  border-radius: 50%;
+}
+#indicator svg,
+#aimRing,
+#stick div {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+#indicator svg {
+  width: 21%;
+  filter: drop-shadow(0 1px 2px #152b3f6e);
+  margin-top: 2.1%;
+}
+#aimRing {
+  width: 31%;
+  aspect-ratio: 1;
+  border: 3px solid #ffb22a;
+  border-radius: 50%;
+  box-shadow: 0 0 8px #ffc42396;
+  background: #ffc5324d;
+}
+#aimRing.ready {
+  background: #0cc89990;
+  border-color: #48f7be;
+  box-shadow: 0 0 13px #47fac7;
+}
+#range {
+  font: 17px/1.65 Ride;
+  letter-spacing: 0.025em;
+}
+#stick {
+  background-color: #12355366;
+  border: 2px solid #fff9;
+  backdrop-filter: blur(5px);
+  box-shadow: inset 0 1px 6px #0e335244;
+  cursor: move;
+  touch-action: none;
+}
+#stick div {
+  border-radius: 50%;
+  background: white;
+  width: 39%;
+  aspect-ratio: 1;
+  left: 30.5%;
+  top: 30.5%;
+  box-shadow: 0 3px 10px #17365042;
+}
+#flightHint,
+#flightFeedback {
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  color: white;
+  background: var(--dark);
+  font-size: 15px;
+  font-weight: 750;
+  border-radius: 34px;
+  padding: 10px 22px;
+  width: max-content;
+  max-width: 65%;
+  pointer-events: none;
+  box-shadow: 0 6px 14px #1234561c;
+}
+#flightHint {
+  bottom: var(--bottom);
+}
+#flightFeedback {
+  top: calc(var(--top) + 80px);
+  background: #fff7d8;
+  color: #9c4a00;
+  font-size: 17px;
+  letter-spacing: 0.035em;
+}
+.airIntro {
+  border-radius: 20px;
+  overflow: hidden;
+  color: white;
+  position: relative;
+  background: #193d59;
+  margin: 8px 0 14px;
+}
+#content .airIntro img {
+  width: 100%;
+  height: 172px;
+  margin: 0;
+  object-fit: cover;
+}
+.airIntro:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #092340ed, #183e5d9c 37%, transparent 82%);
+}
+.airIntro div {
+  position: absolute;
+  z-index: 1;
+  inset: 16px 0 16px 24px;
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  text-shadow: 0 1px 4px #11293a73;
+}
+.airIntro small {
+  font: 17px Ride;
+  letter-spacing: 0.13em;
+}
+.airIntro b {
+  font-size: 27px;
+}
+.airIntro div > span {
+  font-weight: 650;
+  font-size: 14px;
+}
+.flightStars {
+  letter-spacing: 0.12em;
+  color: #ffbc2b;
+}
+.flightStars span {
+  color: #a6bcc6;
+}
+.flightRegion,
+.awardLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 10px 0 13px;
+}
+.flightRegion b {
+  font-size: 16px;
+}
+#content .flightRegion button {
+  padding: 6px 11px;
+}
+.flightRegion button:last-child svg {
+  transform: rotate(180deg);
+}
+.airMenu .grid img {
+  height: 82px;
+}
+#content .airMenu .grid small {
+  font-size: 14px;
+  line-height: 1.1;
+}
+.awardLine {
+  font-size: 13px;
+  color: #5c7386;
+}
+.awardLine strong {
+  color: #a94e16;
+}
+#content .airMenu nav {
+  gap: 9px;
+}
+#content .airMenu nav button {
+  gap: 8px;
+  padding: 11px 17px;
+}
+#content .airMenu > small {
+  display: block;
+  font-size: 12px;
+  color: #617481;
+  margin-top: 11px;
+}
+.gateReport {
+  margin: 12px 0 24px;
+  flex-wrap: wrap;
+}
+.gateReport span {
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  font-size: 14px;
+  width: calc((100% - 33px) / 12);
+  height: 32px;
+}
+@media (max-width: 800px) {
+  #dispatch {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+  }
+  #dispatch span {
+    display: none;
+  }
+  .airTools {
+    gap: 5px;
+  }
+  .airTools .round {
+    width: 37px;
+    height: 37px;
+  }
+  .airName {
+    padding: 6px 12px 6px 6px;
+    font-size: 13px;
+  }
+  #airExit {
+    width: 32px;
+    height: 32px;
+  }
+  #points {
+    font-size: 13px;
+    padding: 0 11px;
+    height: 36px;
+  }
+  #airProgress {
+    padding: 7px 12px 10px;
+  }
+  #gateMarks {
+    gap: 2px;
+  }
+  #gateCount b {
+    font-size: 17px;
+  }
+  #flightHint {
+    font-size: 12px;
+    padding: 9px 12px;
+    max-width: 44%;
+    white-space: normal;
+  }
+}
+@media (max-width: 620px) and (orientation: portrait) {
+  #airProgress {
+    top: 65px;
+  }
+  #gateMarks i {
+    width: 7px;
+    height: 5px;
+  }
+  #flightFeedback {
+    top: calc(var(--top) + 131px);
+    font-size: 13px;
+  }
+  #flightHint {
+    max-width: 76%;
+    bottom: calc(var(--bottom) + 160px);
+  }
+  #content .airIntro img {
+    height: 148px;
+  }
+  .airIntro div {
+    left: 17px;
+  }
+  .airIntro small {
+    font-size: 14px;
+  }
+  .airIntro b {
+    font-size: 22px;
+  }
+  .airMenu .grid img {
+    height: 56px;
+  }
+  .airMenu nav {
+    flex-wrap: wrap;
+  }
+  #content .airMenu nav button {
+    font-size: 13px;
+    padding: 10px 11px;
+    gap: 5px;
+  }
+  #content .airMenu nav button svg {
+    width: 15px;
+    height: 15px;
+  }
+  .awardLine {
+    font-size: 11px;
+  }
+}
+@media (max-width: 376px) {
+  #dispatch {
+    width: 36px;
+    height: 36px;
+  }
+  #logo {
+    font-size: 23px;
+  }
+  header nav {
+    gap: 4px;
+  }
+  header nav .round {
+    width: 36px;
+    height: 36px;
+  }
+  #flightTop {
+    left: 8px;
+    right: 8px;
+  }
+  #airSound {
+    display: none;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #air {
+    --edge: 10px;
+  }
+  .airName {
+    font-size: 11px;
+  }
+  .airName small {
+    font-size: 9px;
+  }
+  #airExit,
+  .airTools .round,
+  #dispatch {
+    width: 32px;
+    height: 32px;
+  }
+  #flightAim {
+    padding: 6px 6px 1px;
+    border-radius: 15px;
+  }
+  #indicator,
+  #stick {
+    width: 79px;
+  }
+  #airSound {
+    display: none;
+  }
+  #airProgress {
+    padding: 4px 8px 6px;
+  }
+  #gateCount {
+    height: 22px;
+  }
+  #gateMarks i {
+    width: 4px;
+  }
+  #flightFeedback {
+    top: 65px;
+    font-size: 12px;
+    padding: 6px 13px;
+  }
+  #flightHint {
+    padding: 6px 10px;
+  }
+  .airIntro {
+    display: none;
+  }
+}

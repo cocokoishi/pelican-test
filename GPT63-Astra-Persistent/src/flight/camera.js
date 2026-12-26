@@ -10,7 +10,7 @@ export function trackingCamera(camera, f, view = 0) {
     pitch = 0.377,
     radius = 13.08,
     fov = 50,
-    focus = 1.14
+    focus = 0.865
   if (view === 1) {
     yaw = 0.382 + 0.165 * Math.cos(0.28 * t)
     pitch = 0.131

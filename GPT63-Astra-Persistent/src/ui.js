@@ -6,7 +6,7 @@ import { position, stops, visits } from './journey.js'
 import { stamp } from './stamps.js'
 import { LEG, routes, regions } from './routes.js'
 const $ = (q) => document.querySelector(q)
-const icons = {
+export const icons = {
   sound: '<path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6m3-9q6 6 0 12"/>',
   mute: '<path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5l-5 5"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
@@ -53,9 +53,9 @@ export function ui(trip, options, sound) {
    <p>骑行自动前进，原速全程 3 小时 12 分。每骑完一段，就能在手记里读到送出的信。看到空中邮差时，趁它飞过按铃，收集同行邮戳。</p>
    <p>纸飞机飞来时，按 P 与旅伴合影。点击左下角地图查看进度。你也可以自由试骑任意路段，试骑时主线里程和邮戳保持不变。</p>
    <h3>沿途操作</h3>
-   <p>拖动环视 · 滚轮或双指缩放 · 双击复位<br>空格 暂停 · C 换镜头 · S 变速 · B 车铃<br>J 手记 · P 拍照 · L 光线 · M 环境音 · F 全屏 · H 隐藏界面</p>
+   <p>拖动环视 · 滚轮或双指缩放 · 双击复位<br>G 飞邮挑战 · 空格 暂停 · C 换镜头 · S 变速 · B 车铃<br>J 手记 · P 拍照 · L 光线 · M 环境音 · F 全屏 · H 隐藏界面</p>
    <p>${trip.writable ? '进度保存在当前浏览器，关闭页面后下次可接着骑。' : '浏览器存储不可用或空间不足，请下载存档备份进度。'}</p>
-   <p>换设备前可下载存档。导入会合并邮戳和合影，保留更远的里程与已有照片。</p>
+   <p>换设备前可下载存档。导入会合并飞行纪录、邮戳和合影，保留更远的里程与已有照片。</p>
    <nav><button data-action="export">下载存档</button><button data-action="import">导入存档</button></nav><p id="fileStatus" role="status"></p>
    <nav><button class="accent" data-action="atlas">打开手记</button><button data-action="close">回到路上</button></nav>`,
     )
@@ -312,7 +312,15 @@ export function ui(trip, options, sound) {
   icon('sound', 'mute')
   document.onfullscreenchange = () => icon('full', document.fullscreenElement ? 'exit' : 'full')
   document.addEventListener('keydown', (e) => {
-    if (e.repeat || dialog.open || e.altKey || e.metaKey || e.ctrlKey) return
+    if (
+      document.body.classList.contains('flying') ||
+      e.repeat ||
+      dialog.open ||
+      e.altKey ||
+      e.metaKey ||
+      e.ctrlKey
+    )
+      return
     const key = e.key.toLowerCase()
     if (key === 'h') {
       document.body.classList.toggle('clean')
@@ -384,6 +392,7 @@ export function ui(trip, options, sound) {
   }
   return {
     draw,
+    show: open,
     finish,
     arrived,
     get open() {

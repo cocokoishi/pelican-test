@@ -160,7 +160,7 @@ export function portals(scene) {
     glints.count = count
     glints.instanceMatrix.needsUpdate = true
     const result = f.results.at(-1)
-    const k = result ? (t - result.at) / 0.8 : 2
+    const k = result ? Math.max(0, t - result.at) / 0.8 : 2
     burst.visible = !!result?.hit && k < 1
     if (!burst.visible) return
     const p = gateAt(path.gates[index - 1], result.at)
