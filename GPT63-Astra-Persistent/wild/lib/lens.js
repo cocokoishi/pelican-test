@@ -39,7 +39,7 @@ const filmFragment = `
 varying vec2 uvScreen;
 uniform sampler2D image,rangeMap,halo;
 uniform vec2 dims,resolution;
-uniform vec2 planes,viewHalf;
+uniform vec2 planes,viewHalf,principal;
 uniform float focus,aperture;
 uniform float grain;
 uniform float contrast;
@@ -53,7 +53,7 @@ float randomPixel(vec2 p){
  return fract(52.982013*fract(dot(p,vec2(.06711056,.00583715))));
 }
 vec3 viewPoint(vec2 uv,float distance){
- return vec3((uv*2.-1.)*viewHalf*distance,-distance);
+ return vec3(((uv-principal)*2.-1.)*viewHalf*distance,-distance);
 }
 float occlusion(vec2 uv,vec3 p,float z,float angle){
  vec3 nx=dFdx(p);
@@ -163,6 +163,7 @@ export function lens(renderer) {
     resolution: { value: resolution },
     planes: { value: planes },
     viewHalf: { value: viewHalf },
+    principal: { value: new T.Vector2() },
     focus: { value: 3 },
     aperture: { value: 0.0034 },
     grain: { value: 0.011 },
@@ -220,6 +221,10 @@ export function lens(renderer) {
     uniforms.grain.value = grain
     const tan = Math.tan((camera.fov * Math.PI) / 360) / camera.zoom
     viewHalf.set(tan * camera.aspect, tan)
+    const view = camera.view
+    if (view?.enabled)
+      uniforms.principal.value.set(-view.offsetX / view.fullWidth, view.offsetY / view.fullHeight)
+    else uniforms.principal.value.set(0, 0)
     planes.set(camera.near, camera.far)
     quad.material = finish
     renderer.setRenderTarget(null)
