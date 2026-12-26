@@ -1,3 +1,4 @@
+import { positionHints } from './hints.js'
 import { gallery } from './encounters/gallery.js'
 import { duration, stories } from './encounters/schedule.js'
 import { passport } from './passport.js'
@@ -38,6 +39,7 @@ export function toast(msg) {
   timer = setTimeout(() => ($('#toast').hidden = true), 2300)
 }
 export function ui(trip, options, sound) {
+  positionHints()
   const dialog = $('dialog'),
     content = $('#content')
   function open(title, html) {
