@@ -1,3 +1,4 @@
+import {photograph} from './souvenir.js'
 import {coast} from './coast.js'
 import {T,V,group,box,egg} from './shape.js'
 import {bicycle} from './bike.js'
@@ -28,10 +29,7 @@ const options={
  changeView:cam.next,
  chirp:()=>nod=1,
  changeRoute:()=>{options.paused=trip.state().finished},
- photo:()=>{
-  renderer.render(scene,camera)
-  return renderer.domElement.toDataURL('image/jpeg',.95)
- }
+ photo:()=>photograph(renderer,scene,camera,trip.state())
 }
 const hud=ui(trip,options,sound)
 function resize(){
@@ -51,7 +49,8 @@ function draw(now){
  const t=s.d/6,phase=-s.d/.8*.5+1.04
  nod=Math.max(0,nod-dt*1.7)
  ride(s.d,phase);pedal(t,phase,Math.sin(nod*Math.PI))
- cam.update(dt,t);world(s.d,t,camera,s,options.light)
+ cam.update(dt,t);const night=world(s.d,t,camera,s,options.light)
+ document.body.classList.toggle("night",night>.55)
  hud.draw(s);sound.tick(t,moving,![2,3,5].includes(s.route.region))
  renderer.render(scene,camera)
  requestAnimationFrame(draw)

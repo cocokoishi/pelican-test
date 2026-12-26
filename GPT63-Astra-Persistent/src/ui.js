@@ -1,3 +1,4 @@
+import {stamp} from './stamps.js'
 import {LEG,total,routes,regions,section} from './routes.js'
 const $=q=>document.querySelector(q)
 const icons={
@@ -57,7 +58,7 @@ export function ui(trip,options,sound){
   const n=Math.floor(trip.progress/LEG)
   open('送出的明信片',`<nav><button data-action="atlas">路线</button><button class="active">明信片 · ${n}</button><button data-action="guide">指南</button></nav>`+
   (!n?'<p>第一封信还在路上。骑完晴湾灯塔这一段，它就会出现在这里。</p>':'')+
-  routes.slice(0,n).reverse().map(a=>`<article class="post"><strong>${num(a.i+1)} / ${a.name}　致${a.to}</strong><p>${a.letter}</p>—— 派洛　·　${((a.i+1)*LEG/1000).toFixed(2)} km</article>`).join(''))
+  routes.slice(0,n).reverse().map(a=>`<article class="post">${stamp(a.region)}<strong>${num(a.i+1)} / ${a.name}　致${a.to}</strong><p>${a.letter}</p>—— 派洛　·　${((a.i+1)*LEG/1000).toFixed(2)} km</article>`).join(''))
  }
  function finish(){
   open('欢迎回家，派洛！',`<article class="post"><strong>69.12 KM　·　24 封信全部送达</strong><p>${routes.at(-1).letter}</p>一路收获了 ${trip.count} 枚同行邮戳。</article><h3>重温这趟旅行</h3><nav><button class="accent" data-action="letters">读信</button><button data-action="atlas">自由骑行</button></nav>`)
@@ -73,8 +74,8 @@ export function ui(trip,options,sound){
  })
  dialog.onclick=e=>{if(e.target===dialog&&e.clientX<dialog.getBoundingClientRect().left)dialog.close()}
  function photo(){
-  const url=options.photo(),name=trip.state().route.name
-  open('沿途快照',`<img alt="${name}骑行照片" src="${url}"><a href="${url}" download="Pelican-${name}.jpg">保存「${name}」明信片 ↓</a>`)
+  const {print,clean}=options.photo(),name=trip.state().route.name
+  open('沿途快照',`<img alt="${name}骑行照片" src="${print}"><a href="${print}" download="Pelican-${name}.jpg">保存「${name}」明信片 ↓</a>　 <a href="${clean}" download="Pelican-${name}-3D.jpg">原图 ↓</a>`)
  }
  const lights=['随行光线','晴昼','落日','月夜']
  const actions={

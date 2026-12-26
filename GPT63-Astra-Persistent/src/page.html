@@ -19,6 +19,7 @@ header,footer{position:fixed;left:var(--gap);right:var(--gap);display:flex;align
 header{top:var(--top)}footer{bottom:var(--bottom)}
 header>*,footer>*{pointer-events:auto}
 #logo{gap:10px;font:clamp(28px,3vw,43px)/1 Ride,Arial;letter-spacing:-1.8px}
+body.night #logo{color:white;text-shadow:0 2px 8px #18294766}
 #logo svg{width:1.23em;height:1.23em;filter:drop-shadow(0 3px 4px #54440015)}
 nav{display:flex;gap:10px;align-items:center}
 .glass{border:1px solid #ffffff9c;background:var(--glass);box-shadow:0 6px 24px #14395918,0 1px 4px #1738550b;backdrop-filter:blur(12px);border-radius:40px}
@@ -54,6 +55,7 @@ h2,h3,p{margin:0}h2{font-size:23px}h3{font-size:17px;margin:18px 0 10px}
 #content .tile{background:white;display:grid;justify-items:start;gap:4px;padding:12px;border:1px solid #eee6d4;border-top:5px solid var(--c);border-radius:13px}
 #content .tile.current{box-shadow:0 0 0 2px var(--orange)}
 .tile small{font-size:11px;color:#597082}
+.stamp{width:61px;height:61px;float:right;margin:-6px -6px 6px 10px;color:#ed572d;transform:rotate(-13deg)}
 .post{position:relative;border-radius:16px;padding:24px;background:#fffeff;border:1px solid #eee4cb;margin-top:10px}
 #content .post p{font:18px/2 serif;letter-spacing:.08em;margin:16px 0}
 #content img{width:100%;border-radius:12px;display:block;margin:8px 0}

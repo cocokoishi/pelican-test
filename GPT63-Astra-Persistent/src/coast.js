@@ -1,3 +1,4 @@
+import {weather} from './weather.js'
 import {T,V,group,mesh,egg,rod,box,ring,tube,mat} from './shape.js'
 import {batch,round,rand,cone,lighthouse,sailboat} from './scenery.js'
 import {atmosphere} from './sky.js'
@@ -22,9 +23,9 @@ export function coast(scene,sun,sky,rim){
   let a=i*2.4
   const f=group(clouds,Math.sin(a)*45,1.7+rand()*7.5,Math.cos(a)*45)
   f.rotation.y=a
-  const h=rand()*1.35+.85
-  for(let j=-3;j<=3;j++){const k=(1-Math.abs(j)/3)*h*(rand()+.66)+.59;round(f,0xfffdf4,j*1.25,k*.68,rand(),1.69,k,1.49)}
-  round(f,0xfffdf4,0,.17,0,5.15,.52,1.8)
+  const h=rand()*1.39+.69
+  for(let j=-3;j<=3;j++){const k=(1-Math.abs(j)/3)*h*(rand()+.66)+.59;round(f,0xfffdf4,j*1.39,k*.64,rand(),1.31+.21*k,k,1.54)}
+  round(f,0xfffdf4,0,.226,.6,3.837,.73,1.54)
  }
  batch(clouds)
  const water=group(scene)
@@ -34,7 +35,7 @@ export function coast(scene,sun,sky,rim){
  }
  batch(water)
  const skyTime=atmosphere(scene,sun,sky,rim)
- const features=landmarks(scene),animals=wildlife(scene)
+ const features=landmarks(scene),animals=wildlife(scene),season=weather(scene)
  ground.material=ground.material.clone();ocean.material=ocean.material.clone()
  const hills=distant.children[0];hills.material=hills.material.clone()
  return (d,t,camera,s,light)=>{
@@ -42,10 +43,10 @@ export function coast(scene,sun,sky,rim){
   ocean.material.color.set(s.region.water)
   ground.material.color.set(s.region.road)
   hills.material.color.set(s.region.hill).lerp(new T.Color(0xffffff),.35)
-  clouds.rotation.y=t*.006
+  clouds.rotation.y=t*.006+.026
   surroundings(s.route.region,d)
   water.visible=![2,3,5].includes(s.route.region)
   features(s,t,night)
-  animals(s,t)
+  animals(s,t);season(s,t,night);return night
  }
 }

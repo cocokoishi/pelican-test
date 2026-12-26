@@ -250,7 +250,7 @@ export function landmarks(scene){
   }
   boats.forEach((m,i)=>{
    m.visible=[0,1,4,7].includes(r)
-   m.position.x=27-(s.local*.206+[24,52,7,30,10,45][i])%54
+   m.position.x=27-(s.local*.206+[24,52,2,30,10,45][i])%54
    m.position.y=.039*Math.sin(t*2+i);m.rotation.z=.03*Math.sin(t*1.7+i)
   })
  }

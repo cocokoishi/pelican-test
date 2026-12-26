@@ -14,12 +14,12 @@ varying vec3 ray;
 float hash(vec2 p){return fract(sin(dot(p,vec2(93.97,689.41)))*43861.964);}
 void main(){
  vec3 d=normalize(ray);
- float k=clamp(d.y*3.65,0.,1.);
- vec3 c=mix(bottom,top,pow(k,.58));
- float r=length(d-normalize(vec3(-.035,.138,-1.)));
+ float k=clamp(d.y*4.5,0.,1.);
+ vec3 c=mix(bottom,top,pow(k,.45));
+ float r=length(d-normalize(vec3(-.117,.073,-1.)));
  float glow=exp(-r*14.)*.65+exp(-r*5.)*.17;
  vec3 disc=mix(vec3(1.,.73,.32),vec3(.84,.98,1.),night);
- c+=disc*glow*(1.-daylight*.74);
+ c+=disc*glow*(1.-daylight*.84);
  c=mix(c,disc*1.35,1.-smoothstep(.034,.035,r));
  if(night>.001){
   vec2 pos=vec2(atan(d.x,d.z),asin(d.y));
@@ -55,11 +55,11 @@ export function atmosphere(scene,sun,sky,rim){
   gradient(uniforms.bottom.value,s.region.haze,0xffac60,0x345a9e)
   uniforms.t.value=t;uniforms.night.value=b;uniforms.daylight.value=1-a;uniforms.aurora.value=s.route.kind==='aurora'?b:0
   gradient(scene.fog.color,0xc2edf7,0xffc097,0x293867)
-  gradient(sun.color,0xffecd1,0xffb064,0xabceff)
+  gradient(sun.color,0xffecd1,0xffb064,0xc8e5ff)
   gradient(rim.color,0xfff9cf,0xff9852,0x6cfbff)
-  gradient(sky.color,0xe4faff,0xffd2e5,0x8599e9)
-  gradient(sky.groundColor,0xffe1db,0xe1979b,0x6b71ad)
-  sun.intensity=2.12-.31*a-.5*b
+  gradient(sky.color,0xe4faff,0xffd2e5,0x9aaff2)
+  gradient(sky.groundColor,0xffe1db,0xe1979b,0x8c7cb8)
+  sun.intensity=2.12-.31*a-.12*b
   rim.intensity=1.21+1.18*a
   return b
  }

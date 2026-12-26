@@ -1,3 +1,4 @@
+import {postbag} from "./postbag.js"
 import {T,group,egg,box,rod,ring,tube,mesh} from './shape.js'
 const teal=0x009e94,ink=0x142739,ivory=0xffe7b4,rubber=0x253344,leather=0x993d22
 const metal=(color,metalness=.45)=>new T.MeshStandardMaterial({color,metalness,roughness:.28})
@@ -5,6 +6,7 @@ const chrome=metal(0xd4e4ec),brass=metal(0xffb750,.32)
 export const radius=.8,crank=.365
 export function bicycle(p){
  const wheels=[],arms=[]
+ const bag=postbag(p)
  for(const s of [-1,1]){
   const wheel=group(p,s*1.37,radius)
   wheels.push(wheel)
@@ -73,6 +75,7 @@ export function bicycle(p){
   arm.userData.pedal=pedal
  }
  return (distance,phase)=>{
+  bag(distance/6)
   for(const w of wheels)w.rotation.z=-distance/radius
   drive.rotation.z=phase
   arms.forEach((a,i)=>{a.rotation.z=phase+(1-i)*Math.PI;a.userData.pedal.rotation.z=-a.rotation.z})
