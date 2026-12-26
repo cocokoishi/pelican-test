@@ -24,6 +24,12 @@ const shader = await build({
  import {roadSurface,pavingRing} from './wild/coast/asphalt.js'
  import {roadMirror} from './wild/coast/reflection.js'
  import {roadPose} from './wild/coast/track.js'
+ import {coastline} from './wild/coast/terrain.js'
+ import {overpass} from './wild/venues/viaduct.js'
+ import {expressLine} from './wild/venues/train.js'
+ import {harvest} from './wild/venues/harvest.js'
+ import {mills,millSites} from './wild/venues/mills.js'
+ import {balloons} from './wild/venues/balloons.js'
  window.check=async function(media){
  installAssets(media)
  await warmTextures(Object.keys(media))
@@ -90,7 +96,43 @@ const shader = await build({
  shade.update(test,current,air.current,[pier.bank],[])
  renderer.render(scene,view)
  const parts=pier.bank.root.children.filter(m=>m.visible).map(m=>m.name.split('/')[0])
- const info={parts:[...new Set(parts)],mid,bright,issues:problems,programs:renderer.info.programs.length,error:gl.getError()}
+ const crossed=[]
+ const study=new T.Scene()
+ study.add(sun,sun.target)
+ const survey=landshade(renderer,study)
+ const ground=coastline(study,1)
+ const crossing=overpass(study)
+ const train=expressLine(study)
+ const grain=harvest(study)
+ const mill=mills(study)
+ const silk=balloons(study)
+ function district(d) {
+   const p=roadPose(d)
+   const season=locationAt(d)
+   const s={clock:13.63,d,v:31}
+   view.position.set(-4,5,0)
+   view.lookAt(track(d+64).locate(0,7).sub(p.origin))
+   view.updateMatrixWorld(true)
+   ground.place(d,p,season)
+   const trainState=crossing.update(s,p,view,480)
+   train.update(s,p,trainState,season.dark)
+   const banks=[crossing.bank]
+   for(const site of [grain,mill,silk]) {
+     site.update(s,p,view,480)
+     if(site.bank?.root.visible)banks.push(site.bank)
+   }
+   survey.update(s,p,air.current,banks,[ground.root])
+   for(const bank of banks)for(const node of bank.root.children)
+     if(node.visible)crossed.push(node.name.split('/')[0])
+   if(train.frame.visible)crossed.push('engine')
+   renderer.render(study,view)
+ }
+ district(213)
+ const wind=millSites(350).find(x=>x.type==='grist')
+ district(wind.s-75)
+ district(8*LEG+41)
+ survey.dispose()
+ const info={crossed:[...new Set(crossed)],parts:[...new Set(parts)],mid,bright,issues:problems,programs:renderer.info.programs.length,error:gl.getError()}
  shade.dispose()
  renderer.dispose()
  return info
@@ -113,7 +155,9 @@ try {
   })
   await page.addScriptTag({ content: shader.outputFiles[0].text })
   const media = assetTable('wild/assets', (k) =>
-    /^(land\/(rock_01|rocky_terrain_02|swell|asphalt_02|worn_asphalt)|masonry\/|ride\/linen)/.test(k),
+    /^(land\/(rock_01|rocky_terrain_02|coast_sand_01|coast_land_rocks_01|grass_ground|swell|asphalt_02|worn_asphalt)|masonry\/|ride\/linen)/.test(
+      k,
+    ),
   )
   const stats = await page.evaluate((media) => window.check(media), media)
   console.log(JSON.stringify({ stats, errors }, null, 2).slice(-3000))
@@ -122,6 +166,8 @@ try {
   assert.equal(stats.error, 0)
   for (const id of ['roof', 'wall', 'glass', 'flags', 'lantern', 'walk'])
     assert.ok(stats.parts.includes(id), id + ' was missing')
+  for (const id of ['engine', 'arcade', 'stoneBed', 'wall', 'vanes', 'grain', 'aerostat'])
+    assert.ok(stats.crossed.includes(id), id + ' was missing')
   assert.ok(stats.bright > 124 && stats.mid < stats.bright * 0.63)
 } finally {
   await browser.close()
