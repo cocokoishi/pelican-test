@@ -23,3 +23,9 @@ g++ -std=c++17 -O3 wild/tools/bake-sky.cpp -ljpeg -o /tmp/bake-sky
 
 这些纹理用于天空和光照。直接用图片查看器查看时，画面对比度会偏低。着色器会在渲染时解码到线性空间。
 
+
+## 大白鹈鹕的体态与羽毛
+
+`animal/` 的鹈鹕由三维曲面、飞羽和单根护羽构成。头部和身体直接建模。喙、喉囊、皮肤与羽毛纹理由 `tools/integument.cpp` 生成，编译时链接 libwebp，运行目录为 `wild/assets/plumage/`。
+
+造型参考了 [Jiří Bohdal 拍摄的大白鹈鹕头部](https://www.naturephoto-cz.com/great-white-pelican-photo-16898.html)、[Sigean 非洲野生动物保护区的颈部照片](https://www.reserveafricainesigean.fr/en/animals/great-white-pelican/) 和 [Sunil Singhal 拍摄的全身侧面](https://www.oiseaux.net/photos/singhal.sunil/pelican.blanc.1.html)。这些参考照片未嵌入作品。
