@@ -2,6 +2,7 @@
 // the physical bikes beyond the clock. A late chaser still trips their
 // own transponder instead of jumping to a scripted gap.
 import { clamp, smooth } from '../lib/space.js'
+import { giveRoom } from './clearance.js'
 import { rollBeyond } from './motion.js'
 import { advancePack } from './peloton.js'
 export const finishDuration = 3.91
@@ -52,6 +53,7 @@ export function runout(s, on) {
       }, 1)
       const spread = picture.titleWon || picture.rank === 1 ? 1 : 0.631
       picture.salute = open * spread * sides * (0.111 + 0.889 * spacing)
+      giveRoom(picture.all, frameDt)
     }
     return picture.arrival >= finishDuration
   }

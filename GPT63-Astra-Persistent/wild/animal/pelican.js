@@ -17,6 +17,8 @@ export function pelican(parent) {
       look,
       nod = 0,
       flight = 0,
+      leftLimit = 1,
+      rightLimit = 1,
       bank = 0,
       effort = 1,
       attitude = 0,
@@ -28,7 +30,7 @@ export function pelican(parent) {
   ) {
     const yaw = look ?? 0.037 + 0.049 * sin(t * 0.877) + 0.018 * cos(2.053 * t)
     bird.pose(t, phase, { look: yaw, nod, flight, effort, attitude, tuck, squint })
-    spread(t, flight, bank, effort, steering, braking)
+    spread(t, flight, bank, effort, steering, braking, leftLimit, rightLimit)
     feet.step(phase, bird.torso)
   }
   pose(0, -0.753)

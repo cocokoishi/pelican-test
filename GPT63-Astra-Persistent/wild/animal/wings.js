@@ -371,6 +371,8 @@ function wing(parent, m, s) {
 }
 export function wings(parent, m) {
   const pair = [wing(parent, m, -1), wing(parent, m, 1)]
-  return (t, spread = 0, bank = 0, effort = 1, turn = 0, braking = 0) =>
-    pair.forEach((update) => update(t, spread, bank, effort, turn, braking))
+  return (t, spread = 0, bank = 0, effort = 1, turn = 0, braking = 0, left = 1, right = 1) => {
+    pair[0](t, Math.min(spread, left), bank, effort, turn, braking)
+    pair[1](t, Math.min(spread, right), bank, effort, turn, braking)
+  }
 }

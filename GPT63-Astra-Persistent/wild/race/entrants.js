@@ -9,7 +9,6 @@ import {
   group,
   bar,
   torus,
-  wire,
   metal,
   solid,
   block,
@@ -23,7 +22,18 @@ import { batch } from '../lib/batch.js'
 import { courier } from '../trail/rider.js'
 import { reflected } from '../coast/reflection.js'
 import { roadPose } from '../coast/track.js'
-import { axle, radius, center, bottom, crankAngle, spindle, pedalPitch } from '../cycle/fit.js'
+import { racingFork } from '../cycle/race-fork.js'
+import {
+  axle,
+  radius,
+  center,
+  bottom,
+  headTop,
+  headLow,
+  crankAngle,
+  spindle,
+  pedalPitch,
+} from '../cycle/fit.js'
 import { rotation, airborneLift, fieldSize } from './motion.js'
 import { colors, jersey } from './peloton.js'
 
@@ -130,46 +140,20 @@ function roadBike(root, id) {
   const frame = group(root, 'Competition frame')
   const post = [-0.224, 0.692, 0],
     base = [center, bottom, 0],
-    stem = [0.359, 0.834, 0],
-    neck = [0.398, 0.697, 0]
+    stem = headTop,
+    neck = headLow
   const tube = (a, b, r = 0.0187, mix = m.paint) => bar(frame, 'Reynolds tube', mix, a, b, r)
   tube(base, post)
   tube(post, stem, 0.021)
   tube(base, neck, 0.026)
   tube(neck, stem, 0.027)
   tube(post, [-0.23, 0.756, 0], 0.014, m.metal)
-  tube(stem, [0.33, 0.929, 0], 0.013, m.metal)
-  tube([0.33, 0.929, 0], [0.397, 0.94, 0], 0.014, m.black)
-  tube([0.397, 0.94, -0.14], [0.397, 0.94, 0.14], 0.0121, m.metal)
+  const fork = racingFork(root, m, id)
   ellipsoid(frame, 'Saddle', m.black, -0.205, 0.747, 0, 0.126, 0.033, 0.063)
   for (const s of [-1, 1]) {
-    const fore = [axle, radius, 0.054 * s]
     const aft = [-axle, radius, 0.064 * s]
-    tube(neck, fore, 0.0143)
     tube(post, aft, 0.0114)
     tube(aft, base, 0.0131)
-    wire(
-      frame,
-      'Bars',
-      m.black,
-      [
-        [0.397, 0.94, 0.122 * s],
-        [0.342, 0.92, 0.233 * s],
-        [0.169, 0.948, 0.321 * s],
-      ],
-      0.0164,
-      8,
-      18,
-    )
-    wire(
-      frame,
-      'Cable',
-      m.black,
-      [[0.301, 0.925, 0.26 * s], [0.466, 0.861, 0.177 * s], [0.479, 0.757, 0.043 * s], neck],
-      0.0024,
-      6,
-      14,
-    )
     tube([-0.554, 0.35 + 0.039 * s, 0.079], [center, 0.344 + 0.095 * s, 0.079], 0.0051, m.metal)
   }
   torus(frame, 'Chainwheel', m.metal, center, bottom, 0.08, 0.092, 0.0086, 56, 8)
@@ -177,7 +161,7 @@ function roadBike(root, id) {
   batch(frame)
   const tag = raceTag(root, m, id)
   const cranks = group(root, 'Transmission', center, bottom)
-  const front = raceWheel(root, m, axle),
+  const front = raceWheel(fork.assembly, m, axle),
     back = raceWheel(root, m, -axle)
   const pedals = []
   for (const sign of [-1, 1]) {
@@ -188,7 +172,8 @@ function roadBike(root, id) {
     pedals.push({ sign, g })
   }
   batch(cranks)
-  return (p, phase) => {
+  function update(p, phase, lamps, range) {
+    fork.steer(p.steer, p.braking, lamps, range)
     front.rotation.z = back.rotation.z = -(p.odometer % (radius * TAU)) / radius
     cranks.rotation.z = phase
     for (const { sign, g } of pedals) {
@@ -197,6 +182,7 @@ function roadBike(root, id) {
     }
     tag.update(p.clock, p.v, p.braking)
   }
+  return { update, fork }
 }
 
 // Share immutable geometry, skin and feather textures. Each rival receives
@@ -286,6 +272,8 @@ function cues(p, config, others) {
     ),
     nod: clamp(dip + p.landing * 0.63 * Math.exp(-p.landed * 8.22), -0.123, 1),
     flight: Math.max(p.flight, p.salute || 0),
+    leftLimit: p.leftLimit,
+    rightLimit: p.rightLimit,
     attitude: p.pitch,
     bank: p.lean,
   }
@@ -322,13 +310,17 @@ export function entrants(parent) {
       const p = s.pack[j]
       const { root, ride, fly } = rest[j]
       root.visible = Math.abs(p.d - s.d) < 145
-      if (!root.visible) continue
+      if (!root.visible) {
+        ride.fork.beam.intensity = 0
+        continue
+      }
       const road = roadPose(p.d, p.lane, 0)
       positionRider(root, p, road, ground.origin)
       const distance = camera.position.distanceTo(root.position)
       const phase = crankAngle(p.driveDistance)
-      ride(p, phase)
-      fly(s.clock + 0.337 * p.id, phase, cues(p, config, s.all), distance)
+      const signals = cues(p, config, s.all)
+      ride.update(p, phase, signals.lamps, distance)
+      fly(s.clock + 0.337 * p.id, phase, signals, distance)
     }
     positionRider(hero.root, s, ground, ground.origin)
     hero.animate(s.clock, s.odometer, cues(s, config, s.all))

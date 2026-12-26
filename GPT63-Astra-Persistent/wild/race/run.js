@@ -1,3 +1,4 @@
+import { giveRoom } from './clearance.js'
 import { clamp } from '../lib/space.js'
 import { splitAt, splitLength, routeAt, total } from './course.js'
 import { racer, jump, stepRider, fieldSize } from './motion.js'
@@ -258,6 +259,7 @@ export function race(book, notice = () => {}) {
     }
     advancePack(all, s, dt, action)
     stepRider(s, dt, keys, action)
+    giveRoom(all, dt)
     s.highSpeed = Math.max(s.highSpeed, s.v)
     if (s.phase === 'finish') return
     s.rank = 1 + s.pack.reduce((n, b) => n + Number(b.d > s.d), 0)

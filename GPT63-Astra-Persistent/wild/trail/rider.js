@@ -26,6 +26,8 @@ export function courier(parent, options) {
       effort,
       bank,
       flight,
+      leftLimit: state.leftLimit,
+      rightLimit: state.rightLimit,
       tuck,
       squint,
       attitude,

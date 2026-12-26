@@ -85,15 +85,23 @@ function live(p, index, aspect, reverse) {
   const speedZoom = shot * 0.263 + pulse * 0.162 + 0.157 * atWheel
   const drift = sin(0.33 * t + 0.53) * (portrait ? 0.023 : 0.071)
   const distance = (3.986 + 0.374 * speed + speedZoom + 0.478 * arch) * clamp(0.741 / aspect, 1, 1.39)
+  const clearance = (p.tailPressure ?? 0) * (1 - 0.78 * arch)
   const height =
-    1.213 + 0.261 * speed - 0.149 * shot - dive - 0.549 * arch - 0.154 * p.pump + 0.041 * sin(t * 0.296)
+    0.991 * clearance +
+    1.213 +
+    0.261 * speed -
+    0.149 * shot -
+    dive -
+    0.549 * arch -
+    0.154 * p.pump +
+    0.041 * sin(t * 0.296)
   const motion = clamp(p.v * 0.27, 0, 1)
   const yaw = (portrait ? -1.506 : -1.397) + drift + p.heading * 0.284 - 0.27 * bend
   const reveal = arch * (portrait ? 0.287 : 0.803) * p.launchCam
   const look = frame(
-    yaw + reveal + glance,
+    yaw + reveal + glance + 0.061 * clearance,
     height,
-    distance,
+    distance - 0.119 * clearance,
     46.42 + speed * 4.77 + shot * 6.837 + airborne * 2.15 + 1.412 * atWheel,
     V(0.193 + 0.177 * speed, level + 0.044, clamp(0.264 * p.heading, -0.14, 0.14)),
     {

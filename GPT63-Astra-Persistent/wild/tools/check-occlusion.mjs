@@ -8,7 +8,8 @@ const shader = await build({
   stdin: {
     resolveDir: process.cwd(),
     contents: `
- import {T,V} from './wild/lib/space.js'
+ import {T,V,group,solid} from './wild/lib/space.js'
+ import {racingFork} from './wild/cycle/race-fork.js'
  import {finishParty} from './wild/effects/foil.js'
  import {marineAtmosphere} from './wild/lib/aerial.js'
  import {landshade} from './wild/lib/landshade.js'
@@ -85,6 +86,33 @@ const shader = await build({
  renderer.render(scene,camera)
  const evening=sample(44)
  shade.lamps.begin(pose)
+ shade.update({clock:0.2,d:0},pose,{sun:dir,strength:2.64},[source],[])
+ const bicycleParts=new T.Group()
+ scene.add(bicycleParts)
+ const alloy=solid(0x877e72)
+ const forks=[1,2,3].map((id)=>{
+  const root=group(bicycleParts,'Racer '+id,0,0,(id-2)*3)
+  const fork=racingFork(root,{paint:alloy,black:alloy,metal:alloy},id)
+  fork.steer(0,0,0,4)
+  return fork
+ })
+ const reference=new T.SpotLight(0xffcc86,0,19,.366,.543,1.96)
+ bicycleParts.add(reference,reference.target)
+ sun.intensity=0
+ renderer.render(scene,camera)
+ const dim=sample(103)
+ forks[1].steer(0,0,1,3.9)
+ renderer.render(scene,camera)
+ const illuminated=sample(103)
+ const edgeLight=(angle)=>{
+  forks[1].steer(angle,0,1,4)
+  renderer.render(scene,camera)
+  gl.readPixels(103,54,1,1,gl.RGBA,gl.UNSIGNED_BYTE,data)
+  return data[1]
+ }
+ const inside=edgeLight(-.134),outside=edgeLight(.134)
+ sun.intensity=2.64
+ bicycleParts.removeFromParent()
  const air={sky:skyUniforms(),current:daylightSpec('surf')}
  const water=ocean(scene,air)
  const fleet=regatta(scene,water)
@@ -136,7 +164,7 @@ const shader = await build({
  marineAtmosphere()
  study.fog=new T.FogExp2(0xb2c4da,.0039)
  const party=finishParty(study)
- study.add(sun,sun.target)
+ study.add(sun,sun.target,bicycleParts)
  const survey=landshade(renderer,study)
  const ground=coastline(study,1)
  const crossing=overpass(study)
@@ -205,7 +233,7 @@ const shader = await build({
  district(22*LEG+7)
  district(24*LEG-13)
  survey.dispose()
- const info={evening,crossed:[...new Set(crossed)],parts:[...new Set(parts)],mid,bright,issues:problems,programs:renderer.info.programs.length,error:gl.getError()}
+ const info={dim,illuminated,inside,outside,evening,crossed:[...new Set(crossed)],parts:[...new Set(parts)],mid,bright,issues:problems,programs:renderer.info.programs.length,error:gl.getError()}
  shade.dispose()
  renderer.dispose()
  return info
@@ -282,6 +310,8 @@ try {
     stats.crossed.some((k) => k.startsWith('glacier')),
     'Drift ice was missing',
   )
+  assert.ok(stats.illuminated > stats.dim + 33)
+  assert.ok(stats.inside > stats.outside + 17)
   assert.ok(stats.evening > stats.mid + 22)
   assert.ok(stats.bright > 124 && stats.mid < stats.bright * 0.63)
 } finally {

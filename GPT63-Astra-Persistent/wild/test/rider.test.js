@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { T, V, PI, TAU } from '../lib/space.js'
 import { spindle, crankAngle, pedalPitch, contactPatch } from '../cycle/fit.js'
 import { deck } from '../animal/legs.js'
+import { spanLimit } from '../race/clearance.js'
 import { courier } from '../trail/rider.js'
 
 test('The fully assembled courier remains finite and attached through motion', () => {
@@ -72,6 +73,36 @@ test('The fully assembled courier remains finite and attached through motion', (
   }
   console.log('Maximum folded wing gap in mm:', (worst * 1000).toFixed(3))
   assert.ok(worst < 0.0024)
+  for (const side of [-1, 1]) {
+    for (const room of [0.53, 0.72, 1.111, 1.355, 1.626, 1.803]) {
+      const pose = {
+        speed: 35,
+        flight: 1,
+        effort: 0.1,
+        leftLimit: side < 0 ? spanLimit(room) : 1,
+        rightLimit: side > 0 ? spanLimit(room) : 1,
+      }
+      let furthest = 0
+      for (let j = 0; j < 14; j++) {
+        actor.animate(j * 0.171, 0.11 * j, pose)
+        world.updateMatrixWorld(true)
+        const read = (s) =>
+          animal.root
+            .getObjectByName(s > 0 ? 'Right shoulder' : 'Left shoulder')
+            .getObjectByName('Primaries · dark trailing edge')
+        const wing = read(side)
+        const free = read(-side)
+        assert.equal(free.morphTargetInfluences[0], 1)
+        assert.ok(wing.morphTargetInfluences[0] < 1)
+        const v = V()
+        for (let k = 0; k < wing.geometry.attributes.position.count; k += 3) {
+          wing.getVertexPosition(k, v).applyMatrix4(wing.matrixWorld)
+          furthest = Math.max(furthest, v.z * side)
+        }
+      }
+      assert.ok(furthest <= room, 'primary tip ' + furthest + ' m in ' + room + ' m clearance')
+    }
+  }
   for (let i = 0; i < 64; i++) {
     const t = (i * TAU) / 64,
       d = i === 63 ? 69120 : 0.033 * t + 0.56 * i
