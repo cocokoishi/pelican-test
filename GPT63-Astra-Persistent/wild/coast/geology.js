@@ -93,12 +93,28 @@ function promontory(source) {
   g.computeBoundingSphere()
   return g
 }
+function islands(source) {
+  const g = source.clone()
+  const p = g.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i)
+    const r = Math.hypot((x + 5.441) / 23, (z - 8.821) / 24)
+    const drop = smooth(0.743, 1.137, r)
+    const bend = 0.911 + 0.104 * cos(0.248 * x + 0.131 * z)
+    p.setXYZ(i, x, y * bend * (1 - 0.42 * drop) - 2.096 * drop - 0.117, z + 0.772 * sin(0.285 * x))
+  }
+  g.computeBoundingBox()
+  g.computeBoundingSphere()
+  return g
+}
 function palette(uniforms) {
   const result = {}
   for (const id of names) {
     const big = id === cliff || id === skerries || id === mesa
     result[id] = {
-      geometry: scan(id),
+      geometry: id === skerries ? scan(id).map(islands) : scan(id),
       material: rockMaterial(id, uniforms),
       cast: !big,
       thresholds: big ? [304, 78] : id === pebble ? [48, 16] : [117, 35],
@@ -199,14 +215,14 @@ function berm(add, s0, zone) {
 function oceanRocks(add, s0, site) {
   const rng = seed(84291 + s0 * 93)
   const station = track(s0 + 18)
-  const view = station.locate(-33.81 - 36.48 * rng())
-  view.y = -0.87
-  const k = 0.31 + 0.37 * rng()
+  const view = station.locate(-43.81 - 66.48 * rng())
+  view.y = -0.347
+  const k = 0.34 + 0.4 * rng()
   add(
     skerries,
     view,
     [0.179 * signed(rng), TAU * rng(), 0.089 * signed(rng)],
-    [k * (0.71 + 0.49 * rng()), 1.2 + 0.551 * rng(), k * 0.847],
+    [k * (0.71 + 0.49 * rng()), 0.686 + 0.323 * rng(), k * 0.847],
     C(0xc5c3b7),
   )
   for (let i = 0; i < 15; i++) {

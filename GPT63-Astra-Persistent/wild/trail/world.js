@@ -15,6 +15,8 @@ import { entrants } from '../race/entrants.js'
 import { markers } from '../race/markers.js'
 import { locationAt, routes } from '../race/course.js'
 import { chase } from '../film/chase.js'
+import { barriers } from '../coast/barriers.js'
+import { highlands } from '../venues/highlands.js'
 import { forest } from '../venues/forest.js'
 import { breach } from '../venues/humpback.js'
 import { velocityEffects } from '../effects/velocity.js'
@@ -68,8 +70,10 @@ export async function world(canvas, state, progress = () => {}, fault = console.
   const water = ocean(scene, sun)
   const oceanLife = breach(scene)
   const road = roadSurface(mirror)
-  const surface = pavingRing(scene, road.coating)
-  const land = coastline(scene)
+  const surface = pavingRing(scene, road.coating, 9)
+  const ridges = highlands(scene)
+  const rails = barriers(scene)
+  const land = coastline(scene, 10)
   const banks = cliffs(scene)
   const plants = flora(scene)
   const woods = forest(scene)
@@ -117,6 +121,8 @@ export async function world(canvas, state, progress = () => {}, fault = console.
     signals.update(s, bank.origin)
     motion.update(s, bank, camera, config)
     surface.place(s.d, bank.origin)
+    ridges.update(s, bank.origin, sun.current, config)
+    rails.move(s.d, bank, camera, h)
     road.set(bank, t, { ...config, lift })
     land.place(s.d, bank, config)
     const reefs = banks.place(s.d, bank, config, camera, h, islands)

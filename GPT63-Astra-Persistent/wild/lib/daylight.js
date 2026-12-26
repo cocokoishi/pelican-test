@@ -68,6 +68,7 @@ uniform float blueHour;
 uniform float nightTime;
 uniform float skyGain;
 uniform float cloudDrift;
+uniform vec3 horizonAir;
 vec3 skyRadiance(vec3 ray) {
   float height=clamp(ray.y,0.,1.);
   float azi=atan(ray.x,-ray.z);
@@ -92,7 +93,10 @@ vec3 skyRadiance(vec3 ray) {
   vec3 day=max(vec3(.002),color+solarFlux*(haloLight+solar));
   vec3 midnight=vec3(.019,.044,.087)*(.25+.77*exp(-height*3.74))+
     vec3(.026,.046,.082)*color + color*max(0.,l-.39)*2.06;
-  return mix(day,midnight,nightTime);
+  vec3 sky=mix(day,midnight,nightTime);
+  float farMist=1.-smoothstep(.003,.086,height);
+  float clearLight=smoothstep(.038,.179,r);
+  return mix(sky,horizonAir,.692*farMist*clearLight);
 }`
 function dome(uniforms, env) {
   const material = new T.ShaderMaterial({
@@ -141,6 +145,7 @@ export function skyUniforms() {
     blueHour: { value: 0 },
     skyGain: { value: 1 },
     cloudDrift: { value: 0 },
+    horizonAir: { value: C(0xc8d4d5) },
   }
 }
 // A tight shadow frustum gives millimetre detail at the tyres and beak.
@@ -201,6 +206,7 @@ export function daylight(renderer, scene) {
     const dusk = id === 'dusk'
     sky.radiance.value = imageMap(spec.file, [1, 1], { clampV: true, anisotropy: 4 })
     sky.solarDir.value.copy(spec.sun)
+    sky.horizonAir.value.set(spec.fog)
     sky.solarColor.value.set(spec.tone)
     sky.solarU.value = spec.center - spec.angle / (2 * Math.PI)
     sky.solarFlux.value = night || dusk || storm ? 0 : spec.strength * 0.245
