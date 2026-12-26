@@ -28,7 +28,7 @@ export function wildlife(scene){
  return (s,t)=>{
   flock.forEach(({g,flap},i)=>{
    const a=i%3,j=Math.floor(i/3)
-   g.position.set(17-(t*.894+8+26*j+a*1.651)%46,5.157+.324*a+.19*Math.sin(t*1.3+a),-21-j*6+Math.cos(i*3.2))
+   g.position.set(17-(t*.894+8+26*j+a*1.922)%46,5.186+.382*a+.19*Math.sin(t*1.3+a),-21-j*6+Math.cos(i*3.2)*.28)
    g.rotation.y=Math.PI
    g.scale.setScalar(.694)
    flap(t+1.7*i)

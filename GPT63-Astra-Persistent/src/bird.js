@@ -19,8 +19,11 @@ function face(p){
  egg(head,snow,0,0,0,.69,.68,.62)
  for(let i=0;i<3;i++)egg(head,snow,-.39+i*.12,.46+i*.06,(i-1)*.13,.39-i*.045,.108,.117,-.4-i*.14)
  // Underslung expandable pouch and a separate hooked upper mandible
- loft(head,0xff9824,[[.22,-.19,0,.001,.001],[.42,-.256,0,.276,.45],[.84,-.35,0,.372,.409],[1.26,-.326,0,.327,.324],[1.74,-.218,0,.17,.202],[2,-.14,0,.078,.089],[2.056,-.14,0,0,0]])
- loft(head,0x91391d,[[.33,0,0,0,0],[.49,-.036,0,.037,.46],[.94,-.067,0,.026,.412],[1.56,-.086,0,.022,.274],[2.05,-.103,0,.022,.09],[2.09,-.1,0,0,0]])
+ const jaw=group(head,.38,-.035,0)
+ const pouched=loft(jaw,0xff9824,[[.22,-.19,0,.001,.001],[.42,-.256,0,.276,.45],[.84,-.35,0,.372,.409],[1.26,-.326,0,.327,.324],[1.74,-.218,0,.17,.202],[2,-.14,0,.078,.089],[2.056,-.14,0,0,0]])
+ pouched.position.set(-.38,.035,0)
+ const lip=loft(jaw,0x91391d,[[.33,0,0,0,0],[.49,-.036,0,.037,.46],[.94,-.067,0,.026,.412],[1.56,-.086,0,.022,.274],[2.05,-.103,0,.022,.09],[2.09,-.1,0,0,0]])
+ lip.position.copy(pouched.position)
  loft(head,gold,[[.31,.014,0,0,0],[.495,.067,0,.127,.469],[.725,.082,0,.133,.461],[1.21,.044,0,.106,.359],[1.875,-.003,0,.089,.177],[2.039,-.053,0,.103,.111],[2.113,-.124,0,.088,.064],[2.143,-.186,0,0,0]])
  const eyes=[]
  for(const s of [-1,1]){
@@ -50,13 +53,14 @@ function face(p){
   egg(band,0xf8af38,.129,0,s*.582,.04,.04,.015)
  }
  return (t,a,nod)=>{
+  jaw.rotation.z=-nod*.159
   head.rotation.z=.18*nod+.028*Math.sin(a*2)+.025*Math.sin(t*2)
   head.rotation.y=.15*Math.sin(.93*t)+.24*Math.pow(Math.max(0,Math.sin(t*.68)),6)
   eyes.forEach(e=>e.scale.y=1-.958*Math.pow(Math.max(0,Math.cos(t*1.82+2)),95))
  }
 }
 export function pelican(scene){
- const p=group(scene),legs=[]
+ const p=group(scene),legs=[],shoulders=[]
  for(const s of [-1,1]){
   const top=rod(scene,orange,[0,0,0],[0,1,0],.085)
   const lower=rod(scene,orange,[0,0,0],[0,1,0],.069)
@@ -83,7 +87,9 @@ export function pelican(scene){
  egg(p,snow,-.121,3.076,0,.55,.791,.537,-.21)
  for(const s of [-1,1]){
   egg(p,cream,-.46,2.138,.358*s,.337,.245,.265,.17)
-  const wing=group(p,0,0,0)
+  const pivot=group(p,-.676,2.644,.531*s)
+  const wing=group(pivot,.676,-2.644,-.531*s)
+  shoulders.push(pivot)
   loft(wing,snow,[[-1.36,2.63,s*.42,0,0],[-1.04,2.714,s*.53,.25,.147],[-.567,2.709,s*.61,.365,.178],[-.113,2.534,s*.64,.274,.143],[.34,2.389,s*.56,.172,.115],[.6,2.287,s*.53,.012,.028]])
   for(let j=0;j<4;j++)
    egg(wing,j===3?0x324965:navy,.536-j*.081,2.299-j*.038,s*(.514+.033*j),.47-j*.031,.094,.089,-.375+j*.06)
@@ -98,7 +104,13 @@ export function pelican(scene){
  const tails=[streamer(p,3.37,.22,1.57,.223,.8),streamer(p,3.316,.18,1.27,.184,-1.3)]
  const look=face(p)
  return (t,a,nod)=>{
-  p.position.y=.036*Math.sin(2*a)
+  p.position.y=.027*Math.sin(2*a)
+  const wave=Math.pow(Math.max(0,Math.sin(t*.193-.61)),22)
+  shoulders.forEach((joint,i)=>{
+   const greet=i?wave:0
+   joint.rotation.z=-p.position.y*.59+greet*(.416+.107*Math.sin(t*11))
+   joint.rotation.y=-greet*.683
+  })
   legs.forEach(fn=>fn(a,p.position.y));look(t,a,nod);tails.forEach(fn=>fn(t))
  }
 }

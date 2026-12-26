@@ -122,7 +122,7 @@ function build(scene,kind){
  case 'whale':
   whale(spin)
   for(let j=0;j<12;j++)round(base,white,Math.sin(j*2.4)*3.6,-1.074,Math.cos(j*2.4)*1.41,.791,.091,.266)
-  animate=t=>{const a=Math.sin(t*.594);spin.position.y=-1.22+a*1.32;spin.rotation.z=.194*Math.cos(t*.594)}
+  animate=t=>{const a=Math.cos((t-960)*.594);spin.position.y=-1.22+a*1.87;spin.rotation.z=.194*Math.cos(t*.594)}
   break
  case 'citrus':case 'village':case 'lantern':
   island(base,6,kind==='citrus'?0x93be45:0xe6b17a)
@@ -235,14 +235,14 @@ export function landmarks(scene){
   if(!cache.has(kind))cache.set(kind,build(scene,kind))
   return cache.get(kind)
  }
- return (s,t,night)=>{
+ return (s,t,aspect)=>{
   for(const m of cache.values())m.root.visible=false
   const r=s.route.region
   for(let j=0;j<3;j++){
    const kind=routes[r*3+(s.route.i+j)%3].kind
    const m=get(kind)
    m.root.visible=true
-   const offset=j===0?44.8:j===1?17:66
+   const offset=j===0?(aspect<.73?40.58:44.8):j===1?17:66
    m.root.position.set(27-(s.local*(j===0?.127:.159)+offset)%72,0,j===2?18:-19-j*7)
    m.root.scale.setScalar(j===1?.88:1)
    m.root.rotation.y=j===2?Math.PI:0

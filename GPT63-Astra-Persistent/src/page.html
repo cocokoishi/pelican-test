@@ -39,7 +39,7 @@ nav{display:flex;gap:10px;align-items:center}
 #bell svg{width:26px;height:26px}
 #toast,#event{position:fixed;z-index:2;left:50%;transform:translateX(-50%);max-width:85vw;width:max-content;text-align:center;pointer-events:none;border-radius:24px;padding:10px 20px;font-size:14px;font-weight:700}
 #toast{bottom:calc(var(--bottom) + 86px);background:#122f49e6;color:white}
-#event{top:var(--top)}
+#event{top:clamp(6px,1.3vh,13px)}
 dialog{width:min(680px,93vw);max-height:86dvh;overflow:auto;overscroll-behavior:contain;border:0;background:#fffaf0;color:var(--navy);border-radius:28px;padding:0;box-shadow:0 22px 68px #102c4b4d}
 dialog::backdrop{background:#08253d66;backdrop-filter:blur(5px)}
 #dialogHead{position:sticky;top:0;z-index:1;background:#fffaf0;padding:20px 25px 10px;display:flex;align-items:center;justify-content:space-between}
@@ -59,6 +59,14 @@ h2,h3,p{margin:0}h2{font-size:23px}h3{font-size:17px;margin:18px 0 10px}
 .post{position:relative;border-radius:16px;padding:24px;background:#fffeff;border:1px solid #eee4cb;margin-top:10px}
 #content .post p{font:18px/2 serif;letter-spacing:.08em;margin:16px 0}
 #content img{width:100%;border-radius:12px;display:block;margin:8px 0}
+#content img.snapshot{object-fit:contain;max-height:calc(86dvh - 160px)}
+#content .tile img{aspect-ratio:21/11;object-fit:cover;margin:0 0 4px;border-radius:8px}
+#content .grid .tile{justify-content:stretch}
+#content .tile:has(img){border-top:1px solid #eee6d4;padding:7px 7px 11px}
+.tile:has(img) small,.tile:has(img) strong{margin-left:4px}
+.tile:has(img) small{font-family:system-ui,sans-serif;font-weight:550}
+#content .post .place{border-radius:8px;margin:0 0 20px;max-height:182px;object-fit:cover}
+@media(max-width:480px){#content .tile:has(img){padding:4px}#content .tile:has(img) small{font-size:10px}}
 #content a{color:#057d8d;font-weight:bold}
 @media(max-width:720px){
  :root{--gap:14px}nav{gap:6px}.round{width:40px;height:40px}svg{width:20px;height:20px}
@@ -79,7 +87,7 @@ h2,h3,p{margin:0}h2{font-size:23px}h3{font-size:17px;margin:18px 0 10px}
  #actions{width:auto}#logo{font-size:25px}#toast{bottom:66px}#event{top:10px}
 }
 @media(max-width:480px) and (max-height:520px){#route span{min-width:0}#route small{display:none}#logo{font-size:21px}#event{top:56px}}
-#event.aim{padding-bottom:24px;min-width:215px}
+#event.aim{padding:7px 15px 23px;min-width:215px}
 #event.aim:before{content:"";position:absolute;left:10%;right:10%;bottom:12px;height:6px;border-radius:10px;background:linear-gradient(90deg,#b9d6dd calc(50% - var(--radius)),#ffaf19 0 calc(50% + var(--radius)),#b9d6dd 0)}
 #event.aim:after{content:"";position:absolute;bottom:8px;height:14px;left:calc(10% + var(--needle) * .8);width:4px;border-radius:3px;background:var(--navy)}
 #bell.timed{box-shadow:0 0 0 7px #fff9,0 0 18px 9px #ffaa00}
@@ -91,6 +99,13 @@ h2,h3,p{margin:0}h2{font-size:23px}h3{font-size:17px;margin:18px 0 10px}
 .medal.m1 .stamp{color:#4280ad}
 #content button:disabled{opacity:.43;transform:none;cursor:default}
 .swatch{width:32px;height:32px;border-radius:100%}
+@media(max-height:540px) and (orientation:landscape){#event.aim{font-size:11px;min-width:184px;padding:4px 10px 19px}#event.aim:after{bottom:5px}#event.aim:before{bottom:9px}}
+body.clean #toast,body.clean #event,body.clean #arrived{display:none}
+#arrived{position:fixed;left:var(--gap);top:calc(var(--top) + 80px);background:#fffaf0;width:clamp(220px,20vw,306px);padding:15px 18px 20px;border-radius:18px;box-shadow:0 6px 32px #13314f24;pointer-events:none;transform:rotate(-3deg);animation:flyin .65s both}
+#arrived p{font-size:14px;line-height:1.75;margin:10px 0 0}
+#arrived small{font-weight:700;color:#b54020}
+@keyframes flyin{from{opacity:0;transform:translate(-60%,40px) rotate(-10deg)}}
+@media(max-width:940px){#arrived{width:min(85%,410px);left:50%;top:calc(var(--top) + 54px);transform:translateX(-50%);padding:10px 16px}#arrived p{font-size:12px;line-height:1.6;margin:3px 0}#arrived .stamp{width:45px;height:45px}}
 </style>
 </head>
 <body>
@@ -121,6 +136,7 @@ h2,h3,p{margin:0}h2{font-size:23px}h3{font-size:17px;margin:18px 0 10px}
 <button id="bell" class="glass round" title="按响车铃 (B)"></button>
 </nav></footer>
 <div id="toast" role="status" hidden></div>
+<aside id="arrived" hidden></aside>
 <div id="event" class="glass" hidden></div>
 <dialog><div id="dialogHead"><h2></h2><button id="close" aria-label="关闭"></button></div><div id="content"></div></dialog>
 <!--scene--></body></html>

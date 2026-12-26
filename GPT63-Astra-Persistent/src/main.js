@@ -47,8 +47,8 @@ function draw(now){
  const moving=!options.paused&&!hud.open&&!document.hidden&&!old.finished
  const s=moving?trip.advance(dt*options.speed):old
  if(s.finished&&!old.finished){options.paused=true;hud.finish()}
- else if(old.route!==s.route)toast('明信片已送达　·　下一站 '+s.route.name)
- const t=s.d/6,phase=-s.d/.8*.5+1.04
+ else if(old.route!==s.route)hud.arrived(old.route,s.route)
+ const t=s.d/6,phase=-s.d/.8*.5-.9
  nod=Math.max(0,nod-dt*1.7)
  wear(trip.outfit);ride(s.d,phase);pedal(t,phase,Math.sin(nod*Math.PI))
  cam.update(dt,t);const night=world(s.d,t,camera,s,options.light)

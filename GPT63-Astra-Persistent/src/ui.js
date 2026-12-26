@@ -1,3 +1,4 @@
+import cards from './atlas.json' with {type:'json'}
 import {palettes,paint} from './colors.js'
 import {position,stops,visits} from './journey.js'
 import {stamp} from './stamps.js'
@@ -54,13 +55,13 @@ export function ui(trip,options,sound){
    <p>主线 ${(trip.progress/1000).toFixed(2)} / 69.12 km　同行邮戳 ${trip.count} / 192</p>
    <p>点选路段可以试骑，试骑不影响主线进度。</p>`+
    regions.map((r,i)=>`<h3>${num(i+1)}　${r.name} ${n>=i*3+3?' · 已送达':''}</h3>
-    <div class="grid">${routes.slice(3*i,3*i+3).map(a=>`<button class="tile ${a.i===s.route.i?'current':''}" data-action="visit" data-i="${a.i}" style="--c:#${r.sky.toString(16).padStart(6,'0')}"><small>${num(a.i+1)}　${a.i<n?'✓ 已抵达':a.i===n?'骑行中':'试骑'}</small>${a.name}<small>邮戳　${trip.score(a.i)} / 8</small></button>`).join('')}</div>`).join(''))
+    <div class="grid">${routes.slice(3*i,3*i+3).map(a=>`<button class="tile ${a.i===s.route.i?'current':''}" data-action="visit" data-i="${a.i}" style="--c:#${r.sky.toString(16).padStart(6,'0')}"><img src="${cards[a.i]}" alt=""><small>${num(a.i+1)}　${a.i<n?'✓ 已抵达':a.i===n?'骑行中':'试骑'}</small><strong>${a.name}</strong><small>邮戳　${trip.score(a.i)} / 8</small></button>`).join('')}</div>`).join(''))
  }
  function letters(){
   const n=Math.floor(trip.progress/LEG)
   open('送出的明信片',`<nav><button data-action="atlas">路线</button><button class="active">明信片 · ${n}</button><button data-action="badges">邮戳</button><button data-action="paint">装扮</button><button data-action="guide">指南</button></nav>`+
   (!n?'<p>第一封信还在路上。骑完晴湾灯塔这一段，它就会出现在这里。</p>':'')+
-  routes.slice(0,n).reverse().map(a=>`<article class="post">${stamp(a.region)}<strong>${num(a.i+1)} / ${a.name}　致${a.to}</strong><p>${a.letter}</p>—— 派洛　·　${((a.i+1)*LEG/1000).toFixed(2)} km</article>`).join(''))
+  routes.slice(0,n).reverse().map(a=>`<article class="post"><img class="place" src="${cards[a.i]}" alt="${a.name}">${stamp(a.region)}<strong>${num(a.i+1)} / ${a.name}　致${a.to}</strong><p>${a.letter}</p>—— 派洛　·　${((a.i+1)*LEG/1000).toFixed(2)} km</article>`).join(''))
  }
  function badges(){
   const n=Math.floor(trip.progress/LEG)
@@ -98,10 +99,13 @@ export function ui(trip,options,sound){
    toast(a==='back'?'已回到主线':'自由试骑 · 在地图中返回主线')
   }else ({atlas,guide,letters,badges,paint:paintShop,close:()=>dialog.close()})[a]?.()
  })
- dialog.onclick=e=>{if(e.target===dialog&&e.clientX<dialog.getBoundingClientRect().left)dialog.close()}
+ dialog.onclick=e=>{
+  const b=dialog.getBoundingClientRect()
+  if(e.target===dialog&&(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom))dialog.close()
+ }
  function photo(){
   const {print,clean}=options.photo(),name=trip.state().route.name
-  open('沿途快照',`<img alt="${name}骑行照片" src="${print}"><a href="${print}" download="Pelican-${name}.jpg">保存「${name}」明信片 ↓</a>　 <a href="${clean}" download="Pelican-${name}-3D.jpg">原图 ↓</a>`)
+  open('沿途快照',`<img class="snapshot" alt="${name}骑行照片" src="${print}"><a href="${print}" download="Pelican-${name}.jpg">保存「${name}」明信片 ↓</a>　 <a href="${clean}" download="Pelican-${name}-3D.jpg">原图 ↓</a>`)
  }
  const lights=['随行光线','晴昼','落日','月夜']
  const actions={
@@ -126,7 +130,7 @@ export function ui(trip,options,sound){
   if(e.repeat||dialog.open||e.altKey||e.metaKey||e.ctrlKey)return
   const key=e.key.toLowerCase()
   if(key==='h'){
-   $('header').hidden=!$('header').hidden;$('footer').hidden=$('header').hidden
+   document.body.classList.toggle('clean');$('header').hidden=!$('header').hidden;$('footer').hidden=$('header').hidden
    return
   }
   const id=({' ':'play',c:'view',s:'speed',b:'bell',p:'photo',j:'route',m:'sound',l:'light',f:'full'})[key]
@@ -151,5 +155,12 @@ export function ui(trip,options,sound){
   $('#route span').style.setProperty('--progress',s.ratio*100+'%')
   setPlay()
  }
- return {draw,finish,get open(){return dialog.open}}
+ let arrivalTimer
+ function arrived(a,next){
+  const node=$('#arrived')
+  node.innerHTML=stamp(a.region)+'<small>已送达 · '+a.to+'</small><p>'+a.letter+'</p><p><b>下一站　'+next.name+'</b></p>'
+  node.hidden=false;clearTimeout(arrivalTimer)
+  arrivalTimer=setTimeout(()=>node.hidden=true,9800)
+ }
+ return {draw,finish,arrived,get open(){return dialog.open}}
 }
