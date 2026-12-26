@@ -85,3 +85,26 @@ g++ -std=c++17 -O3 wild/tools/bake-pbr.cpp -lwebp -ljpeg -o /tmp/bake-pbr
 八段环境录音为本项目使用 Sound 生成的原创素材，按途经地区交叉淡入。车铃、轮胎、链轮、空气和着地的声响在浏览器中实时合成。
 
 `assets/mount` 中的开场图直接取自本项目 WebGL 场景，只用于准备模型和着色器时的过渡。运行时的骑手、自行车、道路、海面和腾空动作都由三维程序绘制。
+
+## 林木和建筑表面
+
+以下模型和材质由 [Poly Haven](https://polyhaven.com/license) 以 CC0 许可发布。
+
+| 素材 | 作者 |
+| --- | --- |
+| [Jacaranda Tree](https://polyhaven.com/a/jacaranda_tree) | Rob Tuytel、Rico Cilliers |
+| [Fir Tree 01](https://polyhaven.com/a/fir_tree_01) | Rob Tuytel、Rico Cilliers |
+| [Island Tree 01](https://polyhaven.com/a/island_tree_01) | Rob Tuytel、Rico Cilliers |
+| [Tree Small 02](https://polyhaven.com/a/tree_small_02) | Rico Cilliers |
+| [White Plaster Rough 01](https://polyhaven.com/a/white_plaster_rough_01) | Rob Tuytel |
+| [Clay Roof Tiles 02](https://polyhaven.com/a/clay_roof_tiles_02) | Amal Kumar |
+| [Weathered Brown Planks](https://polyhaven.com/a/weathered_brown_planks) | Dimitrios Savva、Rico Cilliers |
+
+树冠保留原始枝叶分布。打包工具先拆分每一簇相连的叶片，再对纹理坐标拟合曲面。冷杉使用独立针叶小枝。三种细节级别随树冠在画面中的大小切换。
+
+原始树木使用 1K glTF；落叶树的 leaves_alpha 与冷杉的 twig_alpha 单独放在素材根目录。墙面、瓦片和木板各需要 1K 的 diff、nor_gl、arm。重新制作林木和建筑纹理时可运行
+
+```sh
+node wild/tools/bake-trees.mjs scans
+bash wild/tools/bake-plants.sh scans /tmp/bake-pbr
+```

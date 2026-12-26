@@ -315,11 +315,11 @@ function sail(root, piece, m, hi) {
   const k = piece.width * 0.5
   for (const side of [-1, 1]) {
     const base = group(root, 'Timing mast', 0, 0, side * k)
-    const height = hi ? 9.73 : 3.89
-    const baseY = hi ? 1.91 : 0.35
+    const height = hi ? 5.61 : 3.89
+    const baseY = hi ? 0.91 : 0.35
     block(base, 'Foot', m.black, 0, 0.058, 0, 0.29, 0.119, 0.229)
     bar(base, 'Pole', m.pole, [0, 0, 0], [0, height, 0], hi ? 0.025 : 0.0173)
-    bar(base, 'Signal', hi ? m.ruby : m.amber, [-0.02, 0.113, 0], [-0.02, hi ? 8.61 : 3.233, 0], 0.027)
+    bar(base, 'Signal', hi ? m.ruby : m.amber, [-0.02, 0.113, 0], [-0.02, hi ? 5.13 : 3.233, 0], 0.027)
     bar(base, 'Soft bollard', hi ? m.red : m.yellow, [0, 0.114, 0], [0, 0.759, 0], 0.073)
     for (let i = 0; i < 2; i++)
       bar(base, 'Reflective stripe', m.white, [0, 0.246 + 0.222 * i, 0], [0, 0.321 + 0.222 * i, 0], 0.076)
@@ -337,6 +337,10 @@ function sail(root, piece, m, hi) {
       32,
       { flip: side > 0 },
     )
+    if (side < 0) {
+      const uv = cloth.attributes.uv
+      for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i))
+    }
     part(base, 'Silk', cloth, hi ? m.wind : m.marker, 0, 0, 0, false)
     bar(
       base,

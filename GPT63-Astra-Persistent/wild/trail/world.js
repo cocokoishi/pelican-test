@@ -15,6 +15,7 @@ import { entrants } from '../race/entrants.js'
 import { markers } from '../race/markers.js'
 import { locationAt, routes } from '../race/course.js'
 import { chase } from '../film/chase.js'
+import { forest } from '../venues/forest.js'
 import { breach } from '../venues/humpback.js'
 import { velocityEffects } from '../effects/velocity.js'
 
@@ -71,6 +72,7 @@ export async function world(canvas, state, progress = () => {}, fault = console.
   const land = coastline(scene)
   const banks = cliffs(scene)
   const plants = flora(scene)
+  const woods = forest(scene)
   const islands = [firstPromontory()]
   const tower = lighthouse(scene, islands[0])
   let lastRegion = null
@@ -119,6 +121,7 @@ export async function world(canvas, state, progress = () => {}, fault = console.
     land.place(s.d, bank, config)
     const reefs = banks.place(s.d, bank, config, camera, h, islands)
     plants.place(s.d, bank, config, camera, h, t)
+    woods.place(s, bank, config, camera, h)
     tower.update(t, camera, bank, config.dark)
     water.uniforms.upwelling.value.copy(oceanLife.update(s, bank, config.dark))
     water.move(t, bank, config, reefs, tower.echo)
