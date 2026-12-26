@@ -2,6 +2,17 @@ import { T, group, mesh, rod, box, ring } from './shape.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 let seed = 139
 export const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
+// Miniatures use the same models as the roadside. Building them must not
+// consume the roadside generator or depend on the order of visited places.
+export function seeded(start, build) {
+  const saved = seed
+  seed = start
+  try {
+    return build()
+  } finally {
+    seed = saved
+  }
+}
 const stone = 0xd09a73,
   leaf = 0x5aa457,
   dark = 0x163956,

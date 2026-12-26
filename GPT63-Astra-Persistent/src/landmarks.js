@@ -141,7 +141,7 @@ function train(p) {
   for (let i = 0; i < 8; i++)
     round(p, white, 7 - i * 0.7, 4.17 + Math.sqrt(i), 0, 0.21 + i * 0.081, 0.18 + i * 0.061, 0.365)
 }
-function build(scene, kind) {
+export function landmarkModel(scene, kind) {
   const root = group(scene),
     base = group(root),
     spin = group(root)
@@ -352,7 +352,7 @@ export function landmarks(scene) {
       boats.push(boat)
     }
   function get(kind) {
-    if (!cache.has(kind)) cache.set(kind, build(scene, kind))
+    if (!cache.has(kind)) cache.set(kind, landmarkModel(scene, kind))
     return cache.get(kind)
   }
   const sight = new T.Vector3()
