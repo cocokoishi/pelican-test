@@ -307,12 +307,17 @@ export function ocean(parent, daylight) {
   water.receiveShadow = false
   water.frustumCulled = false
   water.renderOrder = 7
+  const tint = C(0xffffff)
   function move(t, pose, look = {}, reefs = [], beacon) {
     const { origin, right } = pose
     const { energy = 1, deep = 0x145469, shallow = 0x438e8a } = look
     uniforms.waterTime.value = t % 8192
     uniforms.shoalWater.value.set(shallow)
     uniforms.deepWater.value.set(deep)
+    if (look.change > 0) {
+      uniforms.deepWater.value.lerp(tint.set(look.deepAfter), look.change)
+      uniforms.shoalWater.value.lerp(tint.set(look.shallowAfter), look.change)
+    }
     uniforms.oceanEnergy.value = energy
     uniforms.marineAir.value.set(daylight.current.fog)
     uniforms.landSide.value.set(right.x, right.z).normalize()

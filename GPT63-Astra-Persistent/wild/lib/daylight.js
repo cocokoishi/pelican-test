@@ -1,4 +1,4 @@
-import { T, V, C, sin, cos, group, rad } from './space.js'
+import { T, V, C, sin, cos, group, rad, lerp } from './space.js'
 import { imageMap, decode, unpin } from './stock.js'
 
 // Sky coordinates are measured on the original HDR panoramas. Source
@@ -60,40 +60,51 @@ export function daylightSpec(id) {
 export const dayKeys = Object.keys(setups)
 export const skyGLSL = `
 uniform sampler2D radiance;
+uniform sampler2D incomingSky;
 uniform vec3 solarDir;
 uniform vec3 solarColor;
 uniform float solarU;
+uniform float otherU;
 uniform float solarFlux;
-uniform float blueHour;
+uniform vec3 lightStyle;
+uniform vec3 nextStyle;
+uniform float skyChange;
 uniform float nightTime;
 uniform float skyGain;
 uniform float cloudDrift;
 uniform vec3 horizonAir;
+vec3 openSky(vec3 hdr,float height,vec3 style) {
+  // Decode and colour each plate separately. A night exposure cannot
+  // lend its extreme highlight lift to the daylight plate while fading.
+  vec3 color=min(vec3(6.8),(exp2(hdr*13.)-1.)*.0625);
+  vec3 base=mix(vec3(1.07,.98,.87),vec3(.715,.878,1.),smoothstep(.0,.37,height));
+  base=mix(base,mix(vec3(1.12,.72,.56),vec3(.48,.55,.88),smoothstep(.0,.19,height)),style.y);
+  color*=style.z*base;
+  color*=mix(1.,.76,smoothstep(.15,.74,height));
+  float l=dot(color,vec3(.24,.68,.08));
+  color=mix(vec3(l),color,1.16);
+  vec3 midnight=vec3(.019,.044,.087)*(.25+.77*exp(-height*3.74))+
+    vec3(.026,.046,.082)*color + color*max(0.,l-.39)*2.06;
+  return mix(max(vec3(.002),color),midnight,style.x);
+}
 vec3 skyRadiance(vec3 ray) {
   float height=clamp(ray.y,0.,1.);
   float azi=atan(ray.x,-ray.z);
   float v=1.-asin(height)*.636619772368;
-  vec2 st=vec2(azi*.15915494309+solarU+cloudDrift*height,v);
-  vec3 color=(exp2(texture2D(radiance,st).rgb*13.)-1.)*.0625;
-  // Limit the embedded solar disc before adding the analytic light. This
-  // prevents a second moving disc on the water during the afternoon.
-  color=min(color,vec3(6.8));
+  vec2 st=vec2(azi*.15915494309+cloudDrift*height,v);
+  vec3 sky=openSky(texture2D(radiance,st+vec2(solarU,0.)).rgb,height,lightStyle);
+  if(skyChange>.00001){
+    vec3 arriving=openSky(texture2D(incomingSky,st+vec2(otherU,0.)).rgb,height,nextStyle);
+    sky=mix(sky,arriving,skyChange);
+  }
+  // A single disc and a single shadow travel along the shortest arc.
   float cosSun=max(0.,dot(ray,solarDir));
   float halo=pow(cosSun,32.);
   float r=length(ray-solarDir);
-  vec3 base=mix(vec3(1.07,.98,.87),vec3(.715,.878,1.),smoothstep(.0,.37,height));
-  base=mix(base,mix(vec3(1.12,.72,.56),vec3(.48,.55,.88),smoothstep(.0,.19,height)),blueHour);
-  color*=skyGain*base;
-  color*=mix(1.,.76,smoothstep(.15,.74,height));
-  float l=dot(color,vec3(.24,.68,.08));
-  color=mix(vec3(l),color,1.16);
   vec3 haloLight=solarColor*(.28*halo+1.1*exp(-23.*r)+1.4*exp(-94.*r));
   float edge=max(.00018,.65*fwidth(r));
   vec3 solar=solarColor*(1.-smoothstep(.00474-edge,.00474+edge,r))*74.;
-  vec3 day=max(vec3(.002),color+solarFlux*(haloLight+solar));
-  vec3 midnight=vec3(.019,.044,.087)*(.25+.77*exp(-height*3.74))+
-    vec3(.026,.046,.082)*color + color*max(0.,l-.39)*2.06;
-  vec3 sky=mix(day,midnight,nightTime);
+  sky+=solarFlux*(haloLight+solar);
   float farMist=1.-smoothstep(.003,.086,height);
   float clearLight=smoothstep(.038,.179,r);
   return mix(sky,horizonAir,.692*farMist*clearLight);
@@ -142,7 +153,11 @@ export function skyUniforms() {
     solarU: { value: 0 },
     solarFlux: { value: 1 },
     nightTime: { value: 0 },
-    blueHour: { value: 0 },
+    incomingSky: { value: null },
+    otherU: { value: 0 },
+    lightStyle: { value: V(0, 0, 1) },
+    nextStyle: { value: V(0, 0, 1) },
+    skyChange: { value: 0 },
     skyGain: { value: 1 },
     cloudDrift: { value: 0 },
     horizonAir: { value: C(0xc8d4d5) },
@@ -161,6 +176,133 @@ function shadowBorder() {
     return mix(1.,shadow,shadowIntensity*shadowCoverage);`,
   )
 }
+function tint(a, b, t) {
+  return C(a).lerp(C(b), t)
+}
+function style(id) {
+  return V(id === 'stars' ? 1 : 0, id === 'dusk' ? 1 : 0, id === 'dusk' ? 0.54 : id === 'overcast' ? 0.71 : 1)
+}
+function flux(s) {
+  return s.night || s.storm || s.id === 'dusk' ? 0 : s.strength * 0.245
+}
+function rim(s) {
+  return s.night ? 0.045 : s.storm ? 0.31 : s.id === 'dusk' ? 0.19 : 0.408
+}
+function ambientLight(s) {
+  return s.night ? 0.14 : s.id === 'dusk' ? 0.35 : 0.41
+}
+function uOffset(s) {
+  return s.center - s.angle / (2 * Math.PI)
+}
+export function passage(a, b, t) {
+  const angle = a.angle + Math.atan2(sin(b.angle - a.angle), cos(b.angle - a.angle)) * t
+  const altitude = lerp(Math.asin(a.sun.y), Math.asin(b.sun.y), t)
+  const sun = V(sin(angle) * cos(altitude), sin(altitude), -cos(angle) * cos(altitude))
+  const other = t < 0.5 ? a : b
+  return {
+    id: a.id,
+    angle,
+    sun,
+    night: other.night,
+    storm: other.storm,
+    strength: lerp(a.strength, b.strength, t),
+    sky: lerp(a.sky, b.sky, t),
+    tone: tint(a.tone, b.tone, t),
+    zenith: tint(a.zenith, b.zenith, t),
+    fog: tint(a.fog, b.fog, t),
+    exposure: lerp(a.exposure, b.exposure, t),
+    density: lerp(a.density, b.density, t),
+  }
+}
+function illuminate(uniforms, a, b, t) {
+  const m = a.spec,
+    n = b.spec
+  const active = a === b ? m : passage(m, n, t)
+  uniforms.radiance.value = a.panorama
+  uniforms.incomingSky.value = b.panorama
+  uniforms.solarDir.value.copy(active.sun)
+  uniforms.horizonAir.value.set(active.fog)
+  uniforms.solarColor.value.set(active.tone)
+  uniforms.solarU.value = uOffset(m)
+  uniforms.otherU.value = uOffset(n)
+  uniforms.solarFlux.value = lerp(flux(m), flux(n), t)
+  uniforms.lightStyle.value.copy(a.style)
+  uniforms.nextStyle.value.copy(b.style)
+  uniforms.nightTime.value = lerp(a.style.x, b.style.x, t)
+  uniforms.skyGain.value = lerp(a.style.z, b.style.z, t)
+  uniforms.skyChange.value = t
+  return active
+}
+// The PMREM atlas includes all roughness levels. Mixing the two sets
+// in linear HDR also changes the reflections on spokes and wet feathers,
+// without changing the compile-time material or adding a material sampler.
+export function environmentMixer(renderer) {
+  const screen = new T.Scene()
+  const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
+  const sources = { fromMap: { value: null }, toMap: { value: null }, factor: { value: 0 } }
+  const material = new T.ShaderMaterial({
+    uniforms: sources,
+    depthWrite: false,
+    depthTest: false,
+    toneMapped: false,
+    blending: T.NoBlending,
+    vertexShader: 'varying vec2 st;void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader: `
+      varying vec2 st;
+      uniform sampler2D fromMap,toMap;
+      uniform float factor;
+      void main(){
+        gl_FragColor=mix(texture2D(fromMap,st),texture2D(toMap,st),factor);
+      }`,
+  })
+  const panel = new T.Mesh(new T.PlaneGeometry(2, 2), material)
+  panel.frustumCulled = false
+  screen.add(panel)
+  let target = null
+  function mix(from, to, t) {
+    if (t <= 0 || from === to) return from.texture
+    if (t >= 1) return to.texture
+    if (!target) {
+      target = new T.WebGLRenderTarget(from.width, from.height, {
+        depthBuffer: false,
+        stencilBuffer: false,
+        type: T.HalfFloatType,
+        format: T.RGBAFormat,
+        generateMipmaps: false,
+        minFilter: T.LinearFilter,
+        magFilter: T.LinearFilter,
+        colorSpace: T.LinearSRGBColorSpace,
+      })
+      target.texture.mapping = T.CubeUVReflectionMapping
+      target.texture.name = 'PMREM.rollingSky'
+    }
+    if (
+      sources.fromMap.value === from.texture &&
+      sources.toMap.value === to.texture &&
+      sources.factor.value === t
+    )
+      return target.texture
+    const saved = renderer.getRenderTarget()
+    const face = renderer.getActiveCubeFace(),
+      level = renderer.getActiveMipmapLevel()
+    try {
+      sources.fromMap.value = from.texture
+      sources.toMap.value = to.texture
+      sources.factor.value = t
+      renderer.setRenderTarget(target)
+      renderer.render(screen, camera)
+    } finally {
+      renderer.setRenderTarget(saved, face, level)
+    }
+    return target.texture
+  }
+  function release() {
+    // No retained references to discarded plates after the last blend.
+    sources.fromMap.value = sources.toMap.value = null
+  }
+  return { mix, release }
+}
+
 export function daylight(renderer, scene) {
   shadowBorder()
   const sky = skyUniforms()
@@ -184,51 +326,99 @@ export function daylight(renderer, scene) {
   ambient.add(sun, sun.target, bounce, horizon, horizon.target)
   ambient.traverse((o) => o.layers.enable(1))
   const probeScene = new T.Scene()
-  const probeDome = dome(sky, true)
-  probeScene.add(probeDome)
+  const sampling = skyUniforms()
+  probeScene.add(dome(sampling, true))
   const prefilter = new T.PMREMGenerator(renderer)
-  let env = null,
-    current = null,
-    serial = 0
+  const mixing = environmentMixer(renderer)
+  let current = null,
+    source = null,
+    arrival = null
+  let ticket = 0,
+    preparation = 0,
+    prior = -1
   function center(x = 0, y = 0.86, z = 0) {
     sun.target.position.set(x, y, z)
     sun.position.copy(sun.target.position).addScaledVector(sky.solarDir.value, 26)
   }
+  function make(spec) {
+    const panorama = imageMap(spec.file, [1, 1], { clampV: true, anisotropy: 4 })
+    const plate = { spec, panorama, style: style(spec.id), env: null }
+    illuminate(sampling, plate, plate, 0)
+    plate.env = prefilter.fromScene(probeScene, 0, 0.1, 90, { size: 256 })
+    return plate
+  }
+  function discard(plate) {
+    if (!plate) return
+    plate.env.dispose()
+    unpin(plate.spec.file)
+    if (sampling.radiance.value === plate.panorama) {
+      sampling.radiance.value = sampling.incomingSky.value = null
+    }
+  }
+  function apply(t) {
+    if (!source) return
+    const right = t > 0 && arrival ? arrival : source
+    if (right === source) t = 0
+    if (prior === t) return
+    prior = t
+    current = illuminate(sky, source, right, t)
+    sun.color.set(current.tone)
+    sun.intensity = current.strength
+    bounce.color.set(current.zenith)
+    bounce.intensity = lerp(ambientLight(source.spec), ambientLight(right.spec), t)
+    horizon.intensity = lerp(rim(source.spec), rim(right.spec), t)
+    horizon.color.set(0xfff1e1).lerp(C(0x7db6ed), sky.nightTime.value)
+    if (!scene.fog) scene.fog = new T.FogExp2(current.fog, current.density)
+    else {
+      scene.fog.color.set(current.fog)
+      scene.fog.density = current.density
+    }
+    scene.environment = mixing.mix(source.env, right.env, t)
+    scene.environmentIntensity = current.sky
+  }
   async function set(id = 'surf') {
+    const stamp = ++ticket
+    preparation++
+    if (source?.spec.id === id) {
+      apply(0)
+      return current
+    }
     const spec = daylightSpec(id)
-    const request = ++serial
-    if (current?.id === id) return current
-    await decode(spec.file)
-    if (serial !== request) return current
-    const prev = current
-    current = spec
-    const { night, storm } = spec
-    const dusk = id === 'dusk'
-    sky.radiance.value = imageMap(spec.file, [1, 1], { clampV: true, anisotropy: 4 })
-    sky.solarDir.value.copy(spec.sun)
-    sky.horizonAir.value.set(spec.fog)
-    sky.solarColor.value.set(spec.tone)
-    sky.solarU.value = spec.center - spec.angle / (2 * Math.PI)
-    sky.solarFlux.value = night || dusk || storm ? 0 : spec.strength * 0.245
-    sky.nightTime.value = night ? 1 : 0
-    sky.blueHour.value = dusk ? 1 : 0
-    sky.skyGain.value = dusk ? 0.54 : storm ? 0.71 : 1
-    sky.cloudDrift.value = 0
-    sun.color.set(spec.tone)
-    sun.intensity = spec.strength
-    bounce.color.set(spec.zenith)
-    bounce.intensity = night ? 0.14 : dusk ? 0.35 : 0.41
-    horizon.intensity = night ? 0.045 : storm ? 0.31 : dusk ? 0.19 : 0.408
-    horizon.color.set(night ? 0x7db6ed : 0xfff1e1)
+    let choice = arrival?.spec.id === id ? arrival : null
+    if (!choice) {
+      await decode(spec.file)
+      if (stamp !== ticket) return current
+      choice = make(spec)
+    }
+    const old = source
+    const obsolete = arrival !== choice ? arrival : null
+    source = choice
+    arrival = null
+    prior = -1
+    apply(0)
     center()
-    scene.fog = new T.FogExp2(spec.fog, spec.density)
-    const old = env
-    env = prefilter.fromScene(probeScene, 0, 0.1, 90, { size: 256 })
-    scene.environment = env.texture
-    scene.environmentIntensity = spec.sky
-    if (old) old.dispose()
-    if (prev) unpin(prev.file)
-    return spec
+    mixing.release()
+    discard(old)
+    discard(obsolete)
+    return current
+  }
+  async function prepare(id) {
+    if (!source || id === source.spec.id || id === arrival?.spec.id) return
+    const stamp = ++preparation
+    const spec = daylightSpec(id)
+    await decode(spec.file)
+    if (stamp !== preparation) return
+    if (arrival) {
+      apply(0)
+      mixing.release()
+      discard(arrival)
+    }
+    arrival = make(spec)
+  }
+  function blend(id, target, k) {
+    if (!source || source.spec.id !== id) return
+    if (!arrival || arrival.spec.id !== target) apply(0)
+    else apply(k)
   }
   function advance(t) {
     sky.cloudDrift.value = sin(0.007 * t) * 0.019
@@ -237,10 +427,15 @@ export function daylight(renderer, scene) {
     sky,
     sun,
     set,
+    prepare,
+    blend,
     center,
     advance,
     get current() {
       return current
+    },
+    get pending() {
+      return arrival?.spec.id
     },
   }
 }

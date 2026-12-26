@@ -56,18 +56,42 @@ export const splits = splitsPerLeg * routes.length
 export const routeAt = (d) => routes[Math.max(0, Math.min(routes.length - 1, Math.floor(d / LEG)))]
 export const splitAt = (d) => Math.max(0, Math.min(splits - 1, Math.floor(d / splitLength)))
 export const digits = (n, w = 2) => String(n).padStart(w, '0')
-export function locationAt(d) {
-  const route = routeAt(d)
-  const region = route.area,
-    sky = route.sky
+// Lighting and surface wetness ramp over the last part of the road
+// before each timing line. The course and scoring change at the line.
+export const skyStretch = 571
+const regional = routes.map((route) => {
+  const region = route.area
+  const { sky } = route
+  const ice = region.id === 6 ? 0.926 : 0
+  const overcast = sky === 'overcast'
   return {
-    ...region,
-    route,
-    sky,
-    wet: sky === 'overcast' ? 0.941 : region.wet,
+    wet: overcast ? 0.941 : region.wet,
     dark: sky === 'stars' ? 1 : sky === 'dusk' ? 0.646 : 0.013,
-    energy: sky === 'overcast' ? 1.441 : region.wind,
-    ice: region.id === 6 ? 0.926 : 0,
+    energy: overcast ? 1.441 : region.wind,
+    ice,
     desert: region.id === 3 ? 0.852 : 0,
   }
+})
+export function locationAt(d) {
+  const route = routeAt(d)
+  const next = routes[route.i + 1] || route
+  const remaining = route.end - d
+  const h = Math.min(1, Math.max(0, 1 - remaining / skyStretch))
+  const change = next === route ? 0 : h * h * (3 - 2 * h)
+  const here = regional[route.i],
+    there = regional[next.i]
+  const state = {
+    ...route.area,
+    ...here,
+    route,
+    sky: route.sky,
+    nextSky: next.sky,
+    change,
+    deepAfter: next.area.deep,
+    shallowAfter: next.area.shallow,
+  }
+  if (change > 0) {
+    for (const key in here) state[key] += change * (there[key] - here[key])
+  }
+  return state
 }
