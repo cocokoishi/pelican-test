@@ -10,7 +10,7 @@ const b = await chromium.launch({
 })
 try {
   const p = await b.newPage({ viewport: { width: 1080, height: 675 }, offline: true })
-  p.setDefaultTimeout(420000)
+  p.setDefaultTimeout(Number(process.env.CHECK_TIMEOUT) || 420000)
   const errors = []
   p.on('request', (r) => {
     if (/^http/.test(r.url())) errors.push(r.url())

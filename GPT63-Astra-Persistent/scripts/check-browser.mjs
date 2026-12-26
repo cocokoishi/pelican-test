@@ -18,7 +18,7 @@ try {
   assert.match(await disabled.innerText('#cover'), /WebGL 2/)
   await disabled.close()
   const p = await browser.newPage({ viewport: { width: 1040, height: 650 } })
-  p.setDefaultTimeout(300000)
+  p.setDefaultTimeout(Number(process.env.CHECK_TIMEOUT) || 300000)
   await p.context().setOffline(true)
   p.on('request', (request) => {
     if (/^https?:/.test(request.url())) errors.push('Unexpected network request')
@@ -52,6 +52,13 @@ try {
   await shot('visitor')
   assert.equal(await p.isVisible('#cover'), false)
   assert.match(await p.innerText('#event'), /拍照/)
+  assert.ok(
+    await p.evaluate(() => {
+      const message = document.querySelector('#event').getBoundingClientRect()
+      const tools = document.querySelector('header nav').getBoundingClientRect()
+      return message.right < tools.left || message.top > tools.bottom
+    }),
+  )
   await key('p')
   await p.waitForSelector('dialog[open]')
   assert.equal(await p.locator('a[download]').count(), 2)
@@ -70,11 +77,14 @@ try {
   assert.equal(await p.locator('dialog[open]').count(), 0)
   await key('j')
   assert.equal(await p.locator('[data-action=visit]').count(), 24)
-  await p.waitForFunction(
-    () => Array.from(document.images).every((img) => img.complete && img.naturalWidth > 0),
-    null,
-    { polling: 150 },
-  )
+  // Check the 24 actual itinerary thumbnails, independently from the
+  // empty image element reserved for the WebGL-free slide show.
+  const cards = await p.locator('[data-action=visit] img').evaluateAll(async (images) => {
+    await Promise.all(images.map((image) => image.decode()))
+    return images.map((image) => image.naturalWidth)
+  })
+  assert.equal(cards.length, 24)
+  assert.ok(cards.every((width) => width > 0))
   await shot('atlas')
   await click('[data-action=folio]')
   await key('Escape')

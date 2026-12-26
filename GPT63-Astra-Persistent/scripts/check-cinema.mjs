@@ -12,7 +12,7 @@ try {
   for (const webgl of [false, true]) {
     if (webgl && process.env.ONLY_STILLS) continue
     const page = await browser.newPage({ viewport: { width: 1280, height: 760 }, offline: true })
-    page.setDefaultTimeout(300000)
+    page.setDefaultTimeout(Number(process.env.CHECK_TIMEOUT) || 300000)
     page.on('pageerror', (e) => {
       errors.push(e)
       console.error(e)

@@ -153,3 +153,14 @@ test('A valid tape with a mismatched score is discarded, and an equal-scoring ru
   assert.ok(trip.importSave(JSON.stringify(backup)))
   assert.equal(journey().reels[0], home.recording())
 })
+
+test('An older tab cannot announce a lower flight score as a personal best', () => {
+  const values = new Map()
+  globalThis.localStorage = { getItem: (k) => values.get(k), setItem: (k, v) => values.set(k, v) }
+  const old = journey()
+  const current = journey()
+  assert.ok(current.logFlight(12, 2400))
+  assert.equal(old.logFlight(12, 2040), false)
+  assert.equal(old.records[12], 2400)
+  assert.equal(journey().records[12], 2400)
+})

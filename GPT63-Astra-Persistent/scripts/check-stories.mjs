@@ -11,7 +11,7 @@ const url = new URL('../index.html', import.meta.url).href
 const errors = []
 async function open(gpu) {
   const p = await b.newPage({ offline: true, viewport: { width: 1320, height: 816 } })
-  p.setDefaultTimeout(300000)
+  p.setDefaultTimeout(Number(process.env.CHECK_TIMEOUT) || 300000)
   p.on('pageerror', (e) => {
     errors.push(e)
     console.error(e)

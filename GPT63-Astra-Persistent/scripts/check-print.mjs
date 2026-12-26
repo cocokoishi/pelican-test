@@ -15,7 +15,7 @@ try {
     const file = 'checks/print/' + width + '.jpg'
     if (process.env.RESUME_SHOTS && existsSync(file)) continue
     const p = await b.newPage({ viewport: { width, height }, offline: true })
-    p.setDefaultTimeout(600000)
+    p.setDefaultTimeout(Number(process.env.CHECK_TIMEOUT) || 600000)
     p.on('pageerror', (e) => {
       console.error(e)
       errors.push(e)

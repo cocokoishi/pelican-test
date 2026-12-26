@@ -268,7 +268,8 @@ export function journey() {
       reels[i] = tape
       records[i] = score
       save()
-      return true
+      // save() may merge a better landing from another tab.
+      return score === records[i]
     },
     exportSave() {
       return JSON.stringify({ format: key, ...snapshot(), portraits })

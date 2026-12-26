@@ -8,7 +8,7 @@ const browser = await chromium.launch({
 })
 try {
   const p = await browser.newPage({ viewport: { width: 1140, height: 754 }, offline: true })
-  p.setDefaultTimeout(300000)
+  p.setDefaultTimeout(Number(process.env.CHECK_TIMEOUT) || 300000)
   const errors = []
   p.on('pageerror', (e) => {
     console.error(e)
