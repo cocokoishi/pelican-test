@@ -1,3 +1,4 @@
+import { decodeTrack } from './decode.js'
 import surf from './surf.mp3'
 import dock from './dock.mp3'
 import prairie from './prairie.mp3'
@@ -9,16 +10,14 @@ import dusk from './dusk.mp3'
 import { spliceLoop } from './loop.js'
 const beds = [surf, dock, prairie, canyon, brook, orchard, snow, dusk]
 const balance = [0.177, 0.105, 0.163, 0.118, 0.145, 0.146, 0.1, 0.14]
-export function places(ctx) {
+export function places(ctx, destination = ctx.destination) {
   let selected = -1,
     current = null,
     requested = 0,
     last = -1
   const cache = new Map()
   const load = async (i) => {
-    const s = beds[i]
-    const bytes = Uint8Array.from(atob(s.slice(s.indexOf(',') + 1)), (c) => c.charCodeAt(0))
-    const source = await ctx.decodeAudioData(bytes.buffer)
+    const source = await decodeTrack(ctx, beds[i])
     return spliceLoop(ctx, source)
   }
   function turn(i) {
@@ -50,7 +49,7 @@ export function places(ctx) {
         color.frequency.value = 9600
         gain.gain.value = 0
         gain.gain.setTargetAtTime(balance[i], ctx.currentTime, 0.38)
-        source.connect(color).connect(gain).connect(ctx.destination)
+        source.connect(color).connect(gain).connect(destination)
         // Stagger the sample at each new location or return visit.
         source.start(ctx.currentTime, (ctx.currentTime * 0.383 + i * 0.877) % buffer.duration)
         current = { source, color, gain }

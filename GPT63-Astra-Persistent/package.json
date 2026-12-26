@@ -6,6 +6,7 @@
     "build": "node build.mjs",
     "test": "node --test wild/test/*.test.js",
     "controls": "node wild/tools/check-desk.mjs",
+    "sound": "node wild/tools/check-score.mjs",
     "field": "node wild/tools/check-field.mjs",
     "terrain": "node wild/tools/field-check.mjs",
     "fonts": "node wild/tools/letterpress.mjs"

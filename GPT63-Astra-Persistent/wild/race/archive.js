@@ -22,6 +22,7 @@ function snapshot(value) {
     best: valid(input?.best),
     record: Math.floor(valid(input?.record)),
     muted: input?.muted === true,
+    music: input?.music !== false,
     times,
     points,
     places,
@@ -68,8 +69,8 @@ export function archive(storage) {
     return best
   }
   function preference(key, value) {
-    if (key !== 'muted') return
-    data.muted = !!value
+    if (!['muted', 'music'].includes(key)) return
+    data[key] = !!value
     save()
   }
   function clearRun() {

@@ -37,6 +37,7 @@ function info() {
     boost: s.charged,
     lens: rig.current,
     muted: app.book.data.muted,
+    music: app.book.data.music,
     phase: s.phase,
     mode: document.body.dataset.mode,
   }

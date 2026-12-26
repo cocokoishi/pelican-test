@@ -1,12 +1,15 @@
 import { places } from '../sound/places.js'
+import { soundtrack } from '../sound/score.js'
 import { clamp } from './space.js'
 
 // Field ambience comes from eight original recordings in the bundle.
-// Rolling noise, bearings, the brass bell and the box latch are synthesized
+// Rolling noise, bearings, the brass bell and impacts are synthesized
 // at the moment of contact, so the sound follows changing road speed.
 export function acoustics(book) {
   let context = null,
     room,
+    score,
+    suspend,
     air,
     road,
     coast,
@@ -31,7 +34,13 @@ export function acoustics(book) {
     }
     room = context.createGain()
     room.gain.value = 0
-    room.connect(context.destination)
+    const ceiling = context.createDynamicsCompressor()
+    ceiling.threshold.value = -4
+    ceiling.knee.value = 5
+    ceiling.ratio.value = 12
+    ceiling.attack.value = 0.0026
+    ceiling.release.value = 0.143
+    room.connect(ceiling).connect(context.destination)
     rustle = context.createBuffer(2, context.sampleRate * 4, context.sampleRate)
     for (let channel = 0; channel < 2; channel++) {
       const data = rustle.getChannelData(channel)
@@ -41,7 +50,8 @@ export function acoustics(book) {
     road = loop(874, 0.69)
     wet = loop(2640, 0.89)
     hub = loop(4562, 1.43)
-    coast = places(context)
+    coast = places(context, room)
+    score = soundtrack(context, room, book.preferences.music)
     return true
   }
   function loop(hz, Q) {
@@ -61,10 +71,7 @@ export function acoustics(book) {
   function gesture() {
     if (mute) return false
     if (!record()) return false
-    if (!open) {
-      room.gain.setTargetAtTime(0.818, context.currentTime, 0.042)
-      open = true
-    }
+    active(true)
     if (context.state !== 'running') context.resume().catch(() => {})
     return true
   }
@@ -72,7 +79,12 @@ export function acoustics(book) {
     if (!context || open === value) return
     open = value
     room.gain.setTargetAtTime(value ? 0.818 : 0, context.currentTime, 0.043)
-    if (!value) coast(null)
+    clearTimeout(suspend)
+    if (!value) {
+      suspend = setTimeout(() => {
+        if (!open && context.state === 'running') context.suspend().catch(() => {})
+      }, 250)
+    } else if (context.state !== 'running') context.resume().catch(() => {})
   }
   function partial(hz, volume, length, dt = 0) {
     if (!open) return
@@ -205,6 +217,7 @@ export function acoustics(book) {
     const v = Math.max(0, state.v),
       f = clamp(v / 40.5),
       land = 1 - altitude
+    score.update(state, altitude)
     const wind = clamp(0.727 + (look?.energy || 1) * 0.289 + 0.162 * Math.sin(t * 0.41), 0.42, 1.39)
     coast(look?.route?.region ?? state.route.region, altitude)
     air.gain.setTargetAtTime(
@@ -236,7 +249,14 @@ export function acoustics(book) {
     book.setPreference('muted', mute)
     return null
   }
+  function music() {
+    const enabled = !book.preferences.music
+    book.setPreference('music', enabled)
+    score?.select(enabled)
+    return enabled
+  }
   function refresh() {
+    score?.select(book.preferences.music)
     mute = book.preferences.muted
     if (mute) active(false)
   }
@@ -245,6 +265,7 @@ export function acoustics(book) {
     tick,
     toggle,
     refresh,
+    music,
     effect,
     quiet() {
       active(false)

@@ -75,6 +75,14 @@ export function view({ game, book, sound, canvas, mark }) {
     else toast('')
   }
   function audioLabel() {
+    const music = book.preferences.music
+    const button = $('scoreButton')
+    const name = music ? '关闭配乐' : '打开配乐'
+    button.setAttribute('aria-pressed', String(music))
+    button.setAttribute('aria-label', name)
+    button.title = name + ' (N)'
+    setIcon(button.firstElementChild, music ? 'notes' : 'noNotes')
+    text('musicLabel', music ? '关配乐' : '开配乐')
     const silent = sound.muted || !sound.ready
     const label = silent ? '打开声音' : '关闭声音'
     if (lastAudio === label) return
@@ -89,6 +97,7 @@ export function view({ game, book, sound, canvas, mark }) {
   function engage() {
     interacted = true
     sound.gesture()
+    if (s.pause || s.phase === 'finish') sound.quiet()
     audioLabel()
   }
   function leap(side) {
@@ -201,11 +210,18 @@ export function view({ game, book, sound, canvas, mark }) {
       work?.catch(() => toast('浏览器未允许全屏显示'))
       return
     }
+    if (name === 'music') {
+      const enabled = sound.music()
+      if (enabled && !s.pause && s.phase !== 'finish' && stage) engage()
+      audioLabel()
+      toast(enabled ? (sound.muted ? '配乐已开，按 M 恢复声音' : '配乐已开') : '配乐已关')
+      return
+    }
     if (name === 'mute') {
       interacted = true
       if (!sound.muted && !sound.ready) engage()
       else sound.toggle()
-      if (s.pause) sound.quiet()
+      if (s.pause || s.phase === 'finish') sound.quiet()
       audioLabel()
       toast(sound.muted ? '声音已关闭' : sound.ready ? '声音已打开' : '浏览器未允许声音')
       return

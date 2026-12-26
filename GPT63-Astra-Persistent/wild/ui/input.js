@@ -18,6 +18,7 @@ const actions = {
   KeyB: 'bell',
   KeyP: 'photo',
   KeyM: 'mute',
+  KeyN: 'music',
   KeyH: 'hide',
   KeyC: 'camera',
   KeyF: 'full',
