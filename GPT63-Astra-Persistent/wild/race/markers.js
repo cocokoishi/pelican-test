@@ -1,21 +1,5 @@
-import {
-  T,
-  V,
-  PI,
-  sin,
-  clamp,
-  smooth,
-  grid,
-  attr,
-  solid,
-  metal,
-  part,
-  block,
-  bar,
-  group,
-  wire,
-  seed,
-} from '../lib/space.js'
+import { T, PI, clamp, grid, attr, solid, metal, part, block, bar, group, wire, seed } from '../lib/space.js'
+import { flags } from './slalom.js'
 import { batch } from '../lib/batch.js'
 import { illustrated, type } from '../lib/lettering.js'
 import { track } from '../coast/track.js'
@@ -245,6 +229,7 @@ function stock() {
         )
     }
   }
+  mat.posts = flags(mat)
   return { mat, clock }
 }
 function stretch(root, name, m, piece, width, start, end, level, offset = 0, n = 17) {
@@ -311,48 +296,6 @@ function panel(root, piece, m, isRamp) {
   }
   batch(root)
 }
-function sail(root, piece, m, hi) {
-  const k = piece.width * 0.5
-  for (const side of [-1, 1]) {
-    const base = group(root, 'Timing mast', 0, 0, side * k)
-    const height = hi ? 5.61 : 3.89
-    const baseY = hi ? 0.91 : 0.35
-    block(base, 'Foot', m.black, 0, 0.058, 0, 0.29, 0.119, 0.229)
-    bar(base, 'Pole', m.pole, [0, 0, 0], [0, height, 0], hi ? 0.025 : 0.0173)
-    bar(base, 'Signal', hi ? m.ruby : m.amber, [-0.02, 0.113, 0], [-0.02, hi ? 5.13 : 3.233, 0], 0.027)
-    bar(base, 'Soft bollard', hi ? m.red : m.yellow, [0, 0.114, 0], [0, 0.759, 0], 0.073)
-    for (let i = 0; i < 2; i++)
-      bar(base, 'Reflective stripe', m.white, [0, 0.246 + 0.222 * i, 0], [0, 0.321 + 0.222 * i, 0], 0.076)
-    const cloth = grid(
-      (u, v) => {
-        const f = smooth(0.97, 0.661, v)
-        const a = smooth(0.862, 0.999, v)
-        return V(
-          0.126 * u * u + 0.12 * v + 0.073 * sin(v * 12.1) * u,
-          baseY + (height - baseY) * v - 0.219 * u * u * a,
-          side * (u * (hi ? 0.782 : 0.638) * (0.401 + 0.599 * f) + 0.154 * v * v),
-        )
-      },
-      9,
-      32,
-      { flip: side > 0 },
-    )
-    if (side < 0) {
-      const uv = cloth.attributes.uv
-      for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i))
-    }
-    part(base, 'Silk', cloth, hi ? m.wind : m.marker, 0, 0, 0, false)
-    bar(
-      base,
-      'Cap light',
-      m.pearl,
-      [0.12, height - 0.156, side * 0.15],
-      [0.12, height - 0.024, side * 0.15],
-      0.057,
-    )
-  }
-  batch(root, { accept: (obj) => obj.name !== 'Silk' })
-}
 function obstacle(root, piece, m) {
   const w = piece.width
   const left = group(root, 'Safety foam')
@@ -396,23 +339,25 @@ function make(parent, item, m) {
   const anchor = track(item.at)
   const root = group(parent, item.type)
   root.position.copy(anchor.locate(item.z))
-  let movable = null
+  let movable = null,
+    masts = null
   if (['ramp', 'pad'].includes(item.type)) panel(root, item, m, item.type === 'ramp')
   else {
     root.quaternion.copy(anchor.angle)
     if (item.type === 'line') gantry(root, m)
     else if (item.type === 'hurdle') movable = obstacle(root, item, m)
-    else sail(root, item, m, item.type === 'air')
+    else masts = m.posts.mount(root, item)
   }
   if (item.cut) abutments(root, item, m)
   reflected(root)
-  return { root, item, movable }
+  return { root, item, movable, masts }
 }
 function dispose(root) {
   root.removeFromParent()
   root.traverse((obj) => {
     if (
       obj.isMesh &&
+      !obj.geometry.userData.shared &&
       !obj.geometry.isBoxGeometry &&
       !obj.geometry.isCylinderGeometry &&
       !['BoxGeometry', 'CylinderGeometry', 'SphereGeometry'].includes(obj.geometry.type)
@@ -441,6 +386,7 @@ export function markers(parent) {
       }
     }
     clock.value = s.clock
+    mat.posts.follow(s, active)
     host.position.copy(origin).negate()
     for (const { item, movable } of active.values()) {
       if (!movable) continue
