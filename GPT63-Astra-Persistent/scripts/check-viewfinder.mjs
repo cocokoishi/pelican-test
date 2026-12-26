@@ -2,7 +2,7 @@
 // The clock stays still. Only the actual export calls the tile renderer.
 import { chromium } from 'playwright-core'
 import { strict as assert } from 'node:assert'
-import { mkdirSync, statSync } from 'node:fs'
+import { mkdirSync, statSync, readFileSync } from 'node:fs'
 const out = 'checks/viewfinder'
 mkdirSync(out, { recursive: true })
 const b = await chromium.launch({
@@ -100,19 +100,34 @@ try {
       return [canvas.width, canvas.height]
     })
   assert.deepEqual(await buffer(), [960, 580])
+  async function expose() {
+    await click('.vfRender')
+    await p.waitForFunction(
+      () =>
+        document.querySelector('.vfSave a') ||
+        document.querySelector('.vfRender').textContent.includes('失败'),
+      null,
+      { polling: 400 },
+    )
+
+    assert.ok(await p.isVisible('.vfSave a'))
+  }
+  const before = out + '/before-rotation.png'
+  await expose()
+  const firstPrint = p.waitForEvent('download')
+  await click('.vfSave a')
+  await (await firstPrint).saveAs(before)
+  // Invalidate the first file while preserving the framing.
+  await click('.vfFooter input')
+  await click('.vfFooter input')
+  assert.equal(await p.locator('.vfSave a').count(), 0)
+  console.log('First print before rotation')
   await p.setViewportSize({ width: 390, height: 844 })
   await p.evaluate(() => window.advance(100))
   assert.ok(Math.abs((await bounds()).cx - anchor.cx) < 0.001)
   await photo('rotated')
   assert.deepEqual(await buffer(), [960, 580])
-  await click('.vfRender')
-  await p.waitForFunction(
-    () =>
-      document.querySelector('.vfSave a') ||
-      document.querySelector('.vfRender').textContent.includes('失败'),
-    null,
-    { polling: 400 },
-  )
+  await expose()
   const report = await p.evaluate(async () => {
     const link = document.querySelector('.vfSave a')
     if (!link) throw Error(document.querySelector('.vfRender').textContent)
@@ -158,6 +173,8 @@ try {
   const file = out + '/portrait.png'
   await (await save).saveAs(file)
   assert.ok(statSync(file).size > 100000)
+  assert.ok(readFileSync(before).equals(readFileSync(file)), 'Composed pixels changed after rotating')
+  console.log('PNG files before and after rotation are byte-identical')
   await click('[data-format="4"]')
   assert.equal(await p.locator('.vfSave a').count(), 0)
   await click('.vfRender')
