@@ -1,0 +1,329 @@
+import { clamp, easeIn, sin, smooth, TAU } from '../lib/space.js'
+import { groundLevel, curvature, bank } from '../coast/track.js'
+import { rampAt, timingWindow, verge, nextMark } from './lines.js'
+import { total } from './course.js'
+
+export const gravity = 9.81
+export const ceiling = 42.13
+export const fieldSize = 4
+const noEvent = () => {}
+const roadY = (d, z) => groundLevel(d) - 0.00128 * z * z + sin(bank(d)) * z
+const slopeAt = (d, z) => (roadY(d + 0.53, z) - roadY(d - 0.53, z)) / 1.06
+export function racer(id, d, z = 0) {
+  const y = roadY(d, z)
+  return {
+    id,
+    d,
+    v: id ? 23.2 - id * 0.46 : 22.3,
+    lane: z,
+    lateral: 0,
+    steer: 0,
+    heading: 0,
+    lean: 0,
+    braking: 0,
+    effort: 1,
+    odometer: 0,
+    driveDistance: 0,
+    rpm: 89,
+    energy: 100,
+    boost: 0,
+    burst: 0,
+    charged: false,
+    y,
+    vy: 0,
+    lift: 0,
+    pitch: 0,
+    flight: 0,
+    air: false,
+    airTime: 0,
+    airMeters: 0,
+    launch: 0,
+    high: 0,
+    glide: 0,
+    landed: 8,
+    landing: 0,
+    pump: 0,
+    spin: null,
+    flips: 0,
+    tricks: 0,
+    chain: 0,
+    stun: 0,
+    damage: 0,
+    miss: 0,
+    hopped: 0,
+    rail: false,
+    comboTimer: 0,
+    next: nextMark(d),
+    threshold: -1,
+    release: 0,
+    clock: 0,
+    bell: -90,
+    draft: 0,
+    ramp: null,
+    shove: 0,
+    slide: 0,
+    attack: 0,
+    wasBoost: false,
+    sprint: 0,
+  }
+}
+function launch(p, vy, ramp, manual, on) {
+  p.air = true
+  p.airTime = 0
+  p.airMeters = 0
+  p.landed = 7
+  p.landing = 0
+  p.vy = vy + p.v * slopeAt(p.d, p.lane)
+  p.launch = vy
+  p.pump = 0
+  p.high = p.lift
+  p.flips = 0
+  p.spin = null
+  p.glide = 0
+  p.ramp = null
+  p.hopped = manual ? 0.17 : 0
+  on('lift', p, { ramp, manual, v: vy })
+}
+export function canTrick(p) {
+  return p.air && !p.spin && p.airTime > 0.089 && p.lift > 0.397 && p.flips < 2
+}
+// Release then press again to tuck. A direction chooses a barrel roll,
+// neutral input brings the front wheel over the rider for a backflip.
+export function jump(p, direction = 0, on = noEvent) {
+  if (p.d >= total || p.stun > 0.49) return false
+  if (!p.air) {
+    const mark = p.next
+    if (
+      mark?.type === 'ramp' &&
+      mark.at - p.d < timingWindow &&
+      Math.abs(mark.z - p.lane) < mark.width * 0.5
+    ) {
+      p.pump = 1
+      on('preload', p, { mark })
+      return true
+    }
+    launch(p, 5.87 + 0.037 * p.v, false, true, on)
+    return true
+  }
+  if (!canTrick(p)) return false
+  const localV = p.vy - p.v * slopeAt(p.d, p.lane)
+  const time = (localV + Math.sqrt(localV * localV + 2 * gravity * p.lift)) / gravity
+  if (time < 0.682) return false
+  p.spin = {
+    dir: Math.abs(direction) > 0.35 ? Math.sign(direction) : 0,
+    age: 0,
+    angle: 0,
+    duration: clamp(time - 0.121, 0.584, 0.973),
+  }
+  on('spin', p, { dir: p.spin.dir })
+  return true
+}
+function landing(p, on) {
+  const speed = Math.max(0, p.v * slopeAt(p.d, p.lane) - p.vy)
+  const skill = Math.abs(p.lateral) < 3.64 && Math.abs(p.lean) < 0.48
+  p.air = false
+  p.pump = 0
+  p.landed = 0
+  p.landing = clamp(speed * 0.091, 0.34, 1.12)
+  p.vy = 0
+  p.spin = null
+  if (p.flips || p.high > 1.8) {
+    if (skill) p.burst = Math.max(p.burst, p.flips ? 0.776 : 0.324)
+    on('touch', p, { speed, skill, flips: p.flips, meters: p.airMeters, high: p.high })
+  }
+  p.airTime = 0
+  p.airMeters = 0
+  p.flips = 0
+  p.high = 0
+  p.launch = 0
+  p.glide = 0
+}
+function pedal(p, dt, control) {
+  const air = p.air
+  const brake = control.brake && !air
+  const start = control.boost && p.energy > 3
+  const charging = (p.charged ? control.boost && p.energy > 0.01 : start) && !brake && p.stun < 0.06
+  p.charged = !!charging
+  p.energy = clamp(p.energy + dt * (charging ? -16.8 : control.boost ? 1.18 : 2.61 + 5.83 * p.draft), 0, 100)
+  p.boost = easeIn(p.boost, charging ? 1 : 0, charging ? 9 : 4.16, dt)
+  p.braking = easeIn(p.braking, brake ? 1 : 0, 8.75, dt)
+  const slope = clamp(slopeAt(p.d, p.lane), -0.18, 0.18)
+  const bonus = p.burst > 0 ? smooth(0, 0.49, p.burst) : 0
+  const cruise = (control.target ?? 24.71) - slope * 32.42 + 1.927 * p.draft
+  const desire = brake ? 8.3 : p.stun > 0 ? 17.1 : cruise + 10.21 * p.boost + 8.52 * bonus
+  const dv = clamp(
+    (desire - p.v) * (brake ? 2.43 : desire < p.v ? 0.678 : 1.42),
+    brake ? -17.21 : -12.43,
+    14.82,
+  )
+  p.v = clamp(p.v + dv * dt, 7.77, ceiling)
+  const pushing = air ? (p.flight > 0.5 ? 0.064 : 0.147) : brake ? 0.096 : p.stun > 0.07 ? 0.37 : 1
+  p.effort = easeIn(p.effort, pushing * (0.99 + 0.28 * p.boost), 8.6, dt)
+  const drive = air ? 18 : brake ? 0 : clamp(41 + p.v * 2.035 + 15.77 * p.boost, 0, 127.4)
+  p.rpm = easeIn(p.rpm, drive, air ? 4.22 : 5.2, dt)
+  p.driveDistance += (((dt * p.rpm * TAU) / 60) * 0.343) / 0.44
+}
+function turn(p, dt, control, on) {
+  const ratio = p.air ? 0.87 : 1
+  const intent = clamp(control.side || 0, -1, 1)
+  const want = intent * (p.air ? 6.619 : 7.3) * smooth(2, 15, p.v)
+  const impulse = clamp((want - p.lateral) * (p.air ? 6.48 : 9.82), -24.661, 24.661)
+  const before = p.lane
+  p.lateral += dt * (impulse + p.shove)
+  p.shove *= Math.exp(-14 * dt)
+  p.lane = clamp(p.lane + p.lateral * dt, -verge, verge)
+  const against = Math.abs(p.lane) >= verge - 0.001
+  if (against && p.lateral * p.lane > 0) {
+    if (!p.rail && Math.abs(p.lateral) > 3.73) {
+      p.v *= 0.955
+      on('grind', p, { side: Math.sign(p.lane) })
+    }
+    p.lateral = 0
+  }
+  p.rail = against
+  const curve = curvature(p.d),
+    bankForce = curve * p.v * p.v
+  const lateral = against ? Math.min(1, Math.abs(impulse)) * Math.sign(intent) * 2.26 : impulse
+  const roll = clamp((lateral * 0.01743 + bankForce * 0.062 + intent * 0.13) * ratio, -0.626, 0.626)
+  p.lean = easeIn(p.lean, roll, 6.98, dt)
+  const heading = Math.atan2((p.lane - before) / dt, p.v)
+  p.heading = easeIn(p.heading, heading, 10.2, dt)
+  p.steer = easeIn(p.steer, clamp(-curve * 1.13 - lateral * 0.0041, -0.176, 0.176), 9.01, dt)
+  p.slide = easeIn(p.slide, clamp(Math.abs(impulse) * 0.04) * p.braking, 11.73, dt)
+}
+function aerial(p, dt, control, surface, on) {
+  p.airTime += dt
+  p.airMeters += p.v * dt
+  const extend = control.jump && !control.brake
+  p.glide = easeIn(p.glide, extend ? 1 : 0, 5.848, dt)
+  const bend = p.vy - p.v * slopeAt(p.d, p.lane)
+  const aim = control.brake ? -0.374 : clamp(Math.atan2(bend, p.v) * 0.667, -0.298, 0.372)
+  const buoyancy = clamp((1.492 + 3.42 * p.glide) * p.flight * (1 - 0.161 * p.flips), 0, 5.03)
+  const g = gravity - buoyancy + (control.brake ? 14.41 : 0)
+  p.y += p.vy * dt - 0.5 * dt * dt * g
+  p.vy -= g * dt
+  p.lift = p.y - surface
+  p.high = Math.max(p.high, p.lift)
+  p.pitch = easeIn(p.pitch, aim, 6.32, dt)
+  if (p.spin) {
+    const f = p.spin
+    f.age += dt
+    const u = clamp(f.age / f.duration)
+    f.angle = TAU * u - sin(TAU * u) * 0.76
+    if (u >= 1) {
+      p.flips++
+      p.tricks++
+      p.spin = null
+      on('trick', p, { dir: f.dir, count: p.flips })
+    } else {
+      const barrier = 0.769 * sin(Math.PI * u)
+      if (p.lift < barrier) {
+        p.y = surface + barrier
+        p.lift = barrier
+      }
+    }
+  }
+  if (p.lift <= 0) {
+    landing(p, on)
+    p.y = surface
+    p.lift = 0
+  }
+}
+function vertical(p, dt, control, on) {
+  const next = p.next
+  const track = roadY(p.d, p.lane)
+  const ramp = next?.type === 'ramp' ? rampAt(p.d, p.lane, next) : null
+  const height = ramp?.height ?? 0
+  if (p.air) {
+    aerial(p, dt, control, track + height, on)
+    p.lift = p.y - track
+  } else {
+    p.ramp = ramp
+    p.y = track + height
+    p.lift = height
+    p.vy = 0
+    p.pitch = easeIn(p.pitch, ramp ? Math.atan(ramp.slope) : 0, ramp ? 28 : 13, dt)
+  }
+  p.landed += dt
+  const extend = p.air
+    ? smooth(0.011, 0.276, p.airTime) * smooth(0.038, 1.031, p.lift) * (0.888 + 0.112 * p.glide)
+    : 0
+  p.flight = easeIn(p.flight, extend * (p.spin ? 0.16 : 1), p.spin ? 16.15 : 12.612, dt)
+}
+export function passes(entry, lane, y, air) {
+  const off = Math.abs(entry.z - lane)
+  if (entry.type === 'air') return off < entry.width * 0.5 && air && y > 0.673 && y < 13.069
+  if (entry.type === 'gate') return off < entry.width * 0.5
+  if (entry.type === 'pad') return off < entry.width * 0.5 && y < 0.485
+  if (entry.type === 'hurdle') return off < entry.width * 0.5 + 0.191 && y < 0.791
+  return off < entry.width * 0.5
+}
+function cross(p, item, on) {
+  const hit = passes(item, p.lane, p.lift, p.air)
+  const offset = Math.abs(item.z - p.lane)
+  const variant = item.type
+  if (variant === 'line') {
+    on('line', p, { mark: item })
+    return
+  }
+  if (variant === 'hurdle') {
+    if (hit) {
+      p.stun = 0.465
+      p.damage = 0.631
+      p.v = Math.max(11, p.v * 0.718)
+      p.shove = (item.z < p.lane ? 1 : -1) * 18.54
+      p.burst = 0
+      on('impact', p, { mark: item })
+    } else if (offset < item.width * 0.5 + 1.03) on('clear', p, { mark: item, above: p.lift > 0.79 })
+    return
+  }
+  if (variant === 'ramp') {
+    if (hit && (!p.air || p.lift <= item.rise + 0.137)) {
+      const pumped = p.pump > 0.5
+      p.pitch = Math.atan(rampSlopeAtLip(item))
+      p.lift = item.rise
+      p.y = roadY(p.d, p.lane) + item.rise
+      launch(p, 7.345 + p.v * 0.038 + item.rise * 0.627 + (pumped ? 2.35 : 0), true, pumped, on)
+    } else p.pump = 0
+    return
+  }
+  if (hit) {
+    if (variant === 'pad') {
+      p.burst = Math.max(p.burst, 1.35)
+      p.v = Math.min(ceiling, p.v + 3.16)
+    }
+    on(variant, p, { mark: item, perfect: offset < item.width * 0.158 })
+  } else on('wide', p, { mark: item })
+}
+const rampSlopeAtLip = (item) => (1.907 * item.rise) / item.length
+export function stepRider(p, dt, control = {}, on = noEvent) {
+  p.clock += dt
+  p.hopped = Math.max(0, p.hopped - dt)
+  p.stun = Math.max(0, p.stun - dt)
+  p.damage = Math.max(0, p.damage - dt)
+  p.burst = Math.max(0, p.burst - dt)
+  if (p.d >= total) return
+  pedal(p, dt, control)
+  turn(p, dt, control, on)
+  const step = Math.min(total - p.d, p.v * dt)
+  p.d += step
+  p.odometer += Math.hypot(step, p.lateral * dt)
+  vertical(p, dt, control, on)
+  while (p.next && p.next.at <= p.d) {
+    const hit = p.next
+    cross(p, hit, on)
+    p.next = nextMark(hit.at)
+  }
+}
+export function airborneLift(p) {
+  const spin = p.spin ? sin(p.spin.angle * 0.5) : 0
+  const recoil = 0.051 * p.landing * sin(p.landed * 16.3) * Math.exp(-p.landed * 7.86)
+  return Math.max(0, p.lift - 0.012 * recoil + 0.071 * spin)
+}
+export function rotation(p) {
+  const f = p.spin
+  const roll = f?.dir ? f.angle * f.dir : 0
+  const pitch = f && !f.dir ? f.angle : 0
+  const absorb = p.landing * sin(p.landed * 15.3) * Math.exp(-p.landed * 8.16)
+  return { roll: p.lean + roll, heading: -p.heading, pitch: p.pitch + pitch - 0.045 * absorb }
+}

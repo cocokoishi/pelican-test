@@ -2,9 +2,9 @@ import { group, clamp, sin } from '../lib/space.js'
 import { pelican } from '../animal/pelican.js'
 import { bicycle } from '../cycle/bicycle.js'
 
-export function courier(parent) {
+export function courier(parent, options) {
   const root = group(parent, 'The postal rider')
-  const bike = bicycle(root)
+  const bike = bicycle(root, options)
   const animal = pelican(root)
   function animate(t, distance, state = {}) {
     const {

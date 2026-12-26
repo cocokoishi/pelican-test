@@ -1,5 +1,5 @@
 import { T, V, sin, cos, sqrt, smooth, clamp, lerp } from '../lib/space.js'
-import { LEG, total } from '../../src/routes.js'
+import { LEG, total } from '../race/course.js'
 import { axle, radius } from '../cycle/fit.js'
 
 // The centreline is parameterised by travelled metres. Use arc length so
@@ -7,10 +7,10 @@ import { axle, radius } from '../cycle/fit.js'
 // Survey a little beyond both route ends for distant geometry.
 export const span = LEG * 3,
   lead = 2000
-export const shoulder = -2.04,
-  inland = 4.058
+export const shoulder = -5.12,
+  inland = 5.12
 export const end = total + lead
-const heights = [7.713, 5.08, 11.82, 17.831, 8.895, 24.34, 7.43, 6.85]
+const heights = [10.71, 9.82, 13.14, 19.931, 11.134, 25.34, 10.78, 9.89]
 export function zoneAt(s) {
   return clamp(Math.floor(s / span), 0, 7)
 }
@@ -19,7 +19,8 @@ export function groundLevel(s) {
   const lift = lerp(heights[Math.max(0, z - 1)], heights[z], smooth(0, 746, s - span * z))
   return (
     lift +
-    0.868 * sin((s + 47) * 0.0125) +
+    2.57 * sin((s - 14.33) * 0.0125) +
+    3.02 * cos((s + 95.17) * 0.0084) +
     0.522 * sin((s - 13) * 0.029) +
     0.139 * sin(s * 0.056) +
     0.765 * sin((s + 174) * 0.0043)
@@ -27,15 +28,18 @@ export function groundLevel(s) {
 }
 export function bearing(s) {
   return (
-    0.183 * sin(0.0083 * s) +
-    0.092 * sin(0.022 * s) +
-    0.052 * sin(0.0351 * s) +
-    0.064 * sin(0.0122 * s) -
+    0.322 * sin(0.0083 * s) +
+    0.147 * sin(0.022 * s) +
+    0.031 * sin(0.0351 * s) +
+    0.143 * sin(0.0122 * s) -
     0.019
   )
 }
 export function bank(s) {
-  return 0.0114 * sin(0.0189 * s + 0.54) + 0.00611 * sin(0.0351 * s) + 0.0043 * cos(0.01331 * s)
+  return (
+    (-0.027 * Math.cos(0.0083 * s) - 0.0376 * Math.cos(0.022 * s) - 0.014 * cos(0.0351 * s)) *
+    smooth(0, 74, s)
+  )
 }
 export function curvature(s) {
   return bearing(s + 0.5) - bearing(s - 0.5)
@@ -116,8 +120,9 @@ export function orient(node, ground, station, side = 0, height = 0) {
 // Fit the chassis to the two contact patches, instead of pitching the
 // whole bike around one tyre. This also works when crossing the summit.
 export function roadPose(s, lane = 0, bankIntoTurn = 0) {
-  const a = roadside(s - axle, lane),
-    b = roadside(s + axle, lane)
+  const crown = -0.00128 * lane * lane
+  const a = roadside(s - axle, lane, crown),
+    b = roadside(s + axle, lane, crown)
   const frame = track(s)
   const forward = b.clone().sub(a).normalize()
   const right = V().crossVectors(forward, frame.up).normalize()

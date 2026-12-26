@@ -1,0 +1,104 @@
+import { splits, splitLength } from './course.js'
+export const saveKey = 'astra-breakwater-runner-v1'
+const valid = (v, high = 1e12) => (Number.isFinite(v) && v >= 0 && v <= high ? v : 0)
+function snapshot(value) {
+  let input
+  try {
+    input = JSON.parse(value)
+  } catch {
+    input = null
+  }
+  if (input?.version !== 1) input = null
+  const times = Array.from({ length: splits }, (_, i) => valid(input?.times?.[i], 3600))
+  const points = Array.from({ length: splits }, (_, i) => Math.trunc(valid(input?.points?.[i])))
+  const places = Array.from({ length: splits }, (_, i) => Math.trunc(valid(input?.places?.[i], 4)))
+  return {
+    version: 1,
+    checkpoint: Math.floor(valid(input?.checkpoint, splits - 1)),
+    score: Math.floor(valid(input?.score)),
+    medals: Math.floor(valid(input?.medals, splits)),
+    streak: Math.floor(valid(input?.streak)),
+    runs: Math.floor(valid(input?.runs)),
+    best: valid(input?.best),
+    record: Math.floor(valid(input?.record)),
+    muted: input?.muted === true,
+    times,
+    points,
+    places,
+  }
+}
+export function archive(storage) {
+  let value = null,
+    canSave = !!storage
+  try {
+    value = storage?.getItem(saveKey)
+  } catch {
+    canSave = false
+  }
+  const data = snapshot(value)
+  function save() {
+    try {
+      if (!storage) return false
+      storage.setItem(saveKey, JSON.stringify(data))
+      canSave = true
+    } catch {
+      canSave = false
+    }
+    return canSave
+  }
+  function record(i, score, points, place, time, medals, chain) {
+    if (i < 0 || i >= splits) return false
+    const best = (!data.times[i] || time < data.times[i]) && time > 0
+    if (best) data.times[i] = time
+    data.places[i] = Math.min(place, data.places[i] || 4)
+    data.points[i] = Math.max(points, data.points[i])
+    data.record = Math.max(data.record, score)
+    data.streak = Math.max(chain, data.streak)
+    data.score = score
+    data.checkpoint = i + 1
+    data.medals = medals
+    if (data.checkpoint === splits) {
+      data.runs++
+      data.best = Math.max(score, data.best)
+      data.checkpoint = 0
+      data.score = 0
+      data.medals = 0
+    }
+    save()
+    return best
+  }
+  function preference(key, value) {
+    if (key !== 'muted') return
+    data.muted = !!value
+    save()
+  }
+  function clearRun() {
+    data.checkpoint = 0
+    data.score = 0
+    data.medals = 0
+    save()
+  }
+  return {
+    data,
+    record,
+    save,
+    clearRun,
+    setPreference: preference,
+    get preferences() {
+      return data
+    },
+    get canSave() {
+      return canSave
+    },
+    get at() {
+      return data.checkpoint * splitLength
+    },
+  }
+}
+export function localArchive() {
+  try {
+    return archive(window.localStorage)
+  } catch {
+    return archive(null)
+  }
+}

@@ -47,7 +47,7 @@ const paving = `
  vec3 secondColor=texture2D(gravel,gravelUV).rgb;
  vec3 coarse=texture2D(gravelN,gravelUV).xyz;
  float stripeShift=(rock.r-.5)*.0071+(patchy.z-.5)*.0082;
- float curb=min(p.y+2.04,4.058-p.y);
+ float curb=5.12-abs(p.y);
  float verge=1.-smoothstep(.05,.389,curb+.134*(rock.z-.5)+.057*cloud.w);
  float edgeBlend=clamp(.157+.174*cloud.x+.41*verge+(.165+.32*sandWear)*patchy.r,.03,.947);
  vec3 micro=mix(texture2D(normalMap,vNormalMapUv).xyz,coarse,edgeBlend);
@@ -66,7 +66,7 @@ const paving = `
  vec3 aggregate=base*vec3(.931,.992,1.057)*bitumen;
  aggregate=mix(aggregate,secondColor*vec3(1.48,1.22,1.03),verge*.61+sandWear*.137);
  // Weathered, warm white shoulders and the old broken centre marking.
- float axis=p.y-1.019+stripeShift;
+ float axis=p.y+stripeShift;
  float edge=paintLine(curb-.339+stripeShift,.0413);
  float dash=paintLine(axis,.0472);
  float stripe=abs(fract(p.x/8.+.156)-.5);

@@ -10,7 +10,7 @@ import { brake, guards } from './guards.js'
 import { handlebar } from './controls.js'
 import { lamp, rearLamp } from './light.js'
 
-export function bicycle(parent) {
+export function bicycle(parent, { carrier = mailBags } = {}) {
   const root = group(parent, 'Astra touring bicycle')
   const m = workshop()
   frame(root, m)
@@ -29,16 +29,25 @@ export function bicycle(parent) {
   const handle = handlebar(steer.assembly, m, brakeFront, brakeRear)
   const headlight = lamp(steer.assembly, m)
   const tail = rearLamp(root, m)
-  const bags = mailBags(root, m)
+  const bags = carrier(root, m)
   function ride(
     distance,
-    { speed = 0, steering: angle = 0, braking = 0, lamps = 0, bellTime = -1, t = 0, dispatch = false } = {},
+    {
+      speed = 0,
+      steering: angle = 0,
+      braking = 0,
+      lamps = 0,
+      bellTime = -1,
+      t = 0,
+      dispatch = false,
+      driveDistance = distance,
+    } = {},
   ) {
-    const phase = crankAngle(distance)
+    const phase = crankAngle(driveDistance)
     back.roll(distance, speed)
     front.roll(distance, speed)
     steer.turn(angle)
-    engine.move(distance, phase)
+    engine.move(driveDistance, phase)
     handle.actuate(braking, bellTime)
     headlight(lamps)
     tail(lamps, braking)

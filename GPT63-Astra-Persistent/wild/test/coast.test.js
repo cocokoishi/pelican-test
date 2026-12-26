@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { V } from '../lib/space.js'
 import { centre, track, roadPose, zoneAt } from '../coast/track.js'
 import { axle } from '../cycle/fit.js'
-import { total } from '../../src/routes.js'
+import { total } from '../race/course.js'
 import { stripGeometry, sectionLength } from '../coast/asphalt.js'
 import { unpack } from '../lib/scan.js'
 
