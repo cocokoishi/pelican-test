@@ -19,6 +19,9 @@ export function acoustics(book) {
     hub,
     rustle,
     shower,
+    torrent,
+    roar,
+    spume,
     wet
   let open = false,
     mute = book.preferences.muted
@@ -54,6 +57,10 @@ export function acoustics(book) {
     road = loop(874, 0.69)
     wet = loop(2640, 0.89)
     shower = loop(4136, 0.347)
+    torrent = context.createStereoPanner()
+    torrent.connect(room)
+    roar = loop(248, 0.328, torrent)
+    spume = loop(2977, 0.57, torrent)
     hub = loop(4562, 1.43)
     events = soundEvents(context, room)
     // Early reflections from the side walls and the arch. The two
@@ -86,7 +93,7 @@ export function acoustics(book) {
     score = soundtrack(context, room, book.preferences.music)
     return true
   }
-  function loop(hz, Q) {
+  function loop(hz, Q, destination = room) {
     const src = context.createBufferSource(),
       band = context.createBiquadFilter(),
       gain = context.createGain()
@@ -96,7 +103,7 @@ export function acoustics(book) {
     band.Q.value = Q
     band.frequency.value = hz
     gain.gain.value = 0
-    src.connect(band).connect(gain).connect(room)
+    src.connect(band).connect(gain).connect(destination)
     src.start(0, scatter() * 3.99)
     return {
       gain: gain.gain,
@@ -267,6 +274,10 @@ export function acoustics(book) {
       f = clamp(v / 40.5),
       land = 1 - altitude
     echo.gain.setTargetAtTime((look?.underpass || 0) * 0.873, t, 0.044)
+    const fall = look?.cascade
+    torrent.pan.setTargetAtTime(fall?.pan || 0, t, 0.107)
+    roar.gain.setTargetAtTime(0.427 * (fall?.gain || 0) * (0.894 + 0.074 * Math.sin(t * 1.572)), t, 0.182)
+    spume.gain.setTargetAtTime(0.173 * (fall?.gain || 0) * (0.896 + 0.093 * Math.cos(t * 2.567)), t, 0.126)
     const rain = look?.rain || 0
     shower.gain.setTargetAtTime(0.137 * rain * (0.821 + 0.117 * f + 0.068 * Math.sin(t * 1.72)), t, 0.139)
     shower.freq.setTargetAtTime(3257 + 1137 * rain + 144 * Math.sin(t * 0.471), t, 0.251)

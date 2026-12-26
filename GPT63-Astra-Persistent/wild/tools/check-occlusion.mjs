@@ -33,6 +33,8 @@ const shader = await build({
  import {markers} from './wild/race/markers.js'
  import {scrub} from './wild/venues/scrub.js'
  import {canyon} from './wild/venues/sandstone.js'
+ import {campsite} from './wild/venues/campsite.js'
+ import {cascades} from './wild/venues/falls.js'
  import {weather} from './wild/effects/weather.js'
  import {warmScan} from './wild/lib/scan.js'
  window.check=async function(media){
@@ -114,6 +116,8 @@ const shader = await build({
  const silk=balloons(study)
  const succulent=scrub(study)
  const redStone=canyon(study)
+ const tents=campsite(study)
+ const streams=cascades(study)
  const gust=weather(study)
  const course=markers(study)
  function district(d) {
@@ -134,7 +138,7 @@ const shader = await build({
    for(const [id,wind] of Object.entries(gust.fields))if(wind.mesh.visible)crossed.push(id)
    train.update(s,p,trainState,season.dark)
    const banks=[crossing.bank]
-   for(const site of [grain,mill,silk,succulent,redStone]) {
+   for(const site of [grain,mill,silk,succulent,redStone,tents,streams]) {
      site.update(s,p,view,480)
      if(site.bank?.root.visible)banks.push(site.bank)
    }
@@ -150,6 +154,8 @@ const shader = await build({
  district(8*LEG+41)
  district(9*LEG+214)
  district(10*LEG+412)
+ district(13*LEG+768)
+ district(14*LEG+126)
  survey.dispose()
  const info={crossed:[...new Set(crossed)],parts:[...new Set(parts)],mid,bright,issues:problems,programs:renderer.info.programs.length,error:gl.getError()}
  shade.dispose()
@@ -201,6 +207,13 @@ try {
     'snow',
     'rain',
     'petals',
+    'timber',
+    'awning',
+    'fire',
+    'curtain',
+    'basin',
+    'spindrift',
+    'escarpment',
   ])
     assert.ok(stats.crossed.includes(id), id + ' was missing')
   assert.ok(stats.bright > 124 && stats.mid < stats.bright * 0.63)
