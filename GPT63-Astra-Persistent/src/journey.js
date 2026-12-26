@@ -1,3 +1,4 @@
+import { validResult } from './ridge/score.js'
 import { reelStart, reelLength } from './encounters/schedule.js'
 import { MAX_SCORE, pilot } from './flight/course.js'
 import { routes, LEG, SPEED, total, moment } from './routes.js'
@@ -40,6 +41,13 @@ export function journey() {
   } catch {
     saved = {}
   }
+  const ridges = routes.map(() => 0)
+  function mergeRidges(scores) {
+    if (!Array.isArray(scores)) return
+    for (let i = 0; i < ridges.length; i++)
+      if (validResult(scores[i]) && scores[i] > ridges[i]) ridges[i] = scores[i]
+  }
+  mergeRidges(saved.ridges)
   const records = routes.map(() => 0)
   const reels = routes.map(() => null)
   function mergeFlights(scores, input) {
@@ -82,6 +90,7 @@ export function journey() {
       stamps: [...stamps],
       gold: [...gold],
       outfit,
+      ridges: [...ridges],
       flights: [...records],
       reels: [...reels],
     }
@@ -112,6 +121,8 @@ export function journey() {
         }
         mergeFlights(disk.flights, disk.reels)
         merged.reels = [...reels]
+        mergeRidges(disk.ridges)
+        merged.ridges = [...ridges]
         merged.flights = [...records]
         merged.stamps = [...stamps]
         merged.gold = [...gold]
@@ -230,6 +241,14 @@ export function journey() {
     ring,
     unlocked,
     portraits,
+    ridges,
+    logTrail(i, score) {
+      if (!Number.isInteger(i) || i < 0 || i >= routes.length || !validResult(score) || score <= ridges[i])
+        return false
+      ridges[i] = score
+      save()
+      return ridges[i] === score
+    },
     records,
     reels,
     logFlight(i, score, recording = null) {
@@ -274,6 +293,7 @@ export function journey() {
         !obj.portraits.every((v) => v === null || jpg(v))
       )
         return false
+      mergeRidges(obj.ridges)
       mergeFlights(obj.flights, obj.reels)
       progress = Math.max(progress, obj.distance)
       for (const id of obj.stamps) stamps.add(id)
