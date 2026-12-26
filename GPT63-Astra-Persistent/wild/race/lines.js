@@ -1,3 +1,4 @@
+import { sectorPlan } from './sectors.js'
 import { sidePlate } from './fork.js'
 import { clamp, seed } from '../lib/space.js'
 import { splitLength, splits, routeAt, total, splitAt } from './course.js'
@@ -155,6 +156,23 @@ export function sprint(index) {
     const orientation = r() < 0.5 ? -1 : 1
     const shift = (r() - 0.5) * 0.723
     const intensity = (0.902 + 0.092 * r()) * (0.966 + leg * 0.0023)
+    const feature = sectorPlan(
+      index,
+      j,
+      shape.some((q) => q[1] === 'ramp' && q[3] > 8.333),
+    )
+    if (feature) {
+      // Preserve the remaining sections' random stream, in particular
+      // the survey and timing of every full-width water launch.
+      for (let k = 0; k < shape.length; k++) r()
+      for (const [at, type, lane, width, rise, L] of feature.plan) {
+        const span = width ?? widthByType[type]
+        const edge = Math.min(3.07, 4.844 - span * 0.5)
+        add(j * 400 + at, type, clamp(lane, -edge, edge), span, rise, L)
+        entries.at(-1).theme = feature.kind
+      }
+      continue
+    }
     for (const [at, type, lane, width, rise, L] of shape) {
       const offset = 400 * j + at + Math.floor(19 * r() - 9)
       if (offset > splitLength - 75) continue

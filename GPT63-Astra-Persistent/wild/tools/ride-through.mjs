@@ -102,7 +102,8 @@ const s = game.state
 const dt = 1 / 30
 let frame = 0,
   last = 0
-const ride = testPilot(game)
+const forked = process.env.CLASSIC_INPUT !== '1'
+const ride = testPilot(game, forked)
 while (s.phase === 'run' && frame < 30 * 3600 * 8) {
   const next = s.next
   assert.ok(next && next.at > s.d - 1e-6)
@@ -132,6 +133,12 @@ const jumps = Array.from({ length: splits }, (_, i) => sprint(i).filter((m) => m
 assert.equal(stats.water, jumps)
 assert.equal(s.d, total)
 assert.equal(stats.lines, splits)
+assert.ok(s.highLines > 0)
+if (forked) {
+  assert.ok(s.lowLines > 0)
+  assert.ok(s.corner.count > 21)
+}
+assert.equal(s.corner.count, stats.corners)
 assert.equal(stats.finish, 1)
 assert.equal(s.phase, 'finish')
 assert.equal(regions.size, routes.length)
@@ -152,6 +159,8 @@ console.log(
     seconds: s.clock,
     km: total / 1000,
     routeCount: regions.size,
+    high: s.highLines,
+    low: s.lowLines,
     linesThroughCorner: s.all.map((p) => p.corner.count),
     slipLaunches: s.pack[0].breakaways,
     maxLift: highest,
@@ -160,6 +169,10 @@ console.log(
     frames: frame,
   }),
 )
+game.update(4.51)
+assert.ok(game.frame.d > total)
+assert.equal(game.state.d, total)
+assert.ok(!game.celebrating)
 game.restart(true)
 assert.equal(game.state.d, 0)
 assert.equal(game.state.phase, 'run')
