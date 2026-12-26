@@ -38,6 +38,7 @@ import { harbour } from '../venues/harbour.js'
 import { regatta } from '../venues/regatta.js'
 import { gulls } from '../venues/gulls.js'
 import { breach } from '../venues/humpback.js'
+import { finishParty } from '../effects/foil.js'
 import { velocityEffects } from '../effects/velocity.js'
 import { weather, setWeather } from '../effects/weather.js'
 
@@ -83,6 +84,7 @@ export async function world(canvas, state, progress = () => {}, fault = console.
   await yieldPaint()
   const team = entrants(scene)
   const signals = markers(scene)
+  const finish = finishParty(scene)
   const motion = velocityEffects(scene, team)
   const drifting = weather(scene)
   progress(0.718, '整理鹈鹕的飞羽')
@@ -169,6 +171,7 @@ export async function world(canvas, state, progress = () => {}, fault = console.
     const camera = choice.camera
     team.pose(s, bank, camera, config)
     signals.update(s, bank.origin)
+    finish.update(s, bank)
     motion.update(s, bank, camera, config)
     surface.place(s.d, bank.origin)
     ridges.update(s, bank.origin, sun.current, config)

@@ -6,6 +6,7 @@ import { illustrated, type } from '../lib/lettering.js'
 import { track } from '../coast/track.js'
 import { reflected } from '../coast/reflection.js'
 import { abutments, marineConcrete } from './bridge.js'
+import { total } from './course.js'
 import { along, rampHeight } from './lines.js'
 
 function stencil(name, draw, w = 512, h = 512) {
@@ -129,15 +130,15 @@ function flagPaint(air) {
     1024,
   )
 }
-function gantryPaint() {
+function gantryPaint(final = false) {
   return stencil(
-    'split',
+    final ? 'finish' : 'split',
     (ctx, w, h) => {
       ctx.fillStyle = '#193031'
       ctx.fillRect(0, 0, w, h)
       type(
         ctx,
-        'COASTAL   GRAND   PRIX',
+        final ? 'FINISH   /   460.8  KM' : 'COASTAL   GRAND   PRIX',
         w * 0.5,
         h * 0.501,
         h * 0.496,
@@ -209,6 +210,21 @@ function stock() {
     marker: enamel('Flag', flagPaint(false), 0.148),
     wind: enamel('Updraft', flagPaint(true), 0.269),
     split: enamel('Time gate', gantryPaint(), 0.263),
+    finish: enamel('Finish line', gantryPaint(true), 0.381),
+    check: enamel(
+      'Chequered',
+      stencil(
+        'ink',
+        (ctx, w, h) => {
+          ctx.fillStyle = '#efaa3a'
+          ctx.fillRect(0, 0, w, h)
+          check(ctx, 0, h * 0.101, w, 0.798 * h, 26, 3)
+        },
+        1536,
+        240,
+      ),
+      0.094,
+    ),
   }
   const clock = { value: 0 }
   for (const cloth of [mat.marker, mat.wind]) {
@@ -233,9 +249,9 @@ function stock() {
   mat.posts = flags(mat)
   return { mat, clock }
 }
-function stretch(root, name, m, piece, width, start, end, level, offset = 0, n = 17) {
+function stretch(root, name, m, piece, width, start, end, level, offset = 0, n = 17, datum = root.position) {
   const paths = Array.from({ length: n + 1 }, (_, j) => track(start + (j / n) * (end - start)))
-  const origin = root.position
+  const origin = datum
   const tex = []
   const g = grid(
     (u, v) => {
@@ -297,25 +313,81 @@ function panel(root, piece, m, isRamp) {
   }
   batch(root)
 }
-function gantry(root, m) {
+// High jumps need an open sky at the line. Put the transponders on
+// independent side pylons there, clear even at full wingspan. The final
+// straight has a measured apron for a two-sided finish bridge.
+export function openSkyLine(item) {
+  return along(item.at - 243, item.at).some((mark) => mark.type === 'ramp')
+}
+function panelFaces(root, m, x, y, z, w, h, angle = 0) {
+  for (const side of [-1, 1]) {
+    const display = part(root, 'Timing board', new T.PlaneGeometry(w, h), m, x * side, y, z)
+    display.rotation.set(0, side * PI * 0.5, angle, 'YXZ')
+  }
+}
+function gantry(root, m, piece) {
+  const air = openSkyLine(piece)
+  const final = piece.at === total
+  root.userData.openAir = air
+  const fabric = final ? m.finish : m.split
   for (const hand of [-1, 1]) {
-    const side = hand * 5.071
-    block(root, 'Shoe', m.black, 0, 0, side, 1.18, 0.438, 0.433)
+    const side = hand * (air ? 6.532 : 5.637)
+    block(root, 'Shoe', m.black, 0, -0.17, side, 1.18, 1.07, 0.544)
     for (const x of [-0.29, 0.29]) {
-      bar(root, 'Column', m.pole, [x, 0, side], [x, 8.17, side], 0.064)
-      bar(root, 'Lights', m.amber, [x, 0.179, side - hand * 0.157], [x, 7.972, side - hand * 0.157], 0.036)
+      bar(root, 'Column', m.pole, [x, -1.78, side], [x, 8.271, side], 0.067)
+      bar(root, 'Lights', m.amber, [x, 0.189, side - hand * 0.157], [x, 8.092, side - hand * 0.157], 0.034)
     }
     for (let j = 0; j < 13; j++) {
       const x = 0.29 * (j % 2 ? 1 : -1)
-      bar(root, 'Support', m.pole, [x, j * 0.61, side], [-x, (j + 1) * 0.61, side], 0.0411)
+      bar(root, 'Support', m.pole, [x, j * 0.621, side], [-x, (j + 1) * 0.621, side], 0.0411)
+    }
+    // Optical gate, two cameras and a radio aerial.
+    for (const y of [0.396, 0.738, 4.77]) {
+      block(root, 'Lens housing', m.black, -0.155, y, side - hand * 0.084, 0.392, 0.182, 0.347)
+      bar(root, 'Sensor', m.ruby, [-0.202, y, side - hand * 0.248], [-0.202, y, side - hand * 0.296], 0.041)
+    }
+    bar(root, 'Receiver', m.black, [0, 7.924, side], [0, 8.832, side], 0.026)
+    block(root, 'Indicator', m.ruby, 0, 8.842, side, 0.081, 0.091, 0.081)
+    bar(root, 'Head', m.pole, [-0.293, 8.203, side], [0.293, 8.203, side], 0.056)
+    if (air) {
+      const z = side + 0.152 * hand
+      block(root, 'Timing tower', m.black, 0, 4.355, z, 0.631, 7.214, 0.927)
+      panelFaces(root, fabric, 0.328, 4.355, z, 7.128, 0.871, hand * PI * 0.5)
+      bar(root, 'Strip', m.pearl, [0, 0.601, side - hand * 0.331], [0, 8.061, side - hand * 0.331], 0.039)
     }
   }
-  block(root, 'Transponder', m.black, 0, 7.439, 0, 0.601, 1.165, 10.33)
-  part(root, 'Photo finish', new T.PlaneGeometry(10.28, 1.092), m.split, -0.319, 7.44, 0).rotation.y =
-    -PI * 0.5
-  block(root, 'Timing strip', m.pearl, -0.26, 6.85, 0, 0.129, 0.047, 10.316)
-  for (let i = 0; i < 10; i++) block(root, 'Mark', m.white, -0.129, 0.018, i - 4.5, 0.48, 0.021, 0.493)
+  if (!air) {
+    block(root, 'Transponder', m.black, 0, 7.439, 0, 0.608, 1.182, 11.498)
+    panelFaces(root, fabric, 0.323, 7.44, 0, 11.418, 1.096)
+    for (const x of [-0.277, 0.277]) {
+      block(root, 'Timing strip', m.pearl, x, 6.85, 0, 0.129, 0.047, 11.331)
+      bar(root, 'Web', m.pole, [x, 8.179, -5.641], [x, 8.179, 5.641], 0.041)
+    }
+    if (final)
+      for (let i = 0; i < 18; i++) {
+        const z = (i - 8.5) * 0.601
+        block(root, 'Flood', m.black, -0.343, 8.212, z, 0.271, 0.182, 0.354)
+        block(root, 'Lens', m.pearl, -0.484, 8.198, z, 0.022, 0.117, 0.284)
+      }
+  }
   batch(root)
+  const paint = group(root, 'Paint base')
+  paint.quaternion.copy(root.quaternion).invert()
+  // The ribbon follows the real road triangle normals on a curve.
+  const imprint = stretch(
+    paint,
+    'Finish paint',
+    m.check,
+    piece,
+    9.713,
+    piece.at - 1.142,
+    piece.at + 0.326,
+    () => 0.022,
+    0,
+    5,
+    root.position,
+  )
+  imprint.geometry.computeBoundingSphere()
 }
 function make(parent, item, m) {
   const anchor = track(item.at)
@@ -326,7 +398,7 @@ function make(parent, item, m) {
   if (['ramp', 'pad'].includes(item.type)) panel(root, item, m, item.type === 'ramp')
   else {
     root.quaternion.copy(anchor.angle)
-    if (item.type === 'line') gantry(root, m)
+    if (item.type === 'line') gantry(root, m, item)
     else if (item.type === 'hurdle') movable = obstruction(root, item, m)
     else masts = m.posts.mount(root, item)
   }

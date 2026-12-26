@@ -4,6 +4,7 @@
 import { T } from './space.js'
 export const inversion = `
   #ifdef USE_FOG
+    {
     #ifdef FOG_EXP2
       float rangeAir=length(shoreRay);
       float riseAir=clamp(shoreRay.y/42.8,0.,29.);
@@ -14,14 +15,15 @@ export const inversion = `
       float absorption=1.-exp(-tauAir);
       float highAir=smoothstep(.018,.271,shoreRay.y/max(1.,rangeAir));
       vec3 blueAir=mix(vec3(.823,.891,.957),vec3(.491,.647,.863),highAir);
-      vec3 veil=fogColor*mix(blueAir,vec3(1.),.893*absorption*(1.-highAir));
-      vec3 attenuated=mix(gl_FragColor.rgb,veil,absorption);
+      vec3 shoreVeil=fogColor*mix(blueAir,vec3(1.),.893*absorption*(1.-highAir));
+      vec3 attenuated=mix(gl_FragColor.rgb,shoreVeil,absorption);
       float boundary=smoothstep(1076.,1591.,rangeAir);
       gl_FragColor.rgb=mix(attenuated,fogColor,boundary);
     #else
       float fogFactor=smoothstep(fogNear,fogFar,vFogDepth);
       gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);
     #endif
+    }
   #endif
 `
 // The inverse camera rotation includes the reflected road view. The

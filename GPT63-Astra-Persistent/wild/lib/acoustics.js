@@ -230,6 +230,20 @@ export function acoustics(book) {
         partial(81, 0.083, 0.309)
         contact(1907, 0.138, 0.173, 0.089, 0.011)
         break
+      case 'salvo':
+      case 'finish':
+        for (const sign of [-1, 1]) {
+          const when = (sign + 1) * 0.019
+          contact(164, 0.41, 0.116, when, 0.004)
+          contact(893, 0.37, 0.219, when + 0.017, 0.009)
+          contact(6473, 0.096, 0.382, when + 0.126, 0.023)
+          passBy(sign * 0.912, sign * 0.471, 1482, 4883, 0.097, 0.68)
+          if (type === 'finish') {
+            contact(142, 0.324, 0.237, when + 0.389, 0.009)
+            contact(7124, 0.11, 0.826, when + 0.491, 0.077)
+          }
+        }
+        break
       case 'impact':
         contact(301, 0.49, 0.631, 0, 0.004)
         contact(1231, 0.27, 0.416, 0.026, 0.012)

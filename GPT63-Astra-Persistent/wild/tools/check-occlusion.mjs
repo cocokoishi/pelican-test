@@ -9,6 +9,8 @@ const shader = await build({
     resolveDir: process.cwd(),
     contents: `
  import {T,V} from './wild/lib/space.js'
+ import {finishParty} from './wild/effects/foil.js'
+ import {marineAtmosphere} from './wild/lib/aerial.js'
  import {landshade} from './wild/lib/landshade.js'
  import {grove} from './wild/coast/instances.js'
  import {track} from './wild/coast/track.js'
@@ -117,6 +119,9 @@ const shader = await build({
  const parts=pier.bank.root.children.filter(m=>m.visible).map(m=>m.name.split('/')[0])
  const crossed=[]
  const study=new T.Scene()
+ marineAtmosphere()
+ study.fog=new T.FogExp2(0xb2c4da,.0039)
+ const party=finishParty(study)
  study.add(sun,sun.target)
  const survey=landshade(renderer,study)
  const ground=coastline(study,1)
@@ -139,7 +144,10 @@ const shader = await build({
  function district(d) {
    const p=roadPose(d)
    const season=locationAt(d)
-   const s={clock:13.63,d,v:31,lane:0,flight:0,lift:0,hitTime:-9}
+   const s={clock:13.63,d,v:31,lane:0,flight:0,lift:0,route:season.route}
+   if(s.route.end-d<20)s.salvo={at:s.route.end,start:13.271,line:null}
+   party.update(s,p)
+   if(party.root.visible&&party.lines[0].effect.foil.visible)crossed.push('foil')
    s.all=[s]
    course.update(s,p.origin)
    for(const {masts} of course.active.values())if(masts)crossed.push('flex')
@@ -180,6 +188,7 @@ const shader = await build({
  district(17*LEG+63)
  district(19*LEG+174)
  district(22*LEG+7)
+ district(24*LEG-13)
  survey.dispose()
  const info={evening,crossed:[...new Set(crossed)],parts:[...new Set(parts)],mid,bright,issues:problems,programs:renderer.info.programs.length,error:gl.getError()}
  shade.dispose()
@@ -216,6 +225,7 @@ try {
   for (const id of ['roof', 'wall', 'glass', 'flags', 'lantern', 'walk'])
     assert.ok(stats.parts.includes(id), id + ' was missing')
   for (const id of [
+    'foil',
     'engine',
     'arcade',
     'stoneBed',
