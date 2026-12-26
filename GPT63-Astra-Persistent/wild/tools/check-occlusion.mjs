@@ -37,6 +37,7 @@ const shader = await build({
  import {cascades} from './wild/venues/falls.js'
  import {easternRidge} from './wild/venues/eastern.js'
  import {observatories} from './wild/venues/observatory.js'
+ import {teaGardens} from './wild/venues/tea.js'
  import {weather} from './wild/effects/weather.js'
  import {warmScan} from './wild/lib/scan.js'
  window.check=async function(media){
@@ -122,6 +123,7 @@ const shader = await build({
  const streams=cascades(study)
  const mountains=easternRidge(study)
  const scopes=observatories(study)
+ const tea=teaGardens(study)
  const gust=weather(study)
  const course=markers(study)
  function district(d) {
@@ -142,7 +144,7 @@ const shader = await build({
    for(const [id,wind] of Object.entries(gust.fields))if(wind.mesh.visible)crossed.push(id)
    train.update(s,p,trainState,season.dark)
    const banks=[crossing.bank]
-   for(const site of [grain,mill,silk,succulent,redStone,tents,streams,mountains,scopes]) {
+   for(const site of [grain,mill,silk,succulent,redStone,tents,streams,mountains,scopes,tea]) {
      site.update(s,p,view,480)
      if(site.bank?.root.visible)banks.push(site.bank)
    }
@@ -228,6 +230,7 @@ try {
     'vault',
     'telescope',
     'lens',
+    'tea',
     'escarpment',
   ])
     assert.ok(stats.crossed.includes(id), id + ' was missing')

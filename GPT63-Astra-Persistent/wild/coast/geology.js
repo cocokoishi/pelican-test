@@ -185,7 +185,7 @@ function fragments(add, s0, zone) {
   }
 }
 function berm(add, s0, zone) {
-  if (zone === 2 || clearing(s0 + 22,12,1,31)) return
+  if (zone === 2 || clearing(s0 + 22, 12, 1, 31) || landform(s0 + 22).tea > 0.54) return
   const rng = seed(82 + s0 * 319)
   for (let j = 0; j < 3; j++) {
     const s = s0 + sectionLength * rng()

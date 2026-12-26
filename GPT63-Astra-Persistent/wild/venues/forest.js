@@ -262,6 +262,7 @@ const groveTypes = [
 ]
 function tree(add, rng, sp, s, d, side, size, angle, tint, fruit = false) {
   if (clearing(s, d, side, 1.776) || coveAt(s)) return
+  if (routeAt(s).kind === 'pagoda' && d > 3.279 && d < 45.69 && Math.floor(s / 7) % 13 !== 3) return
   const base = terrainContact(s, d, side)
   if (base.y < 0.714) return
   const xyz = [angle * 0.411, TAU * rng(), angle]

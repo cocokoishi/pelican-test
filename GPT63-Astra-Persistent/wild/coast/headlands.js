@@ -36,7 +36,8 @@ export function landform(s) {
   const strength = (intensity[leg.kind] || 0) * edge
   const farm = leg.region === 2 ? edge : 0
   const desert = leg.region === 3 ? edge : 0
-  if (strength <= 0) return { shelf: 0, farm, desert, range: leg.region }
+  const tea = leg.kind === 'pagoda' ? edge : 0
+  if (strength <= 0) return { shelf: 0, farm, desert, tea, range: leg.region }
   let factor = smooth(92, 168, Math.abs(nearestLight(s).at - s))
   const k = cell(s)
   for (let i = k - 1; i <= k + 1; i++) {
@@ -45,17 +46,35 @@ export function landform(s) {
   }
   const valley = sin(0.00284 * s) + 0.58 * cos(0.0067 * s)
   factor *= 0.58 + 0.42 * smooth(-1.3, -0.176, valley)
-  return { shelf: strength * factor, farm, desert, range: leg.region }
+  return { shelf: strength * factor, farm, desert, tea, range: leg.region }
 }
 const level = (s, v) =>
   0.029 * v +
   0.627 * sin(s * 0.034 + v * 0.087) +
   1.161 * cos(v * 0.066 - s * 0.023) +
   0.161 * sin(0.115 * s + 0.12 * v)
+// Contour rows wind around the same contour function as the bank. At
+// each riser the spacing leaves a small picking path between hedges.
+export const rowPitch = 2.953
+export function contour(s) {
+  return 0.724 * sin(0.0421 * s) + 0.473 * sin(0.0177 * s + 0.76) + 0.129 * cos(0.111 * s)
+}
+function terrace(s, d, side) {
+  const row = (d - contour(s) - 1.391) / rowPitch
+  const k = Math.floor(row)
+  const rise = k + 0.86 * smooth(0.312, 0.691, row - k) + 0.14 * (row - k)
+  const grade = side > 0 ? 0.857 : 0.572
+  const hill = level(s, d) * 0.841 + 0.456 * sin(d * 0.0713 + s * 0.0264)
+  return (grade * rise + hill + 0.617) * smooth(0.321, 8.417, d)
+}
 export function upland(s, d, h, side, form) {
   if (d < 0.334) return h
   if (side > 0) {
     const t = form.farm * smooth(0.34, 2.56, d)
+    if (form.tea > 0) {
+      const f = form.tea * smooth(0.337, 3.21, d) * (1 - smooth(47.237, 67.7, d))
+      return lerp(h, terrace(s, d, side), f)
+    }
     if (t > 0) return lerp(h, (level(s, d) + 0.018 * d + 0.82 * sin(d * 0.03)) * smooth(0, 7.7, d), t)
     return h
   }
@@ -75,5 +94,6 @@ export function upland(s, d, h, side, form) {
       1.083 * channel +
       1.722 * wave +
       smooth(13, 56, d) * (5.7 * cos(0.031 * d - 0.017 * s) + 7.15)
+  if (form.tea > 0) crest = lerp(crest, terrace(s, d, side), form.tea * (1 - smooth(51.181, 69.88, d)))
   return lerp(h, (crest - 0.167) * smooth(0.3, 8.26, d), extend)
 }
