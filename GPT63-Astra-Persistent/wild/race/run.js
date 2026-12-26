@@ -1,6 +1,7 @@
 import { clamp } from '../lib/space.js'
 import { splitAt, splitLength, routeAt, total } from './course.js'
 import { racer, jump, stepRider, fieldSize } from './motion.js'
+import { completePass } from './wake.js'
 import { advancePack, pack } from './peloton.js'
 
 export const physicsRate = 120
@@ -37,6 +38,11 @@ function init(book) {
     hitId: -1,
     gateTime: -9,
     draftTime: 0,
+    wheel: 0,
+    grace: 0,
+    rushed: 0,
+    passedAt: -100,
+    passSide: 0,
     rideTime: 0,
     highSpeed: 0,
     lastFree: -500,
@@ -156,13 +162,19 @@ export function race(book, notice = () => {}) {
         s.spinTime = s.clock
         fire(type, data)
         break
-      case 'pass':
-        reward('pass', 330, 13, data)
+      case 'pass': {
+        const { count, value } = completePass(s, data)
+        reward('pass', value, 13, { ...data, count })
         break
+      }
       case 'impact':
         drop()
         s.gateStreak = 0
         s.hitTime = s.clock
+        s.rushed = 0
+        s.passedAt = -100
+        s.wheel = s.grace = 0
+        for (const rival of s.pack) rival.wheel = rival.grace = 0
         s.hitId = data.mark.id
         s.impulse = -1
         fire(type, data)

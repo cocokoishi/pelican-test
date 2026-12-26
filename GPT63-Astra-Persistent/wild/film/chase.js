@@ -76,7 +76,12 @@ function live(p, index, aspect, reverse) {
     )
   }
   const start = smooth(0.452, 1.943, p.since)
-  const speedZoom = shot * 0.263 + pulse * 0.162
+  // Bias the chase head toward the overtaken wheel for one beat,
+  // while keeping the road and the rider's contact patches in view.
+  const overTime = clamp((p.clock - (p.passedAt ?? -10)) / 0.759)
+  const atWheel = sin(PI * overTime) ** 2
+  const glance = atWheel * (p.passSide || 0) * (portrait ? 0.017 : 0.067)
+  const speedZoom = shot * 0.263 + pulse * 0.162 + 0.157 * atWheel
   const drift = sin(0.33 * t + 0.53) * (portrait ? 0.023 : 0.071)
   const distance = (3.986 + 0.374 * speed + speedZoom + 0.478 * arch) * clamp(0.741 / aspect, 1, 1.39)
   const height =
@@ -85,10 +90,10 @@ function live(p, index, aspect, reverse) {
   const yaw = (portrait ? -1.506 : -1.397) + drift + p.heading * 0.284 - 0.27 * bend
   const reveal = arch * (portrait ? 0.287 : 0.803) * p.launchCam
   const look = frame(
-    yaw + reveal,
+    yaw + reveal + glance,
     height,
     distance,
-    46.42 + speed * 4.77 + shot * 6.837 + airborne * 2.15,
+    46.42 + speed * 4.77 + shot * 6.837 + airborne * 2.15 + 1.412 * atWheel,
     V(0.193 + 0.177 * speed, level + 0.044, clamp(0.264 * p.heading, -0.14, 0.14)),
     {
       roll: roll * (1 - 0.23 * arch) + 0.042 * reveal,

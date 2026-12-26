@@ -225,6 +225,11 @@ export function controls(canvas, hooks) {
       gate: [63, 0.019, 0.192],
       air: [87, 0.066, 0.266],
       line: [248, 0.46, 0.294],
+      pass: detail.launch
+        ? [197, 0.337, 0.524]
+        : detail.close || detail.airborne
+          ? [114, 0.116, 0.357]
+          : [74, 0.064, 0.142],
     }[event]
     const now = performance.now()
     if (!feedback || now - lastFeedback < 63) return

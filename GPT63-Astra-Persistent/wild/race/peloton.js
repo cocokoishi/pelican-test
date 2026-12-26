@@ -1,5 +1,6 @@
 import { clamp, smooth, sin, lerp } from '../lib/space.js'
 import { racer, stepRider, fieldSize, jump, canTrick } from './motion.js'
+import { follow, passRider } from './wake.js'
 import { splitLength, total } from './course.js'
 
 export const colors = [0x0c494b, 0xe38414, 0x992a21, 0x21516c]
@@ -18,6 +19,8 @@ export function pack(d) {
     p.stunt = false
     p.crossed = false
     p.lastPass = -99
+    p.wheel = 0
+    p.grace = 0
     p.base = [0, 24.643, 25.767, 26.312][id]
     p.rpm = 94 + id * 3.41
     return p
@@ -117,22 +120,26 @@ function receive(type, p, data) {
 }
 export function advancePack(all, player, dt, on) {
   let draft = 0
+  player.wheel = 0
+  player.grace = 0
   for (let i = 1; i < all.length; i++) {
     const p = all[i]
     if (p.d < total) stepRider(p, dt, think(p, player, all, dt), receive)
     const dd = p.d - player.d,
       dz = p.lane - player.lane
-    if (dd > 1.1 && dd < 15 && Math.abs(dz) < 1.324 && Math.abs(p.lift - player.lift) < 0.949) {
-      draft = Math.max(draft, smooth(15, 4, dd) * smooth(1.324, 0.573, Math.abs(dz)))
-    }
+    draft = Math.max(draft, follow(player, p, dt, dd, dz))
     if (!p.crossed && dd < -0.97) {
       p.crossed = true
       if (player.clock - p.lastPass > 5.12) {
-        on('pass', player, { who: p.id })
+        on('pass', player, passRider(player, p, dz))
         p.lastPass = player.clock
       }
     }
     if (dd > 2.3) p.crossed = false
+    if (!p.crossed) {
+      player.wheel = Math.max(player.wheel, p.wheel)
+      player.grace = Math.max(player.grace, p.grace)
+    }
   }
   for (let i = 0; i < all.length; i++)
     for (let j = i + 1; j < all.length; j++) {

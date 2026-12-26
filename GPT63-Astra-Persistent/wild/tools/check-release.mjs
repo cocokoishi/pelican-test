@@ -124,7 +124,20 @@ try {
   await page.keyboard.press('Escape')
   assert.equal(await page.locator('#stop').isVisible(), true)
   await page.keyboard.press('Escape')
+  const resumed = await page.evaluate(() => ({
+    mode: document.body.dataset.mode,
+    panel: !document.getElementById('stop').hidden,
+    timer: document.getElementById('clock').textContent,
+    speed: document.getElementById('speed').getBoundingClientRect().width,
+    dashboard: document.getElementById('hud').getBoundingClientRect().height,
+  }))
+  stamp('After resuming', resumed)
+  assert.equal(resumed.mode, 'run')
+  assert.equal(resumed.panel, false)
+  assert.equal(resumed.dashboard, height)
+  assert.ok(resumed.speed > 0)
   assert.equal(await page.locator('#hud').isVisible(), true)
+  assert.equal(await page.locator('#speed').isVisible(), true)
   assert.deepEqual(issues, [])
   stamp('Offline distribution OK')
 } finally {

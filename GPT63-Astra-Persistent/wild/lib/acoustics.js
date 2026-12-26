@@ -54,14 +54,32 @@ export function acoustics(book) {
     wet = loop(2640, 0.89)
     hub = loop(4562, 1.43)
     events = soundEvents(context, room)
-    // Reflection from the vaulted underside, fed by the tyre and hub.
+    // Early reflections from the side walls and the arch. The two
+    // returns are uncorrelated and the wind is less reflective than the hub.
     echo = context.createGain()
     echo.gain.value = 0
-    const bounce = context.createDelay(0.3)
-    bounce.delayTime.value = 0.077
-    echo.connect(bounce).connect(room)
+    for (const [delay, level, pan, hz] of [
+      [0.053, 0.588, -0.617, 4261],
+      [0.082, 0.486, 0.583, 3240],
+      [0.131, 0.217, -0.076, 2340],
+    ]) {
+      const bounce = context.createDelay(0.31)
+      bounce.delayTime.value = delay
+      const low = context.createBiquadFilter()
+      low.type = 'lowpass'
+      low.frequency.value = hz
+      const portion = context.createGain()
+      portion.gain.value = level
+      const side = context.createStereoPanner()
+      side.pan.value = pan
+      echo.connect(bounce).connect(low).connect(portion).connect(side).connect(room)
+    }
     road.send(echo)
     hub.send(echo)
+    const wall = context.createGain()
+    wall.gain.value = 0.423
+    air.send(wall)
+    wall.connect(echo)
     coast = places(context, room)
     score = soundtrack(context, room, book.preferences.music)
     return true
@@ -214,7 +232,17 @@ export function acoustics(book) {
         contact(3122, 0.062, 0.067)
         passBy(-0.48, 0.611, 1710, 440, 0.138, 0.466)
         break
-      case 'pass':
+      case 'pass': {
+        const pan = clamp(extra.side * 0.641, -0.946, 0.946)
+        const cut = extra.launch || extra.airborne || extra.close
+        passBy(0.276 * pan, pan, cut ? 1869 : 1490, extra.airborne ? 376 : 201, cut ? 0.221 : 0.16, 0.448)
+        if (extra.launch) {
+          passBy(-pan, -0.174 * pan, 376, 2244, 0.144, 0.728)
+          contact(136, 0.327, 0.529, 0.036, 0.071)
+        }
+        if (extra.count > 1) contact(762, 0.091, 0.344, 0.042, 0.066)
+        break
+      }
       case 'skim':
       case 'vault':
         passBy(0.742, -0.412, 1267, 219, 0.175, 0.438)

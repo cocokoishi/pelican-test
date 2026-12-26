@@ -301,7 +301,13 @@ export function view({ game, book, sound, canvas, mark }) {
     rewardEnd = s.clock + (bad ? 1.036 : 1.42)
     let what = message[type]
     if (type === 'trick') what = (details.count > 1 ? '双重' : '') + (details.dir ? '侧滚' : '后空翻')
-    else if (type === 'launch' && details.perfect) what = '完美起跳'
+    else if (type === 'pass') {
+      if (details.count === 3) what = '连超三辆'
+      else if (details.launch) what = '尾流弹射'
+      else if (details.count === 2) what = '连超两辆'
+      else if (details.airborne) what = '飞跃超车'
+      else if (details.close) what = '贴身超车'
+    } else if (type === 'launch' && details.perfect) what = '完美起跳'
     else if (type === 'gate' && details.perfect)
       what = details.streak > 1 ? '连穿 ' + details.streak + ' 门' : '完美穿旗'
     else if (type === 'touch') what = details.perfect ? '完美落地' : '落地加速'
@@ -378,6 +384,9 @@ export function view({ game, book, sound, canvas, mark }) {
     } else if (s.since < 9 && !s.air && !interacted) {
       tag = '超车'
       detail = boost
+    } else if (s.grace > 0.53 && !s.charged && !s.air && s.energy > 8 && s.since > 7.8) {
+      tag = '尾流'
+      detail = boost + '超车'
     } else if (s.draft > 0.662 && s.energy > 18 && !s.charged && !s.air && s.since < 58) {
       tag = '尾流'
       detail = boost
@@ -430,7 +439,22 @@ export function view({ game, book, sound, canvas, mark }) {
     if (s.count) fill('remain', s.comboTimer / 5.219)
     text('multiplier', '× ' + s.multiplier)
     text('chain', s.count > 0 ? s.count + ' 连击' : '总分')
-    text('charge', s.draft > 0.43 ? '尾流充能' : s.charged ? '冲刺中' : s.energy < 3 ? '蓄能中' : '冲刺能量')
+    const ready = s.grace > 0
+    text(
+      'charge',
+      ready
+        ? '尾流就绪'
+        : s.draft > 0.43
+          ? '尾流充能'
+          : s.charged
+            ? '冲刺中'
+            : s.energy < 3
+              ? '蓄能中'
+              : '冲刺能量',
+    )
+    $('rpm').classList.toggle('wake', ready)
+    hide('tow', s.wheel <= 0.012)
+    if (s.wheel > 0.012) fill('tow', s.wheel)
     fill('energy', s.energy * 0.01)
     fill('bar', 1 - game.left / splitLength)
     for (let i = 0; i < marks.length; i++) {
