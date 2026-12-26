@@ -19,7 +19,8 @@ try{
  await p.addInitScript(()=>{
   window.requestAnimationFrame=callback=>{window.draw=callback}
   window.clock=0
-  if(!localStorage.getItem('pelican-coast-v1'))localStorage.setItem('pelican-coast-v1',JSON.stringify({distance:398}))
+  if(sessionStorage.getItem('finish'))localStorage.setItem('pelican-coast-v1',JSON.stringify({distance:69119}))
+  else if(!localStorage.getItem('pelican-coast-v1'))localStorage.setItem('pelican-coast-v1',JSON.stringify({distance:398}))
  })
  await p.goto(new URL('../index.html',import.meta.url).href)
  const tick=()=>p.evaluate(()=>window.draw(window.clock+=250))
@@ -51,7 +52,7 @@ try{
  await p.setViewportSize({width:390,height:844})
  await p.mouse.move(130,420);await p.mouse.down();await p.mouse.move(230,395);await p.mouse.up()
  await tick();await shot('portrait')
- await p.evaluate(()=>localStorage.setItem('pelican-coast-v1',JSON.stringify({distance:69119})))
+ await p.evaluate(()=>sessionStorage.setItem('finish','yes'))
  await p.reload();await tick()
  assert.match(await p.innerText('h2'),/欢迎回家/)
  await click('[data-action=letters]')

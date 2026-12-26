@@ -1,3 +1,4 @@
+import {transmission} from './drive.js'
 import {postbag} from "./postbag.js"
 import {T,group,egg,box,rod,ring,tube,mesh} from './shape.js'
 const teal=0x009e94,ink=0x142739,ivory=0xffe7b4,rubber=0x253344,leather=0x993d22
@@ -6,7 +7,7 @@ const chrome=metal(0xd4e4ec),brass=metal(0xffb750,.32)
 export const radius=.8,crank=.365
 export function bicycle(p){
  const wheels=[],arms=[]
- const bag=postbag(p)
+ const bag=postbag(p),chain=transmission(p)
  for(const s of [-1,1]){
   const wheel=group(p,s*1.37,radius)
   wheels.push(wheel)
@@ -50,10 +51,15 @@ export function bicycle(p){
   egg(p,brass,.77,2.13,.49*s,.037,.062,.062)
   tube(p,ink,[[1.045,2.11,.4*s],[1.27,1.89,.29*s],[1.23,1.63,.13*s],[1.07,1.52,.07*s]],.009)
  }
+ // Thumb bell and brass striker on the handlebar
+ rod(p,ink,[1.092,2.086,.281],[1.092,2.172,.281],.033)
+ egg(p,brass,1.092,2.181,.281,.093,.061,.091)
+ egg(p,ink,1.092,2.238,.281,.016,.014,.016)
+ rod(p,ink,[1.02,2.133,.327],[.96,2.183,.316],.01)
  const lamp=group(p,1.21,1.77)
- egg(lamp,ink,0,0,0,.16,.134,.134)
+ egg(lamp,ink,-.022,0,0,.148,.134,.134)
  ring(lamp,brass,.085,0,0,.11,.018).rotation.y=Math.PI/2
- const lens=egg(lamp,new T.MeshStandardMaterial({color:0xfff5ce,emissive:0xffde8a,emissiveIntensity:.45}),.1,0,0,.049,.107,.107)
+ egg(lamp,new T.MeshStandardMaterial({color:0xfff5ce,emissive:0xffde8a,emissiveIntensity:.45}),.107,0,0,.061,.107,.107)
  rod(p,chrome,[-.26,.76,-.203],[-.26,.76,.203],.079)
  const drive=group(p,-.26,.76,.166)
  ring(drive,ink,0,0,0,.218,.028);ring(drive,chrome,0,0,.021,.21,.009)
@@ -63,7 +69,6 @@ export function bicycle(p){
  }
  ring(p,ink,-1.37,.8,.165,.105,.021)
  for(const s of [-1,1]){
-  rod(p,ink,[-1.37,.8+s*.117,.166],[-.26,.76+s*.235,.166],.013)
   const arm=group(p,-.26,.76,s*.207)
   arms.push(arm)
   rod(arm,chrome,[0,0,0],[crank,0,0],.036)
@@ -75,7 +80,7 @@ export function bicycle(p){
   arm.userData.pedal=pedal
  }
  return (distance,phase)=>{
-  bag(distance/6)
+  bag(distance/6);chain(distance)
   for(const w of wheels)w.rotation.z=-distance/radius
   drive.rotation.z=phase
   arms.forEach((a,i)=>{a.rotation.z=phase+(1-i)*Math.PI;a.userData.pedal.rotation.z=-a.rotation.z})

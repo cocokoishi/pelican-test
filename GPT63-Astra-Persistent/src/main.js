@@ -1,3 +1,4 @@
+import {parade} from './parade.js'
 import {visitors} from './pilots.js'
 import {wardrobe} from './colors.js'
 import {photograph} from './souvenir.js'
@@ -25,7 +26,7 @@ const rim=new T.DirectionalLight(0xfff1c5,1.44);rim.position.set(-4,4,-5)
 scene.add(sun,sky,rim)
 const rider=group(scene)
 const ride=bicycle(rider),pedal=pelican(rider),wear=wardrobe(rider)
-const world=coast(scene,sun,sky,rim),fly=visitors(scene)
+const world=coast(scene,sun,sky,rim),fly=visitors(scene),celebrate=parade(scene)
 const trip=journey(),sound=audio(),cam=rig(camera,renderer.domElement)
 const options={
  paused:matchMedia('(prefers-reduced-motion: reduce)').matches,speed:1,light:0,
@@ -58,7 +59,7 @@ function draw(now){
  nod=Math.max(0,nod-dt*1.7)
  wear(trip.outfit);ride(s.d,phase);pedal(t,phase,Math.sin(nod*Math.PI))
  cam.update(dt,t);const night=world(s.d,t,camera,s,options.light)
- s.inFrame=fly(s,t,camera);options.inFrame=s.inFrame
+ celebrate(s,t);s.inFrame=fly(s,t,camera);options.inFrame=s.inFrame
  document.body.classList.toggle("night",night>.55)
  hud.draw(s);sound.tick(t,moving,![2,3,5].includes(s.route.region))
  renderer.render(scene,camera)
