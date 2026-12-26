@@ -1,3 +1,7 @@
+import { drive } from '../cycle/drive.js'
+import { crankAngle } from '../cycle/fit.js'
+import { wheel, axleHardware } from '../cycle/wheels.js'
+import { workshop, rideTextures } from '../cycle/finish.js'
 import { pelican } from '../animal/pelican.js'
 import { legs } from '../animal/legs.js'
 import { trunk } from '../animal/body.js'
@@ -70,6 +74,7 @@ function floor(root, cloth = 0x313534) {
 window.studyAssets = (s) => {
   const all = [daylightSpec(s.light || 'surf').file]
   if (s.subject) all.push(...sheet)
+  if (['wheel', 'drive', 'frame', 'cycle', 'team', 'road'].includes(s.subject)) all.push(...rideTextures)
   return all.filter((k) => !(k in store))
 }
 let mode = null,
@@ -106,6 +111,32 @@ window.study = async (s, images) => {
       const bird = makeHead(stage, biological())
       bird.hinge.position.set(0, 0.5, 0)
       motion = (t, a, s) => bird.pose(t, s.nod || 0, s.lookAround || 0, s.incline ?? -0.176)
+    } else if (subject === 'drive') {
+      const m = workshop()
+      const shafts = drive(stage, m)
+      const left = wheel(stage, m, true)
+      const right = wheel(stage, m, false)
+      axleHardware(stage, m, true)
+      axleHardware(stage, m, false)
+      floor(stage)
+      const pin = legs(stage, biological())
+      motion = (t, a, s) => {
+        const distance = s.distance || 0
+        const phase = crankAngle(distance)
+        shafts.move(distance, phase)
+        left.roll(distance, s.speed || 0)
+        right.roll(distance, s.speed || 0)
+        pin.step(phase)
+        pin.pair.forEach((b) => {
+          for (const node of [b.hip, b.thighbone, b.bone, b.foot]) node.visible = !s.bare
+        })
+      }
+    } else if (subject === 'wheel') {
+      const m = workshop()
+      const w = wheel(stage, m, true)
+      axleHardware(stage, m, true)
+      floor(stage)
+      motion = (t, a, s) => w.roll(s.distance || 0, s.speed || 0)
     } else if (subject === 'legs') {
       const pin = legs(stage, biological())
       motion = (t, a) => pin.step(a)
