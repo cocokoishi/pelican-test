@@ -12,7 +12,9 @@
     "field": "node wild/tools/check-field.mjs",
     "release-check": "node wild/tools/check-release.mjs",
     "terrain": "node wild/tools/field-check.mjs",
-    "fonts": "node wild/tools/letterpress.mjs"
+    "fonts": "node wild/tools/letterpress.mjs",
+    "canyon": "node wild/tools/bake-canyon.mjs",
+    "atmosphere": "node wild/tools/check-atmosphere.mjs"
   },
   "dependencies": {
     "three": "0.180.0"

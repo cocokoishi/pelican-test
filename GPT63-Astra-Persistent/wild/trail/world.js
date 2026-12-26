@@ -25,6 +25,8 @@ import { overpass } from '../venues/viaduct.js'
 import { mills } from '../venues/mills.js'
 import { balloons } from '../venues/balloons.js'
 import { harvest } from '../venues/harvest.js'
+import { canyon, throat } from '../venues/sandstone.js'
+import { scrub } from '../venues/scrub.js'
 import { harbour } from '../venues/harbour.js'
 import { regatta } from '../venues/regatta.js'
 import { gulls } from '../venues/gulls.js'
@@ -94,6 +96,8 @@ export async function world(canvas, state, progress = () => {}, fault = console.
   const plants = flora(scene)
   const woods = forest(scene)
   const fields = harvest(scene)
+  const gorge = canyon(scene)
+  const succulents = scrub(scene)
   const wind = mills(scene)
   const skyRides = balloons(scene)
   const lights = new Map(lightSites.map((site) => [site, [site]]))
@@ -121,14 +125,22 @@ export async function world(canvas, state, progress = () => {}, fault = console.
   }
   function careForLight(conditions, d) {
     if (requested !== conditions.sky) {
+      preflight = -1
       requested = conditions.sky
       sun.set(requested).catch(fault)
     }
     const next = routes[conditions.route.i + 1]
-    if (next && conditions.route.end - d < 71 && preflight !== next.i && next.sky !== requested) {
+    if (
+      next &&
+      conditions.route.end - d < 1319 &&
+      preflight !== next.i &&
+      next.sky !== requested &&
+      sun.current.id === requested
+    ) {
       preflight = next.i
-      decode(daylightSpec(next.sky).file).catch(fault)
+      sun.prepare(next.sky).catch(fault)
     }
+    sun.blend(requested, conditions.nextSky, conditions.change)
   }
   function arrange(s, options = {}) {
     const { w, h, scale } = metrics
@@ -152,7 +164,7 @@ export async function world(canvas, state, progress = () => {}, fault = console.
     const reefs = banks.place(s.d, bank, config, camera, h, islands)
     plants.place(s.d, bank, config, camera, h, t)
     woods.place(s, bank, config, camera, h)
-    for (const feature of [fields, wind, skyRides]) {
+    for (const feature of [fields, wind, skyRides, gorge, succulents]) {
       feature.update(s, bank, camera, h)
       if (feature !== skyRides && feature.bank && !shadowBanks.includes(feature.bank))
         shadowBanks.push(feature.bank)
@@ -164,7 +176,7 @@ export async function world(canvas, state, progress = () => {}, fault = console.
     birds.update(s, bank, camera)
     const bridge = crossing.update(s, bank, camera, h)
     config.rail = locomotive.update(s, bank, bridge, config.dark)
-    config.underpass = bridge.inside
+    config.underpass = Math.max(bridge.inside, throat(s.d))
     if (oceanLife.pool.visible) config.whale = { age: oceanLife.water.z, index: oceanLife.active.split }
     water.move(t, bank, config, reefs, tower.echo)
     sun.center(0, 0.896 + lift, 0)

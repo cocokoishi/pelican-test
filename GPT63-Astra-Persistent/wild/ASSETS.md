@@ -112,3 +112,16 @@ node wild/tools/bake-trees.mjs scans
 bash wild/tools/bake-plants.sh scans /tmp/bake-pbr
 /tmp/bake-pbr textures/medieval_blocks_03 2k wild/assets/masonry/medieval_blocks_03
 ```
+
+## 赤砂半岛
+
+天然拱门、风蚀柱和高台是本项目制作的三维地貌。作者工具在带状岩层上叠加裂隙和风化，挖出通道，用表面网格法提取等值面，并在每个顶点采样半球遮挡。模型保留三档细节，浏览器根据投影大小选择。片元着色器对不同岩面分别投射岩纹和凹凸细节。仙人掌的棱、刺座、分枝、花果和龙舌兰叶片由程序生成。
+
+四个岩体的成品在 `assets/desert`。重新生成需要支持 C++17 的编译器。默认使用 g++，可用环境变量 `CXX` 指定另一个编译器。
+
+```sh
+npm run canyon
+npm run canyon -- fin horn
+```
+
+第一条命令重建四个模型。第二条命令只重建两个可穿行的拱门。常规构建直接使用成品。
