@@ -1,5 +1,6 @@
 import { T, V, PI, TAU, axisY, clamp, cos, sin, smooth, lerp, wrap, rad } from '../lib/space.js'
 import { curvature, bearing } from '../coast/track.js'
+import { finishDuration } from '../race/runout.js'
 
 const presets = ['追逐', '贴地', '并行', '迎面', '高空']
 function frame(azimuth, rise, range, fov, target, rest = {}) {
@@ -125,6 +126,24 @@ function live(p, index, aspect, reverse) {
   return look
 }
 
+function crossLine(f, p, aspect) {
+  const time = clamp(p.arrival / finishDuration)
+  const u = smooth(0.0, 0.903, time)
+  const reveal = sin(PI * time)
+  const orbit = p.finishSide < 0 ? PI - 0.811 : 0.811
+  const finishAz = f.azimuth + wrap(orbit - f.azimuth + PI, TAU) - PI
+  const narrow = aspect < 1
+  f.azimuth = lerp(f.azimuth, finishAz, u)
+  f.range = lerp(f.range, 4.916 * Math.max(1, 0.966 / aspect) + 0.898 * reveal, u)
+  f.rise = lerp(f.rise, 0.183 + 0.487 * reveal, u)
+  f.fov = lerp(f.fov, 36.68 + 5.615 * reveal, u)
+  f.cy = lerp(f.cy, 0.509, u)
+  f.cx = lerp(f.cx, narrow ? 0.5 : 0.545, u)
+  f.bias = lerp(f.bias, -0.218, u)
+  f.roll = lerp(f.roll, 0.013, u) - 0.043 * reveal
+  f.aperture = lerp(f.aperture, 0.00289, u)
+  f.target.lerp(V(0.111, 0.974 + p.lift, 0), u)
+}
 export function chase() {
   const camera = new T.PerspectiveCamera(45, 1.6, 0.034, 2680)
   let index = 0,
@@ -180,6 +199,7 @@ export function chase() {
       f.roll = 0
       f.bias = 0
     }
+    if (p.arrival > 0 && !options.shot && !orbit) crossLine(f, p, aspect)
     last = { ...f, target: f.target.clone() }
     last.target.y -= p.lift
     const { target, azimuth, range, rise, cx, cy, roll, fov, bias } = f

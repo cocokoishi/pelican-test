@@ -3,6 +3,7 @@ import { splitAt, splitLength, routeAt, total } from './course.js'
 import { racer, jump, stepRider, fieldSize } from './motion.js'
 import { completePass } from './wake.js'
 import { classification, raceTiming } from './league.js'
+import { runout, finishDuration } from './runout.js'
 import { advancePack, pack } from './peloton.js'
 
 export const physicsRate = 120
@@ -30,6 +31,7 @@ function init(book) {
     timing: raceTiming(book.data.results),
     earlierBest: book.data.fastest,
     latest: null,
+    salvo: null,
     multiplier: 1,
     flash: 0,
     comboTimer: 0,
@@ -61,6 +63,8 @@ export function race(book, notice = () => {}) {
   const fire = (event, data = {}) => notice(event, s, data)
   let bank = 0
   let all = s.all
+  let finale = null,
+    ceremony = false
   function reward(type, base, energy = 0, data = {}) {
     s.count++
     s.peak = Math.max(s.count, s.peak)
@@ -80,6 +84,7 @@ export function race(book, notice = () => {}) {
   }
   function line(mark, at) {
     const time = at - s.splitAt
+    if (s.salvo && s.salvo.at === mark.at) s.salvo.line = at
     const rank =
       1 +
       s.pack.reduce(
@@ -113,6 +118,8 @@ export function race(book, notice = () => {}) {
     if (mark.at === total) {
       s.phase = 'finish'
       s.rank = rank
+      finale = runout(s, action)
+      ceremony = true
       fire('finish')
     }
   }
@@ -239,6 +246,11 @@ export function race(book, notice = () => {}) {
       for (const rival of s.pack) rear = Math.min(rear, rival.d)
       for (const [id, crash] of s.wrecks) if (rear - crash.at > 92) s.wrecks.delete(id)
     }
+    if (s.salvo && s.d - s.salvo.at > 119) s.salvo = null
+    if (!s.salvo && s.route.end - s.d < 0.761 * s.v) {
+      s.salvo = { at: s.route.end, start: s.clock, line: null }
+      fire('salvo')
+    }
     advancePack(all, s, dt, action)
     stepRider(s, dt, keys, action)
     s.highSpeed = Math.max(s.highSpeed, s.v)
@@ -258,7 +270,10 @@ export function race(book, notice = () => {}) {
   function update(elapsed, keys = {}) {
     if (!(elapsed > 0) || !Number.isFinite(elapsed) || s.pause) return s
     if (s.phase === 'finish') {
-      s.since += elapsed
+      if (ceremony && finale.update(elapsed)) {
+        ceremony = false
+        fire('report')
+      }
       return s
     }
     bank += elapsed
@@ -283,6 +298,8 @@ export function race(book, notice = () => {}) {
   }
   function restart(fromStart = false) {
     if (fromStart) book.clearRun()
+    finale = null
+    ceremony = false
     const fresh = init(book)
     Object.assign(s, fresh)
     all = s.all
@@ -297,6 +314,15 @@ export function race(book, notice = () => {}) {
     pause,
     bell,
     restart,
+    get frame() {
+      return finale?.picture ?? s
+    },
+    get celebrating() {
+      return ceremony
+    },
+    skip() {
+      if (ceremony) update(finishDuration)
+    },
     get left() {
       return (s.split + 1) * splitLength - s.d
     },

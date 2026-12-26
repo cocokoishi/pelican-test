@@ -426,6 +426,29 @@ export function stepRider(p, dt, control = {}, on = noEvent) {
     p.next = nextMark(hit.at)
   }
 }
+// Crossed riders keep rolling down the run-off. Leave their genuine
+// crossing speed and line time intact for the photo finish.
+export function rollBeyond(p, dt) {
+  if (p.d > total + 187) return
+  p.clock += dt
+  p.stun = Math.max(0, p.stun - dt)
+  p.damage = Math.max(0, p.damage - dt)
+  p.burst = Math.max(0, p.burst - dt)
+  p.charged = false
+  p.boost = easeIn(p.boost, 0, 2.87, dt)
+  p.v = easeIn(p.v, 11.3, 0.491, dt)
+  const travel = p.v * dt
+  p.d += travel
+  const target = [0, -2.911, 2.913, 1.471][p.id]
+  const side = clamp((target - p.lane) * 0.23, -0.22, 0.22)
+  const coast = { side }
+  turn(p, dt, coast, noEvent)
+  p.odometer += Math.hypot(travel, p.lateral * dt)
+  p.effort = easeIn(p.effort, 0.038, 3.41, dt)
+  p.rpm = easeIn(p.rpm, 0, 2.18, dt)
+  p.driveDistance += (((dt * p.rpm * TAU) / 60) * 0.343) / 0.44
+  vertical(p, dt, coast, noEvent)
+}
 export function airborneLift(p) {
   const spin = p.spin ? sin(p.spin.angle * 0.5) : 0
   const recoil = 0.051 * p.landing * sin(p.landed * 16.3) * Math.exp(-p.landed * 7.86)

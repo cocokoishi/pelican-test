@@ -640,3 +640,23 @@ body[data-crossed] #target:not(.warn){visibility:hidden}
  #stop .play-row button{font-size:12px;min-height:44px;gap:.38em;padding-inline:.637em}
  #distanceRun{font-size:.931em}
 }
+#ribbon{
+ position:absolute;bottom:0;right:0;left:0;
+ display:flex;align-items:flex-end;justify-content:space-between;
+ gap:1em;padding:5em var(--right) var(--bottom) var(--left);
+ background:linear-gradient(transparent,#07171cda);text-shadow:var(--shadow);
+}
+#ribbon div{display:grid;grid-template-columns:auto auto;align-items:center;gap:.47em}
+#ribbon .symbol{width:3em;height:3em;color:var(--gold)}
+#citation{font-size:clamp(25px,3.487vw,72px);line-height:1;transform:skewX(-8deg)}
+#rideDuration{font:italic 900 1.347em var(--num);letter-spacing:.059em;color:var(--gold);grid-column:2}
+#ribbon button{font:700 1em var(--strong);clip-path:var(--slice)}
+@media(max-width:520px){
+ #ribbon .symbol{width:2.1em;height:2.1em}
+ #rideDuration{font-size:1.13em}
+ #ribbon button{padding-inline:.74em}
+}
+@media(prefers-reduced-motion:no-preference){
+ #ribbon>div{animation:finishReveal .64s cubic-bezier(.16,.82,.21,1) both}
+ @keyframes finishReveal{from{transform:translateX(-4em);opacity:0}to{transform:none;opacity:1}}
+}

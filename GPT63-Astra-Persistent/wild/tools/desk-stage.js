@@ -82,6 +82,7 @@ function layout() {
     'split',
     'reward',
     'stop',
+    'ribbon',
   ]) {
     const element = find(id)
     if (!on(element)) continue

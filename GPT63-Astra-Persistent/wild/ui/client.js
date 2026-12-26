@@ -32,9 +32,9 @@ export function client() {
     if (!ui.frozen) game.update(dt, keys)
     if (!ui.frozen || dirty) {
       dirty = false
-      const shot = stage.draw(game.state)
+      const shot = stage.draw(game.frame)
       ui.paint()
-      sound.tick(game.state, !ui.frozen, shot?.config, ui.airborne)
+      sound.tick(game.frame, !ui.frozen, shot?.config, ui.airborne)
     }
   }
   window.addEventListener('resize', fit)

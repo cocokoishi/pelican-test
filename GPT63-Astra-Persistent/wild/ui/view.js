@@ -3,7 +3,7 @@ import { digits, total, splitLength } from '../race/course.js'
 import { canTrick, canPreload } from '../race/motion.js'
 import { listControls, timecode, gap, shortScore } from './guide.js'
 import { controls } from './input.js'
-import { showBoard, toggleBoard, splitMargin, gain } from './standings.js'
+import { showBoard, toggleBoard, splitMargin, gain, tourTime } from './standings.js'
 import { setIcon, engrave } from './icons.js'
 
 const $ = (id) => document.getElementById(id)
@@ -142,7 +142,25 @@ export function view({ game, book, sound, canvas, mark }) {
   }
   function overlay() {
     const end = s.phase === 'finish'
-    const panel = s.pause || end
+    const presentation = game.celebrating
+    const panel = s.pause || (end && !presentation)
+    hide('ribbon', !presentation)
+    if (presentation) {
+      stage.rig.home()
+      input.empty()
+      clean = false
+      body.removeAttribute('data-clean')
+      hide('reveal', true)
+      hide('hud', true)
+      hide('pad', true)
+      hide('stop', true)
+      body.dataset.mode = 'parade'
+      text('citation', game.frame.titleWon ? '全程冠军' : '全程冲线')
+      text('rideDuration', s.cup.complete ? tourTime(s.cup.seconds) : '460.8 km')
+      toast('')
+      mark()
+      return
+    }
     body.dataset.mode = panel ? (end ? 'finish' : 'paused') : 'run'
     if (panel) {
       clean = false
@@ -193,7 +211,7 @@ export function view({ game, book, sound, canvas, mark }) {
       const width = Math.round(ratio * innerWidth),
         height = Math.round(ratio * innerHeight)
       await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))
-      const image = stage.capture(s, { width, height })
+      const image = stage.capture(game.frame, { width, height })
       save(image, '鹈鹕破风-' + s.route.name + '-' + Math.round(s.d) + 'm.png')
       toast('照片已生成 · ' + width + ' × ' + height)
       sound.effect('shutter')
@@ -237,6 +255,10 @@ export function view({ game, book, sound, canvas, mark }) {
     if (!stage) return
     if (name === 'sheet' && s.pause) {
       toggleBoard()
+      return
+    }
+    if (game.celebrating && ['resume', 'pause', 'retry', 'report'].includes(name)) {
+      game.skip()
       return
     }
     if (name === 'new') {
@@ -349,7 +371,7 @@ export function view({ game, book, sound, canvas, mark }) {
       hide('pb', false)
     }
     if (kind === 'coast') toast(s.route.area.name + ' · ' + s.route.name, 2341)
-    if (kind === 'finish' || kind === 'pause' || kind === 'restart') {
+    if (kind === 'finish' || kind === 'report' || kind === 'pause' || kind === 'restart') {
       if (kind === 'restart') {
         rewardEnd = flagEnd = priorityEnd = 0
         cueKey = ''
@@ -547,7 +569,7 @@ export function view({ game, book, sound, canvas, mark }) {
     paint,
     getControls,
     get frozen() {
-      return saving || s.pause || s.phase === 'finish' || failed
+      return saving || s.pause || (s.phase === 'finish' && !game.celebrating) || failed
     },
     get failed() {
       return failed

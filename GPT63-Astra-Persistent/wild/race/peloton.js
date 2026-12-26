@@ -1,5 +1,5 @@
 import { clamp, smooth, sin, lerp } from '../lib/space.js'
-import { racer, stepRider, fieldSize, jump, canTrick } from './motion.js'
+import { racer, stepRider, rollBeyond, fieldSize, jump, canTrick } from './motion.js'
 import { follow, passRider } from './wake.js'
 import { splitLength, total } from './course.js'
 
@@ -127,6 +127,7 @@ export function advancePack(all, player, dt, on) {
     const p = all[i]
     const before = p.lastLine
     if (p.d < total) stepRider(p, dt, think(p, player, all, dt), receive)
+    else rollBeyond(p, dt)
     if (p.lastLine !== before) (arrivals ??= []).push(p)
     const dd = p.d - player.d,
       dz = p.lane - player.lane

@@ -285,7 +285,7 @@ function cues(p, config, others) {
       0.314 * p.landing * Math.exp(-p.landed * 15.431),
     ),
     nod: clamp(dip + p.landing * 0.63 * Math.exp(-p.landed * 8.22), -0.123, 1),
-    flight: p.flight,
+    flight: Math.max(p.flight, p.salute || 0),
     attitude: p.pitch,
     bank: p.lean,
   }
