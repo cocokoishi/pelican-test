@@ -14,6 +14,7 @@ const book = archive(browser)
 const stats = {
   passed: 0,
   landings: 0,
+  corners: 0,
   water: 0,
   tricks: 0,
   impacts: 0,
@@ -35,6 +36,7 @@ const game = race(book, (type, s, data) => {
   if (type === 'pass') stats.passed++
   if (type === 'trick') stats.tricks++
   if (type === 'channel') stats.water++
+  if (type === 'corner') stats.corners++
   if (type === 'touch') stats.landings++
   if (type === 'impact') stats.impacts++
   if (type === 'gate' || type === 'air') {
@@ -150,6 +152,8 @@ console.log(
     seconds: s.clock,
     km: total / 1000,
     routeCount: regions.size,
+    linesThroughCorner: s.all.map((p) => p.corner.count),
+    slipLaunches: s.pack[0].breakaways,
     maxLift: highest,
     fastest: peak * 3.6,
     points: cumulative,

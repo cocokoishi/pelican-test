@@ -82,6 +82,14 @@ function think(p, leader, all, dt) {
           ? 0.841
           : 0.742
   let goal = lerp(natural, goFor ? desired : natural, approach * aimWeight)
+  const bend = p.corner.bend
+  if (bend && !p.corner.spent && !p.air && !attackLane && slip == null) {
+    const room = next?.type === 'hurdle' ? smooth(27, 53, distance) : smooth(12, 41, distance)
+    const willing = finisher ? 0.52 : jumper ? 0.68 : 0.86
+    const sign = bend.side
+    const grip = room * smooth(72, 24, bend.at - p.d) * willing
+    goal = lerp(goal, sign * (3.111 + 0.181 * wind), grip)
+  }
   const approachJump = jumper && p.air ? spotLanding(p, goal, distance, home) : null
   if (approachJump) goal = approachJump.aim
   let cover = 0
@@ -108,11 +116,11 @@ function think(p, leader, all, dt) {
   const leadOut = 1 + (sector % 3)
   const role = leadOut === p.id ? 0.717 : -0.281
   const effort = 1.181 * sin(t * 0.479 + p.id * 7.42) + 0.762 * wind + 0.548 * seed
-  const form = p.plan.terrain[p.id] + (scout ? 0.051 : jumper ? 0.028 : -0.186)
+  const form = p.plan.terrain[p.id] + (scout ? 0.647 : jumper ? 0.028 : -0.217)
   const target = p.base + form * mature + effort + load + role + 1.317 * stage - 1.171 * novice - 0.463
   const wave = sin(t * (scout ? 0.532 : jumper ? 0.637 : 0.473) + p.id * 5.82 + seed * 1.275)
   const early = smooth(0, 3.27, t)
-  const close = home < (finisher ? 111 + 19 * seed : scout ? 64 + 19 * seed : 68 + 21 * seed)
+  const close = home < (finisher ? 111 + 19 * seed : scout ? 77 + 17 * seed : 72 + 21 * seed)
   const chase = tow > 6.92 && wave > -0.116 && p.energy > 23
   const strike = p.energy > (finisher && !close ? 34 : 24) && wave > (scout ? 0.51 : jumper ? 0.59 : 0.577)
   const onWheel = scout && p.wakePlan.charge > 0.237 && p.wakePlan.charge < 0.94 && tow < 12 && home > 149
@@ -120,7 +128,9 @@ function think(p, leader, all, dt) {
     close &&
     p.energy > (p.charged ? 0.01 : 5.41) &&
     (finisher || attackLane || wave > -0.796 || p.energy > 36)
-  const attack = (lastPush || attackLane || (!onWheel && (chase || strike))) && early > 0.877 && gap < 37
+  const reserve = scout && home > 98 && home < 251 && p.energy < 35 && tow < 14
+  const attack =
+    (lastPush || attackLane || (!reserve && !onWheel && (chase || strike))) && early > 0.877 && gap < 37
   const glide = approachJump
     ? approachJump.glide
     : p.airTime > 0.14 && p.launch > 7.2 && wind > 0.194 && home > 94
@@ -136,6 +146,7 @@ function think(p, leader, all, dt) {
   return { side: steering, target, boost: attack, jump: glide, brake: !!approachJump?.tuck }
 }
 function receive(type, p, data) {
+  if (type === 'corner') p.energy = Math.min(100, p.energy + (data.perfect ? 14 : 9))
   if (type === 'line') p.energy = Math.min(100, p.energy + 40)
   if (type === 'touch' && data.linked && data.skill)
     p.energy = Math.min(100, p.energy + (data.perfect ? 13 : 8))

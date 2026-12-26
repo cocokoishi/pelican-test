@@ -660,3 +660,5 @@ body[data-crossed] #target:not(.warn){visibility:hidden}
  #ribbon>div{animation:finishReveal .64s cubic-bezier(.16,.82,.21,1) both}
  @keyframes finishReveal{from{transform:translateX(-4em);opacity:0}to{transform:none;opacity:1}}
 }
+#target.bend #cue{background:#76f4dc}
+#target.bend{border-color:#76f4dc}

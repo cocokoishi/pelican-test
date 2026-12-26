@@ -222,6 +222,7 @@ export function controls(canvas, hooks) {
       touch: [103, clampImpact(detail.speed), 0.266],
       grind: [141, 0.167, 0.26],
       impact: [238, 0.61, 0.558],
+      corner: detail.perfect ? [153, 0.321, 0.368] : [124, 0.211, 0.25],
       gate: [63, 0.019, 0.192],
       air: [87, 0.066, 0.266],
       line: [248, 0.46, 0.294],

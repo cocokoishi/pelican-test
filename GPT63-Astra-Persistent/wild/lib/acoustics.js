@@ -266,6 +266,13 @@ export function acoustics(book) {
         if (extra.count > 1) contact(762, 0.091, 0.344, 0.042, 0.066)
         break
       }
+      case 'corner': {
+        const pan = 0.836 * extra.side
+        passBy(pan, -pan * 0.633, 576, 2828, 0.133, 0.673)
+        contact(126, 0.321, 0.49, 0, 0.051)
+        if (extra.perfect) partial(1622, 0.029, 0.42)
+        break
+      }
       case 'skim':
       case 'vault':
         passBy(0.742, -0.412, 1267, 219, 0.175, 0.438)

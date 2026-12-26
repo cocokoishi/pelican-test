@@ -1,5 +1,6 @@
 import { T, V, lerp, wrap, sin, cos, grid, attr, part, group } from '../lib/space.js'
 import { materialPair, packedMaps } from '../lib/pbr.js'
+import { curvePaint } from '../race/bends.js'
 import { inChannel } from '../race/lines.js'
 import { grain } from '../lib/grain.js'
 import { wheelprints, wheelShader } from './wheelprints.js'
@@ -11,6 +12,8 @@ export const sectionLength = 48
 const field = `
 varying vec2 vRoad;
 varying vec3 vRoadWorld;
+varying float vApex;
+uniform float cornerLoad;
 uniform sampler2D gravel;
 uniform sampler2D gravelN;
 uniform sampler2D gradeNoise;
@@ -94,6 +97,21 @@ const paving = `
  float mark=clamp(max(edge,dash)*flecks*(1.-.821*fissure),0.,1.);
  vec3 latex=mix(vec3(.684,.647,.501),vec3(.702,.476,.136),dash);
  aggregate=mix(aggregate,latex*(.69+.27*rock.y+.14*grains.g),mark);
+ // Painted aqua and ivory blocks follow the *inside* edge. Three
+ // scratched strokes mark the clip, while both racing lanes stay open.
+ float bankSide=sign(vApex)*p.y;
+ float visibleBend=smoothstep(.017,.927,abs(vApex));
+ float railPaint=paintLine(bankSide-4.428+stripeShift,.293);
+ float chevronPhase=abs(fract(p.x/3.+bankSide*.26)-.5);
+ float alternation=smoothstep(.231,.278,chevronPhase);
+ float pinstripe=paintLine(bankSide-2.167+stripeShift,.031);
+ float curveDash=abs(fract(p.x/6.+.238*abs(bankSide-3.071))-.5);
+ float tip=paintLine(curveDash,.063)*paintLine(bankSide-3.071,.438);
+ float lineInk=visibleBend*(railPaint+.791*pinstripe+tip)*(.722+.236*patchy.y)*(1.-.68*fissure);
+ vec3 whiteInk=vec3(.682,.703,.562);
+ vec3 seaInk=vec3(.022,.493,.383);
+ vec3 curveInk=mix(seaInk,whiteInk,alternation*railPaint);
+ aggregate=mix(aggregate,curveInk*(.712+.276*grains.y+.128*rock.z),clamp(lineInk,0.,1.));
  // Patches of rain collect in the low spots and at the repaired edge.
  float runoff=cloud.y*.347+patchy.x*.241+cloud.w*.224+.115*rock.a+.073*grains.b;
  runoff+=.055*verge-.038*rubber;
@@ -145,6 +163,7 @@ const reflected = `
  vec2 footprintPlane=vec2(dot(vf,ahead),dot(vf,across));
  float body=.261*exp(-dot(footprintPlane*footprintPlane,vec2(1.923,6.14)));
  float shade=clamp(footprint(frontAxle)+footprint(rearAxle)+body,0.,.941);
+ outgoingLight+=curveInk*lineInk*(.124+.43*cornerLoad)*(1.-snow*.92);
  outgoingLight*=1.-shade*contact;
  #include <opaque_fragment>
 `
@@ -168,6 +187,7 @@ export function roadSurface(mirror) {
     ahead: { value: V(1, 0, 0) },
     across: { value: V(0, 0, 1) },
     contact: { value: 1 },
+    cornerLoad: { value: 0 },
   }
   const coating = new T.MeshStandardMaterial({
     name: 'Worn sealed asphalt',
@@ -179,12 +199,13 @@ export function roadSurface(mirror) {
   coating.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms)
     shader.vertexShader =
-      'attribute vec2 carriageway;varying vec2 vRoad;varying vec3 vRoadWorld;\n' +
+      'attribute vec2 carriageway;attribute float apex;varying float vApex;varying vec2 vRoad;varying vec3 vRoadWorld;\n' +
       shader.vertexShader.replace(
         '#include <project_vertex>',
         `
     #include <project_vertex>
     vRoad=carriageway;
+    vApex=apex;
     vRoadWorld=(modelMatrix*vec4(transformed,1.)).xyz;
   `,
       )
@@ -199,6 +220,7 @@ export function roadSurface(mirror) {
   function set(pose, time, { wet = 0.78, ice = 0, desert = 0, lift = 0, rain = 0 } = {}, riders) {
     prints.draw(riders, time)
     uniforms.nowAt.value = time
+    uniforms.cornerLoad.value = riders?.[0]?.corner?.loaded || 0
     uniforms.rainfall.value = rain
     uniforms.tideTime.value = time % 8192
     uniforms.wet.value = wet
@@ -216,9 +238,11 @@ export function stripGeometry(start, origin) {
   const n = 112,
     q = 12
   const uv = [],
+    apex = [],
     surfaceNormals = [],
     coords = []
   const line = Array.from({ length: n + 1 }, (_, i) => track(start + (i * sectionLength) / n))
+  const turn = line.map((_, i) => curvePaint(start + (i * sectionLength) / n))
   const g = grid(
     (u, v) => {
       const x = u * sectionLength
@@ -234,6 +258,7 @@ export function stripGeometry(start, origin) {
       surfaceNormals.push(...normal)
       uv.push(segment / 3, z / 3)
       coords.push(segment, z)
+      apex.push(turn[Math.round(u * n)])
       return point.sub(origin)
     },
     n,
@@ -243,6 +268,7 @@ export function stripGeometry(start, origin) {
   g.setAttribute('uv', attr(uv, 2))
   g.setAttribute('normal', attr(surfaceNormals))
   g.setAttribute('carriageway', attr(coords, 2))
+  g.setAttribute('apex', attr(apex, 1))
   const source = g.index.array
   let tail = 0
   for (let j = 0; j < n; j++) {

@@ -2,6 +2,7 @@ import { clamp, easeIn, sin, smooth, TAU } from '../lib/space.js'
 import { groundLevel, curvature, bank } from '../coast/track.js'
 import { rampAt, timingWindow, verge, nextMark, breakwater } from './lines.js'
 import { total } from './course.js'
+import { roadSpeed, cornerState, traceCurve } from './bends.js'
 import { activeEdge, foamContact } from './foam.js'
 
 export const gravity = 9.81
@@ -16,6 +17,7 @@ export function racer(id, d, z = 0) {
     id,
     d,
     wrecks: new Map(),
+    corner: cornerState(),
     v: id ? 23.2 - id * 0.46 : 22.3,
     lane: z,
     lateral: 0,
@@ -248,6 +250,7 @@ function turn(p, dt, control, on) {
   p.heading = easeIn(p.heading, heading, 10.2, dt)
   p.steer = easeIn(p.steer, clamp(-curve * 1.13 - lateral * 0.0041, -0.176, 0.176), 9.01, dt)
   p.slide = easeIn(p.slide, clamp(Math.abs(impulse) * 0.04) * p.braking, 11.73, dt)
+  return curve
 }
 function aerial(p, dt, control, surface, on) {
   p.airTime += dt
@@ -414,15 +417,17 @@ export function stepRider(p, dt, control = {}, on = noEvent) {
   if (p.d >= total) return
   while (p.next?.type === 'hurdle' && p.wrecks.has(p.next.id)) p.next = nextMark(p.next.at)
   pedal(p, dt, control)
-  turn(p, dt, control, on)
+  const curve = turn(p, dt, control, on)
   const from = p.d
-  const step = Math.min(total - p.d, p.v * dt)
+  const forward = roadSpeed(p, curve, ceiling)
+  const step = Math.min(total - p.d, forward * dt)
   p.d += step
-  p.odometer += Math.hypot(step, p.lateral * dt)
+  p.odometer += p.v * (step / forward)
   vertical(p, dt, control, on)
+  traceCurve(p, from, on)
   while (p.next && activeEdge(p.next) <= p.d) {
     const hit = p.next
-    cross(p, hit, on, p.clock - dt + clamp((activeEdge(hit) - from) / p.v, 0, dt))
+    cross(p, hit, on, p.clock - dt + clamp((activeEdge(hit) - from) / forward, 0, dt))
     p.next = nextMark(hit.at)
   }
 }
@@ -437,13 +442,12 @@ export function rollBeyond(p, dt) {
   p.charged = false
   p.boost = easeIn(p.boost, 0, 2.87, dt)
   p.v = easeIn(p.v, 11.3, 0.491, dt)
-  const travel = p.v * dt
-  p.d += travel
   const target = [0, -2.911, 2.913, 1.471][p.id]
   const side = clamp((target - p.lane) * 0.23, -0.22, 0.22)
   const coast = { side }
-  turn(p, dt, coast, noEvent)
-  p.odometer += Math.hypot(travel, p.lateral * dt)
+  const curve = turn(p, dt, coast, noEvent)
+  p.d += dt * roadSpeed(p, curve, ceiling)
+  p.odometer += p.v * dt
   p.effort = easeIn(p.effort, 0.038, 3.41, dt)
   p.rpm = easeIn(p.rpm, 0, 2.18, dt)
   p.driveDistance += (((dt * p.rpm * TAU) / 60) * 0.343) / 0.44

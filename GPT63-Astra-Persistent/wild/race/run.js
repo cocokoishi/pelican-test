@@ -156,6 +156,11 @@ export function race(book, notice = () => {}) {
           { ...data, streak: s.gateStreak },
         )
         break
+      case 'corner':
+        s.flash = Math.max(s.flash, data.perfect ? 0.709 : 0.386)
+        s.thrust = Math.max(s.thrust, data.perfect ? 0.821 : 0.579)
+        reward('corner', data.perfect ? 740 : 453, data.perfect ? 14 : 9, data)
+        break
       case 'pad':
         s.flash = 1
         s.thrust = 1

@@ -23,6 +23,7 @@ const body = document.body
 const message = {
   pad: '冲刺带',
   channel: '飞越海沟',
+  corner: '出弯加速',
   gate: '穿旗',
   air: '飞越双旗',
   pass: '超车',
@@ -329,6 +330,7 @@ export function view({ game, book, sound, canvas, mark }) {
     rewardEnd = s.clock + (bad ? 1.036 : 1.42)
     let what = message[type]
     if (type === 'trick') what = (details.count > 1 ? '双重' : '') + (details.dir ? '侧滚' : '后空翻')
+    else if (type === 'corner' && details.perfect) what = '完美压弯'
     else if (type === 'pass') {
       if (details.count === 3) what = '连超三辆'
       else if (details.launch) what = '尾流弹射'
@@ -392,6 +394,8 @@ export function view({ game, book, sound, canvas, mark }) {
     const jump = pad ? '按 A' : touch ? '点起跳' : '按空格'
     const roll = canTrick(s) && !s.flips && (s.vy > 0 || s.lift > 4.43)
     const goal = next ? next.z - s.lane : 0
+    const curve = s.corner
+    const bend = curve.bend
     const atRamp = next?.type === 'ramp' && remains < 37 && !s.air
     const warning =
       next?.type === 'hurdle' && remains < 47 && Math.abs(goal) < next.width * 0.5 + 0.576 && !s.air
@@ -421,6 +425,17 @@ export function view({ game, book, sound, canvas, mark }) {
     } else if (s.since < 9 && !s.air && !interacted) {
       tag = '超车'
       detail = boost
+    } else if (
+      bend &&
+      !curve.spent &&
+      !s.air &&
+      curve.count < 3 &&
+      s.since < 161 &&
+      bend.at - s.d < 65 &&
+      next?.type !== 'hurdle'
+    ) {
+      tag = curve.valid ? '压弯' : bend.side < 0 ? '向左' : '向右'
+      detail = curve.valid ? '稳住内线' : '贴青色弯道'
     } else if (s.grace > 0.53 && !s.charged && !s.air && s.energy > 8 && s.since > 7.8) {
       tag = '尾流'
       detail = boost + '超车'
@@ -438,6 +453,7 @@ export function view({ game, book, sound, canvas, mark }) {
       text('cue', tag)
       text('hint', detail)
       $('target').classList.toggle('warn', warning)
+      $('target').classList.toggle('bend', tag === '压弯' || detail === '贴青色弯道')
     }
     text(
       'jumpText',
