@@ -90,7 +90,7 @@ export function soundtrack(ctx, destination, initial) {
     stoppedAt = on ? -1 : ctx.currentTime
     bed.gain.setTargetAtTime(on ? 0.82 : 0, ctx.currentTime, 0.056)
   }
-  function update(s, air) {
+  function update(s, air, duck = 0) {
     const t = ctx.currentTime
     passingWheel(s, t)
     if (!on && t - stoppedAt > 0.491) return
@@ -98,7 +98,7 @@ export function soundtrack(ctx, destination, initial) {
     if (!on) return
     const squeeze = clamp(0.61 * air + 0.68 * s.stun + 0.317 * s.glide - 0.231 * s.boost)
     const f = 16830 + 1810 * s.boost - 14483 * squeeze
-    const amp = 0.815 + 0.105 * s.boost + 0.042 * s.flash - 0.136 * air - 0.193 * s.stun
+    const amp = -0.21 * duck + 0.815 + 0.105 * s.boost + 0.042 * s.flash - 0.136 * air - 0.193 * s.stun
     tone.frequency.setTargetAtTime(f, t, 0.096)
     bed.gain.setTargetAtTime(amp, t, 0.124)
   }

@@ -1,4 +1,5 @@
 import { places } from '../sound/places.js'
+import { soundEvents } from '../sound/scene.js'
 import { soundtrack } from '../sound/score.js'
 import { clamp } from './space.js'
 
@@ -9,6 +10,8 @@ export function acoustics(book) {
   let context = null,
     room,
     score,
+    events,
+    echo,
     suspend,
     air,
     road,
@@ -50,6 +53,15 @@ export function acoustics(book) {
     road = loop(874, 0.69)
     wet = loop(2640, 0.89)
     hub = loop(4562, 1.43)
+    events = soundEvents(context, room)
+    // Reflection from the vaulted underside, fed by the tyre and hub.
+    echo = context.createGain()
+    echo.gain.value = 0
+    const bounce = context.createDelay(0.3)
+    bounce.delayTime.value = 0.077
+    echo.connect(bounce).connect(room)
+    road.send(echo)
+    hub.send(echo)
     coast = places(context, room)
     score = soundtrack(context, room, book.preferences.music)
     return true
@@ -66,7 +78,12 @@ export function acoustics(book) {
     gain.gain.value = 0
     src.connect(band).connect(gain).connect(room)
     src.start(0, scatter() * 3.99)
-    return { gain: gain.gain, freq: band.frequency, rate: src.playbackRate }
+    return {
+      gain: gain.gain,
+      freq: band.frequency,
+      rate: src.playbackRate,
+      send: (target) => gain.connect(target),
+    }
   }
   function gesture() {
     if (mute) return false
@@ -151,6 +168,11 @@ export function acoustics(book) {
     src.stop(at + length)
   }
   function effect(type, extra = {}) {
+    if (type === 'restart') {
+      events?.reset()
+      rattle = 0
+      return
+    }
     if (mute || !open) return
     switch (type) {
       case 'line':
@@ -201,9 +223,6 @@ export function acoustics(book) {
         contact(1831, 0.152, 0.087, 0, 0.002)
         contact(1258, 0.135, 0.096, 0.099, 0.003)
         break
-      case 'restart':
-        rattle = 0
-        break
     }
   }
   function tick(state, enabled, look, altitude = 0) {
@@ -217,7 +236,8 @@ export function acoustics(book) {
     const v = Math.max(0, state.v),
       f = clamp(v / 40.5),
       land = 1 - altitude
-    score.update(state, altitude)
+    echo.gain.setTargetAtTime((look?.underpass || 0) * 0.873, t, 0.044)
+    score.update(state, altitude, events.update(look))
     const wind = clamp(0.727 + (look?.energy || 1) * 0.289 + 0.162 * Math.sin(t * 0.41), 0.42, 1.39)
     coast(look?.route?.region ?? state.route.region, altitude)
     air.gain.setTargetAtTime(

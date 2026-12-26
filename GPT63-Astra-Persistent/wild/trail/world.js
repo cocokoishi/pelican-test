@@ -20,6 +20,8 @@ import { chase } from '../film/chase.js'
 import { barriers } from '../coast/barriers.js'
 import { highlands } from '../venues/highlands.js'
 import { forest } from '../venues/forest.js'
+import { expressLine } from '../venues/train.js'
+import { overpass } from '../venues/viaduct.js'
 import { harbour } from '../venues/harbour.js'
 import { regatta } from '../venues/regatta.js'
 import { gulls } from '../venues/gulls.js'
@@ -78,6 +80,8 @@ export async function world(canvas, state, progress = () => {}, fault = console.
   const oceanLife = breach(scene)
   const flotilla = regatta(scene, water)
   const port = harbour(scene, water)
+  const crossing = overpass(scene)
+  const locomotive = expressLine(scene)
   const road = roadSurface(mirror)
   const surface = pavingRing(scene, road.coating, 9)
   const ridges = highlands(scene)
@@ -89,7 +93,7 @@ export async function world(canvas, state, progress = () => {}, fault = console.
   const lights = new Map(lightSites.map((site) => [site, [site]]))
   const openSea = []
   const tower = lighthouse(scene, lightSites[0])
-  const shadowBanks = [woods.bank, banks.bank, rails.metalwork, port.bank]
+  const shadowBanks = [woods.bank, banks.bank, rails.metalwork, port.bank, crossing.bank]
   const shadowSets = [land.root, signals.host, tower.root]
   let lastRegion = null
   const metrics = { w: 0, h: 0, scale: 1 }
@@ -147,6 +151,10 @@ export async function world(canvas, state, progress = () => {}, fault = console.
     flotilla.update(s, bank, config, camera, h)
     port.update(s, bank, config, camera, h)
     birds.update(s, bank, camera)
+    const bridge = crossing.update(s, bank, camera, h)
+    config.rail = locomotive.update(s, bank, bridge, config.dark)
+    config.underpass = bridge.inside
+    if (oceanLife.pool.visible) config.whale = { age: oceanLife.water.z, index: oceanLife.active.split }
     water.move(t, bank, config, reefs, tower.echo)
     sun.center(0, 0.896 + lift, 0)
     sun.advance(t)
