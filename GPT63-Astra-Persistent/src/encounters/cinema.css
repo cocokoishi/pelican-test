@@ -1,0 +1,108 @@
+body.showing :is(header, footer, #event, #arrived, #cover, #toast, #storyFade) {
+  display: none !important;
+}
+#cinema {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  color: white;
+  touch-action: manipulation;
+}
+#cinemaStill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: #0b2036;
+  object-fit: contain;
+}
+#cinemaBar,
+#cinemaControls,
+.cinemaRight {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#cinemaBar,
+#cinemaControls {
+  position: absolute;
+  transition: opacity 0.25s;
+}
+#cinemaBar {
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: var(--top) var(--gap) 44px;
+  background: linear-gradient(#0b2036b0, transparent);
+}
+#cinemaTitle {
+  font-size: 17px;
+  font-weight: 800;
+  text-shadow: 0 2px 4px #102a4988;
+}
+.cinemaRight {
+  margin-left: auto;
+}
+.cinemaButton {
+  color: white;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #112e49be;
+  flex: none;
+}
+#cinemaControls {
+  height: 58px;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: var(--bottom);
+  background: #102944dc;
+  border: 1px solid #ffffff54;
+  padding: 7px 9px;
+  border-radius: 40px;
+  width: min(670px, 90vw);
+}
+#cinemaPlay {
+  background: var(--orange);
+}
+#cinemaSeek {
+  accent-color: #ffad31;
+  touch-action: none;
+  height: 36px;
+  margin: 0;
+  min-width: 0;
+  flex: 1;
+}
+#cinemaTime {
+  font: 14px Ride;
+  letter-spacing: 0.045em;
+  white-space: nowrap;
+}
+#cinema.asleep {
+  cursor: none;
+}
+#cinema.asleep :is(#cinemaBar, #cinemaControls) {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (max-width: 500px) {
+  #cinemaTitle {
+    font-size: 13px;
+  }
+  #cinemaTime {
+    font-size: 11px;
+  }
+  #cinemaControls,
+  .cinemaRight {
+    gap: 6px;
+  }
+  .cinemaButton {
+    width: 36px;
+    height: 36px;
+  }
+  #cinemaControls {
+    height: 50px;
+    padding: 6px;
+    width: 93vw;
+  }
+}

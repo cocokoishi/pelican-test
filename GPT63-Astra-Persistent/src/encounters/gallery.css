@@ -349,3 +349,17 @@ body.unavailable #cover span {
     top: 54px;
   }
 }
+
+#storyBook .storyActions .miniMovie {
+  background: var(--navy);
+  color: white;
+}
+#storyBook .storyActions .miniMovie svg {
+  stroke: currentColor;
+  fill: none;
+  width: 18px;
+  height: 18px;
+}
+#storyBook .storyActions .miniMovie:hover {
+  background: #235677;
+}

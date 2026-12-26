@@ -1,3 +1,4 @@
+import { cinema } from './encounters/cinema.js'
 import { fallback } from './encounters/gallery.js'
 import { encounterAt } from './encounters/schedule.js'
 import { mailFraming } from './delivery.js'
@@ -19,7 +20,7 @@ const context = canvas.getContext('webgl2', {
 if (context) {
   start(new T.WebGLRenderer({ canvas, context, antialias: true }))
 } else {
-  fallback(cover)
+  fallback(cover, cinema())
 }
 function start(renderer) {
   const { scene, camera, pose, landscape } = createScene(renderer)
@@ -27,7 +28,12 @@ function start(renderer) {
   const trip = journey(),
     sound = audio(),
     cam = rig(camera, renderer.domElement)
+  let invalidated = true
+  const theater = cinema({ renderer, scene, camera, pose, landscape }, trip, () => {
+    invalidated = true
+  })
   const options = {
+    cinema: theater,
     paused: matchMedia('(prefers-reduced-motion: reduce)').matches,
     speed: 1,
     light: 0,
@@ -46,7 +52,6 @@ function start(renderer) {
   }
   const hud = ui(trip, options, sound)
   const air = flightDeck({ canvas, camera, renderer, scene, sound, trip, hud, options, pose, landscape })
-  let invalidated = true
   function resize() {
     invalidated = true
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
@@ -64,6 +69,13 @@ function start(renderer) {
     const dt = Math.max(0, Math.min(0.25, (now - last) / 1000))
     last = now
     if (lost || document.hidden) {
+      requestAnimationFrame(draw)
+      return
+    }
+    if (theater.active) {
+      sound.tick(0, false, false)
+      theater.draw(invalidated)
+      invalidated = false
       requestAnimationFrame(draw)
       return
     }

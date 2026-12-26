@@ -5,6 +5,7 @@ const js = await build({
   entryPoints: ['src/main.js'],
   bundle: true,
   minify: true,
+  loader: { '.webp': 'dataurl', '.mp3': 'dataurl' },
   write: false,
   legalComments: 'inline',
 })
@@ -29,6 +30,8 @@ const page = template
       readFileSync('src/flight/flight.css', 'utf8') +
       '\n' +
       readFileSync('src/encounters/gallery.css', 'utf8') +
+      '\n' +
+      readFileSync('src/encounters/cinema.css', 'utf8') +
       '\n</style>',
   )
   .replace('COVERDATA', base64('src/cover.webp'))

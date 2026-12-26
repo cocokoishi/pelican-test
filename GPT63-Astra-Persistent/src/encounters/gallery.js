@@ -68,6 +68,12 @@ export function gallery(open, trip, options) {
           : canPlay
             ? '沿途奇遇'
             : '环岛剧照'
+    const trailer = options?.cinema
+      ? '<button data-show="trailer" class="miniMovie">' +
+        control('M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6m3-9q6 6 0 12') +
+        (canPlay ? '60 秒电影' : '60 秒配乐相册') +
+        '</button>'
+      : ''
     const actions = canPlay
       ? '<button class="accent" data-show="one">' +
         control('M7 4l13 8-13 8z') +
@@ -89,7 +95,7 @@ export function gallery(open, trip, options) {
       </div>
       <div aria-live="polite"><div class="storyCaption"><h3 id="storyHeading"></h3><small id="storyRegion"></small></div>
       <p id="storyNote"></p></div>
-      <nav class="storyActions">${actions}<a id="saveStill">下载剧照 ↓</a></nav>
+      <nav class="storyActions">${trailer}${actions}<a id="saveStill">下载剧照 ↓</a></nav>
       ${active ? '<nav class="storyActions"><button class="active" data-show="continue">继续放映</button><button data-show="stop">结束放映</button></nav>' : ''}
       <p id="storyGuide">${guidance}</p>
      </section>
@@ -106,6 +112,10 @@ export function gallery(open, trip, options) {
         return
       }
       switch (b.dataset.show) {
+        case 'trailer':
+          dialog.close()
+          options.cinema.launch(() => show(position))
+          break
         case 'prev':
           choose(position - 1)
           break
@@ -163,14 +173,18 @@ export function gallery(open, trip, options) {
 }
 
 // The gallery uses the same pre-rendered views when no WebGL2 context is available.
-export function fallback(cover) {
+export function fallback(cover, cinema) {
   document.body.classList.add('unavailable')
   const dialog = $('dialog')
-  const album = gallery((title, html) => {
-    $('h2').textContent = title
-    $('#content').innerHTML = html
-    if (!dialog.open) dialog.showModal()
-  })
+  const album = gallery(
+    (title, html) => {
+      $('h2').textContent = title
+      $('#content').innerHTML = html
+      if (!dialog.open) dialog.showModal()
+    },
+    null,
+    { cinema },
+  )
   cover.querySelector('span').innerHTML =
     '此浏览器暂时无法启动 WebGL 2。启用硬件加速后可体验 3D 骑行。<button id="openStills">翻看 24 张环岛剧照</button>'
   $('#openStills').onclick = () => album.show()

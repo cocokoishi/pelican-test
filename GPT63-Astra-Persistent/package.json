@@ -18,7 +18,8 @@
     "encounters": "node scripts/encounters.mjs",
     "album": "node scripts/encounters.mjs --album",
     "stories": "node scripts/check-stories.mjs",
-    "storyfilm": "node scripts/story-film.mjs"
+    "storyfilm": "node scripts/story-film.mjs",
+    "cinema": "node scripts/check-cinema.mjs"
   },
   "dependencies": {
     "three": "0.180.0"
