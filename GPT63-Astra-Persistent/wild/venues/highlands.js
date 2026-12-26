@@ -38,8 +38,9 @@ const backRows = [
   297, 323, 353, 386, 423, 465, 514, 568, 633, 703, 788, 863, 942, 1043, 1155, 1285, 1440, 1620,
 ]
 const farRows = [
-  136, 157, 169, 182, 199, 224, 253, 279, 312, 357, 409, 446, 483, 519, 552, 596, 637, 681, 729, 781, 838,
-  903, 973, 1051, 1148, 1247, 1352, 1483, 1623, 1801,
+  136, 147, 157, 164, 169, 176, 182, 191, 199, 211, 224, 235, 246, 253, 267, 279, 297, 312, 331, 345, 357,
+  373, 393, 409, 426, 446, 465, 483, 502, 519, 534, 552, 571, 596, 615, 637, 659, 681, 702, 729, 751, 781,
+  816, 838, 903, 973, 1051, 1148, 1247, 1352, 1483, 1623, 1801,
 ]
 export function peak(s, v, side, region, base) {
   const ocean = side < 0
@@ -62,7 +63,7 @@ export function peak(s, v, side, region, base) {
     const broad = field(u * 0.579 - 0.446, v * 0.001967)
     const island =
       smooth(1 - land - 0.15, 1 - land + 0.11, broad - 0.051 * sin(v * 0.016)) *
-      smooth(0, 211, Math.abs(s - 83) + 0.295 * (v - 127))
+      smooth(341, 724, Math.abs(s - 37))
     return -21 + (14 + b * height) * island * rising + island * rough * 4.7
   }
   const foothill = (1 - smooth(103, 232, v)) * (11.614 + 8.102 * rough + 7.575 * sin(0.0181 * s))
@@ -99,7 +100,7 @@ export const lineLength = 192
 export function highlandPatch(k, side) {
   const d = k * lineLength
   const anchor = centre(d)
-  const n = side > 0 ? 39 : 27
+  const n = side > 0 ? 47 : 43
   const rows = side > 0 ? backRows : farRows
   const vertices = [],
     colors = [],
@@ -181,6 +182,9 @@ function ridgeline(uniforms) {
     uniform sampler2D layerNoise;
     uniform float desertSlope;
     uniform float surveyDatum;
+    uniform vec2 countryOrigin;
+    uniform float highSnow;
+    uniform vec3 distantSun;
     varying vec3 outcrop;
    ` +
       shader.fragmentShader
@@ -188,13 +192,27 @@ function ridgeline(uniforms) {
           '#include <map_fragment>',
           `
      #include <map_fragment>
-     vec4 rock=texture2D(layerNoise,vMapUv*.2361);
-     vec4 layer=texture2D(layerNoise,vMapUv*.8371+.03*rock.xy);
-     diffuseColor.rgb=diffuseColor.rgb*3.677+vColor.rgb*(.193+.114*layer.x);
      float elevation=outcrop.y+surveyDatum;
-     float seams=.799+.193*sin(.793*elevation+.714*rock.b)+.076*sin(3.41*elevation);
+     vec2 km=(countryOrigin+outcrop.xz+vec2(1.39,-.47)*elevation)/4096.;
+     vec4 broad=texture2D(layerNoise,km);
+     vec4 ravine=texture2D(layerNoise,2.*km+.004*broad.wy);
+     vec4 rock=texture2D(layerNoise,vMapUv*.03125+.008*ravine.zy);
+     vec4 layer=texture2D(layerNoise,vMapUv*.25+.003*rock.xy);
+     float sediment=.41*broad.z+.32*ravine.r+.19*rock.g+.08*layer.r;
+     float seams=.857+.143*sin(.793*elevation+1.77*sediment+.518*rock.b)+.076*sin(3.41*elevation);
+     float striations=smoothstep(.392,.671,sediment);
+     vec3 faceN=inverseTransformDirection(normalize(vNormal),viewMatrix);
+     float rib=smoothstep(.014,.842,abs(faceN.y));
+     float bare=1.-smoothstep(.12,.76,rib+.308*sediment);
+     vec3 mineral=mix(vec3(.126,.117,.094),vec3(.061,.074,.088),highSnow);
+     vec3 eroded=diffuseColor.rgb*3.677+vColor.rgb*(.193+.114*layer.x);
+     // Expose the darker strata wherever snow cannot settle.
+     diffuseColor.rgb=mix(eroded,(.69+.42*layer.g)*mineral/max(vec3(.034),vColor.rgb),bare*(.28+.646*highSnow));
      diffuseColor.rgb*=mix(1.,seams,desertSlope);
-     diffuseColor.rgb*=.691+.367*rock.x+.191*layer.b;
+     diffuseColor.rgb*=.498+.41*sediment+.303*striations+.176*rock.a;
+     float flank=clamp(.51+.46*dot(faceN,distantSun),.07,1.);
+     float belt=clamp(smoothstep(.44,.749,sediment)*.79+flank,.27,1.);
+     diffuseColor.rgb*=.64+.36*belt;
    `,
         )
         .replace(
@@ -208,12 +226,16 @@ function ridgeline(uniforms) {
           '#include <opaque_fragment>',
           `
      float dist=length(vViewPosition);
-     float dryAir=smoothstep(39.,427.,outcrop.y);
-     float haze=max(.0,dist-6.)*mountainDensity*(1.-.52*dryAir);
-     float highHaze=.91*(1.-exp(-haze*1.17));
-     vec3 aerial=mix(marineFog,marineFog*vec3(.546,.704,.886),dryAir);
+     float dryAir=smoothstep(7.,207.,elevation);
+     float haze=max(.0,dist-19.)*mountainDensity*(1.-.57*dryAir);
+     float highHaze=.941*(1.-exp(-haze*.897));
+     float recession=1.-exp(-.783*haze);
+     vec3 reflectedAir=marineFog*vec3(.444,.541,.632);
+     vec3 aerial=mix(reflectedAir,marineFog,.872*recession*(1.-.337*dryAir));
+     float softness=1.-smoothstep(488.,1051.,dist);
+     aerial*=1.+(.14*(sediment-.5)+.108*(flank-.5))*softness;
      outgoingLight=mix(outgoingLight,aerial,highHaze);
-     outgoingLight=mix(outgoingLight,marineFog,smoothstep(1015.,1820.,dist));
+     outgoingLight=mix(outgoingLight,marineFog,smoothstep(991.,1744.,dist));
      #include <opaque_fragment>
    `,
         )
@@ -228,6 +250,9 @@ export function highlands(parent) {
     layerNoise: { value: grain() },
     desertSlope: { value: 0 },
     surveyDatum: { value: 0 },
+    countryOrigin: { value: new T.Vector2() },
+    highSnow: { value: 0 },
+    distantSun: { value: V() },
   }
   const m = ridgeline(air)
   const tiles = new Map()
@@ -259,6 +284,9 @@ export function highlands(parent) {
     }
     root.position.copy(origin).negate()
     air.surveyDatum.value = origin.y
+    air.countryOrigin.value.set(origin.x % 4096, origin.z % 4096)
+    air.highSnow.value = cfg.ice || 0
+    air.distantSun.value.copy(spec.sun)
     air.marineFog.value.set(spec.fog)
     air.mountainDensity.value = spec.density * 0.711
     air.desertSlope.value = clamp(cfg.desert)

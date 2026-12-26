@@ -1,6 +1,7 @@
 // Isolate the scenery light transport from textures, tone mapping and the
 // eye-level camera. Compare a lit receiver with a surveyed shadow position.
 import { build } from 'esbuild'
+import { assetTable } from './assets.mjs'
 import { chromium } from 'playwright-core'
 import { strict as assert } from 'node:assert'
 const shader = await build({
@@ -15,7 +16,17 @@ const shader = await build({
  import {regatta} from './wild/venues/regatta.js'
  import {skyUniforms,daylightSpec} from './wild/lib/daylight.js'
  import {ocean} from './wild/coast/ocean.js'
- import {locationAt} from './wild/race/course.js'
+ import {anchorage} from './wild/venues/survey.js'
+ import {locationAt,LEG} from './wild/race/course.js'
+ import {installAssets,warmTextures} from './wild/lib/stock.js'
+ import {highlands} from './wild/venues/highlands.js'
+ import {harbour} from './wild/venues/harbour.js'
+ import {roadSurface,pavingRing} from './wild/coast/asphalt.js'
+ import {roadMirror} from './wild/coast/reflection.js'
+ import {roadPose} from './wild/coast/track.js'
+ window.check=async function(media){
+ installAssets(media)
+ await warmTextures(Object.keys(media))
 
  const scene=new T.Scene()
  const renderer=new T.WebGLRenderer()
@@ -59,9 +70,31 @@ const shader = await build({
  sky.update(state,pose,view)
  shade.update(state,pose,air.current,[source],[])
  renderer.render(scene,view)
- window.check={mid,bright,issues:problems,programs:renderer.info.programs.length,error:gl.getError()}
+ const hills=highlands(scene)
+ const pier=harbour(scene,water)
+ const mirror=roadMirror(renderer,scene)
+ const road=roadSurface(mirror)
+ const surface=pavingRing(scene,road.coating,1)
+ const portSite=anchorage(22*LEG/320+1)
+ const test={clock:43,d:portSite.at}
+ const current=roadPose(test.d)
+ const config=locationAt(test.d)
+ hills.update(test,current.origin,air.current,config)
+ surface.place(test.d,current.origin)
+ road.set(current,test.clock,{...config,lift:0})
+ view.position.set(-18,12,6)
+ view.lookAt(portSite.origin.clone().sub(current.origin))
+ view.updateMatrixWorld(true)
+ pier.update(test,current,config,view,1080)
+ water.move(test.clock,current,config)
+ shade.update(test,current,air.current,[pier.bank],[])
+ renderer.render(scene,view)
+ const parts=pier.bank.root.children.filter(m=>m.visible).map(m=>m.name.split('/')[0])
+ const info={parts:[...new Set(parts)],mid,bright,issues:problems,programs:renderer.info.programs.length,error:gl.getError()}
  shade.dispose()
- renderer.dispose()`,
+ renderer.dispose()
+ return info
+ }`,
   },
   minify: true,
   bundle: true,
@@ -79,11 +112,16 @@ try {
     if (m.type() === 'error') errors.push(m.text().slice(0, 1000))
   })
   await page.addScriptTag({ content: shader.outputFiles[0].text })
-  const stats = await page.evaluate(() => window.check)
+  const media = assetTable('wild/assets', (k) =>
+    /^(land\/(rock_01|rocky_terrain_02|swell|asphalt_02|worn_asphalt)|masonry\/|ride\/linen)/.test(k),
+  )
+  const stats = await page.evaluate((media) => window.check(media), media)
   console.log(JSON.stringify({ stats, errors }, null, 2).slice(-3000))
   assert.deepEqual(errors, [])
   assert.deepEqual(stats.issues, [])
   assert.equal(stats.error, 0)
+  for (const id of ['roof', 'wall', 'glass', 'flags', 'lantern', 'walk'])
+    assert.ok(stats.parts.includes(id), id + ' was missing')
   assert.ok(stats.bright > 124 && stats.mid < stats.bright * 0.63)
 } finally {
   await browser.close()
