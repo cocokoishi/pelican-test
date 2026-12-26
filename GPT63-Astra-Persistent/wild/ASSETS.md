@@ -35,3 +35,45 @@ g++ -std=c++17 -O3 wild/tools/bake-sky.cpp -ljpeg -o /tmp/bake-sky
 车座、车把和邮包皮带使用 Rob Tuytel 制作的 [Brown Leather](https://polyhaven.com/a/brown_leather) 原始 1K 漫反射、法线和粗糙度贴图，采用 CC0 授权。车漆磨损、金属氧化、棉布纹路及邮路徽记由本项目生成。
 
 帆布的法线来自 [Rough Linen](https://polyhaven.com/a/rough_linen)，摄影为 colormass，处理为 Rico Cilliers。纹理来自 Poly Haven，采用 CC0 授权。
+
+## 海岸的实景扫描
+
+下列三维网格与摄影纹理均由 [Poly Haven](https://polyhaven.com/license) 以 CC0 发布。近处使用保留表面细节的网格，远处有相同轮廓和纹理坐标的简化版本。植被也保留了扫描素材中的不同植株。
+
+| 原始素材 | 贡献者 |
+| --- | --- |
+| [Coastal Cliff 01](https://polyhaven.com/a/coastal_cliff_01) | Rob Tuytel, Rico Cilliers |
+| [Coast Land Rocks 02](https://polyhaven.com/a/coast_land_rocks_02) | Rob Tuytel, Rico Cilliers |
+| [Coast Rocks 02](https://polyhaven.com/a/coast_rocks_02) | Rob Tuytel, Rico Cilliers |
+| [Rock 09](https://polyhaven.com/a/rock_09) | Jenelle van Heerden |
+| [Boulder 01](https://polyhaven.com/a/boulder_01) | Rico Cilliers |
+| [Namaqualand Boulder 03](https://polyhaven.com/a/namaqualand_boulder_03) | Jenelle van Heerden, Dario Barresi |
+| [Namaqualand Cliff 02](https://polyhaven.com/a/namaqualand_cliff_02) | Dario Barresi, Rico Cilliers |
+| [Shrub 03](https://polyhaven.com/a/shrub_03) | Rico Cilliers |
+| [Flower Gazania](https://polyhaven.com/a/flower_gazania) | James Ray Cock, Jenelle van Heerden |
+| [Crystalline Iceplant](https://polyhaven.com/a/crystalline_iceplant) | James Ray Cock, Jenelle van Heerden |
+| [Asphalt 02](https://polyhaven.com/a/asphalt_02) | Rob Tuytel |
+| [Worn Asphalt](https://polyhaven.com/a/worn_asphalt) | Amal Kumar |
+| [Coast Sand 01](https://polyhaven.com/a/coast_sand_01) | Rob Tuytel |
+| [Rock 01](https://polyhaven.com/a/rock_01) | Rob Tuytel |
+| [Coast Land Rocks 01](https://polyhaven.com/a/coast_land_rocks_01) | Rob Tuytel, Rico Cilliers |
+| [Rocky Terrain 02](https://polyhaven.com/a/rocky_terrain_02) | Amal Kumar |
+| [Grass Ground](https://polyhaven.com/a/grass_ground) | Charlotte Baglioni |
+
+### 重新打包
+
+常规构建和离线游玩使用仓库中已处理好的素材。要从 Poly Haven 的原文件重新生成资产，在本项目根目录运行下列命令。示例使用 1K glTF，沥青表面使用 2K 纹理。三维素材在 `scans/<id>/<id>.gltf`，贴图放在同级的 `textures` 子目录中。单独的地表贴图放在 `textures` 目录中。
+
+```sh
+FORCE=1 node wild/tools/bake-scans.mjs scans
+g++ -std=c++17 -O3 wild/tools/bake-pbr.cpp -lwebp -ljpeg -o /tmp/bake-pbr
+/tmp/bake-pbr textures/asphalt_02 2k wild/assets/land/asphalt_02
+/tmp/bake-pbr scans/rock_09/textures/rock_09 1k wild/assets/geology/rock_09
+/tmp/bake-pbr scans/shrub_03/textures/shrub_03 1k wild/assets/botany/shrub_03 textures/shrub_03_alpha_1k.jpg
+```
+
+`-c` 纹理保留原始漫反射和局部遮蔽。带透明边缘的植物另有 Alpha 遮罩。`-m` 纹理用红、绿通道存法线方向，蓝通道存粗糙度。模型以 [meshoptimizer](https://github.com/zeux/meshoptimizer) 压缩并逐个回读校验。解码器采用 MIT 授权。
+
+## 海浪
+
+`tools/swell.cpp` 从方向性波谱生成小尺度的海面高度和斜率。使用 C++17 和 libwebp 编译，在 `wild/assets/land` 中运行。大尺度波浪的相位和白浪在 `coast/ocean.js` 中实时计算。

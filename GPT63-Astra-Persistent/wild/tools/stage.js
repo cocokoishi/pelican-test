@@ -1,3 +1,8 @@
+import { roadAssets, roadSurface, pavingRing } from '../coast/asphalt.js'
+import { roadPose } from '../coast/track.js'
+import { reflected, roadMirror } from '../coast/reflection.js'
+import { ocean, waterAssets } from '../coast/ocean.js'
+import { warmScan } from '../lib/scan.js'
 import { courier } from '../trail/rider.js'
 import { bicycle } from '../cycle/bicycle.js'
 import { drive } from '../cycle/drive.js'
@@ -75,7 +80,8 @@ function floor(root, cloth = 0x313534) {
 }
 window.studyAssets = (s) => {
   const all = [daylightSpec(s.light || 'surf').file]
-  if (s.subject) all.push(...sheet)
+  if (s.subject && !['sea', 'tarmac', 'coast'].includes(s.subject)) all.push(...sheet)
+  if (['road', 'sea', 'tarmac', 'coast'].includes(s.subject)) all.push(...waterAssets, ...roadAssets)
   if (['wheel', 'drive', 'frame', 'cycle', 'team', 'road'].includes(s.subject)) all.push(...rideTextures)
   return all.filter((k) => !(k in store))
 }
@@ -83,7 +89,12 @@ let mode = null,
   motion = null
 window.study = async (s, images) => {
   Object.assign(store, images)
-  await warmTextures(Object.keys(images))
+  await Promise.all([
+    warmTextures(Object.keys(images).filter((x) => !x.endsWith('.bin'))),
+    ...Object.keys(images)
+      .filter((x) => x.endsWith('.bin'))
+      .map(warmScan),
+  ])
   console.log('Textures ready')
   const spec = await lighting.set(s.light || 'surf')
   const {
@@ -105,6 +116,7 @@ window.study = async (s, images) => {
   camera.updateMatrixWorld(true)
   if (subject !== mode) {
     stage.clear()
+    gl.shadowMap.autoUpdate = true
     mode = subject
     motion = null
     if (subject === 'instruments') demo(stage)
@@ -113,6 +125,35 @@ window.study = async (s, images) => {
       const bird = makeHead(stage, biological())
       bird.hinge.position.set(0, 0.5, 0)
       motion = (t, a, s) => bird.pose(t, s.nod || 0, s.lookAround || 0, s.incline ?? -0.176)
+    } else if (['sea', 'tarmac', 'road'].includes(subject)) {
+      const mirror = roadMirror(gl, scene)
+      const water = ocean(stage, lighting)
+      const road = roadSurface(mirror)
+      const surface = pavingRing(stage, road.coating)
+      const subjectRoot = new T.Group()
+      stage.add(subjectRoot)
+      let model
+      if (subject === 'road') model = courier(subjectRoot)
+      if (subject === 'tarmac') {
+        const material = new T.MeshStandardMaterial({ color: 0x186251, metalness: 0.442, roughness: 0.221 })
+        const cube = new T.Mesh(new T.BoxGeometry(0.661, 0.801, 0.66), material)
+        cube.castShadow = cube.receiveShadow = true
+        cube.position.y = 0.402
+        subjectRoot.add(cube)
+      }
+      reflected(subjectRoot)
+      motion = (t, a, s) => {
+        const distance = s.distance || 0
+        const pose = roadPose(distance, s.lane || 0)
+        subjectRoot.quaternion.copy(pose.rotation)
+        model?.animate(t, distance, { ...s, look: s.lookAround })
+        surface.root.visible = subject !== 'sea'
+        surface.place(distance, pose.origin)
+        road.set(pose, t, s)
+        water.move(t, pose, s, s.reefs)
+        lighting.advance(t)
+        mirror.capture(camera, pose.up, subject !== 'sea' && s.mirror !== false)
+      }
     } else if (subject === 'team' || subject === 'cycle') {
       const model = subject === 'cycle' ? bicycle(stage) : courier(stage)
       floor(stage, 0x564d43)

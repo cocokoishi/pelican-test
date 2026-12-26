@@ -18,32 +18,8 @@ const setups = {
     0.00356,
     1.05,
   ],
-  shore: [
-    'table_mountain_2',
-    0.6383057,
-    7.25,
-    0.2,
-    0xffedc7,
-    4.04,
-    0xc9dbef,
-    0.85,
-    0xc5d7df,
-    0.00351,
-    1.09,
-  ],
-  overcast: [
-    'aristea_wreck',
-    0.6263428,
-    47.15,
-    -1.36,
-    0xfff7e6,
-    1.28,
-    0xd7dfea,
-    1.09,
-    0xbacdce,
-    0.007,
-    1.04,
-  ],
+  shore: ['table_mountain_2', 0.6383057, 7.25, 0.2, 0xffedc7, 4.04, 0xc9dbef, 0.85, 0xc5d7df, 0.00351, 1.09],
+  overcast: ['aristea_wreck', 0.6263428, 47.15, -1.36, 0xfff7e6, 1.28, 0xd7dfea, 1.09, 0xbacdce, 0.007, 1.04],
   morning: [
     'kloofendal_38d_partly_cloudy',
     0.5994873,
@@ -170,6 +146,7 @@ export function skyUniforms() {
 export function daylight(renderer, scene) {
   const sky = skyUniforms()
   const active = dome(sky, false)
+  active.layers.enable(1)
   scene.add(active)
   const ambient = group(scene, 'Environmental illumination')
   const sun = new T.DirectionalLight(0xffffff)
@@ -186,6 +163,7 @@ export function daylight(renderer, scene) {
   const horizon = new T.DirectionalLight(0xfff8ee, 0.49)
   horizon.position.set(3.7, 1.2, 3.2)
   ambient.add(sun, sun.target, bounce, horizon, horizon.target)
+  ambient.traverse((o) => o.layers.enable(1))
   const probeScene = new T.Scene()
   const probeDome = dome(sky, true)
   probeScene.add(probeDome)
