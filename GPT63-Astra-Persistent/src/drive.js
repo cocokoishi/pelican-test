@@ -1,4 +1,4 @@
-import {T,V,egg,rod,group,mat,ring} from './shape.js'
+import {T,mat} from './shape.js'
 // The upper and lower chain runs are the common external tangents of
 // two sprockets. Sampling the loop by arc length keeps pin spacing fixed.
 export function transmission(p){

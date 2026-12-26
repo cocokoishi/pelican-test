@@ -1,32 +1,22 @@
-import {parade} from './parade.js'
-import {visitors} from './pilots.js'
-import {wardrobe} from './colors.js'
+import {createScene} from './scene.js'
+import {T} from './shape.js'
 import {photograph} from './souvenir.js'
-import {coast} from './coast.js'
-import {T,V,group,box,egg} from './shape.js'
-import {bicycle} from './bike.js'
-import {pelican} from './bird.js'
 import {journey} from './journey.js'
-import {ui,toast} from './ui.js'
+import {ui} from './ui.js'
 import {rig} from './camera.js'
 import {audio} from './audio.js'
-const scene=new T.Scene(),camera=new T.PerspectiveCamera(30,1,.1,220)
-const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
-document.body.appendChild(renderer.domElement)
-renderer.shadowMap.enabled=true
-renderer.shadowMap.type=T.PCFSoftShadowMap
-scene.background=new T.Color(0x87dff8)
-const sun=new T.DirectionalLight(0xffecd0,2.16)
-sun.position.set(5,8,4)
-sun.castShadow=true;sun.shadow.mapSize.set(2048,2048)
-Object.assign(sun.shadow.camera,{left:-4,right:4,top:6,bottom:-3,near:.5,far:20})
-sun.shadow.normalBias=.009;sun.shadow.bias=-.00016;sun.shadow.intensity=.76
-const sky=new T.HemisphereLight(0xe4faff,0xffdfda,1.63)
-const rim=new T.DirectionalLight(0xfff1c5,1.44);rim.position.set(-4,4,-5)
-scene.add(sun,sky,rim)
-const rider=group(scene)
-const ride=bicycle(rider),pedal=pelican(rider),wear=wardrobe(rider)
-const world=coast(scene,sun,sky,rim),fly=visitors(scene),celebrate=parade(scene)
+const cover=document.querySelector('#cover')
+const canvas=document.createElement('canvas')
+const context=canvas.getContext('webgl2',{antialias:true,powerPreference:'high-performance',alpha:false})
+if(context){
+ start(new T.WebGLRenderer({canvas,context,antialias:true}))
+}else{
+ cover.querySelector('span').textContent='当前浏览器无法启动 WebGL 2。请启用硬件加速后重新打开，或观看附带的预览短片。'
+ document.body.classList.add('unavailable')
+}
+function start(renderer){
+ const {scene,camera,pose,landscape}=createScene(renderer)
+ document.body.appendChild(canvas)
 const trip=journey(),sound=audio(),cam=rig(camera,renderer.domElement)
 const options={
  paused:matchMedia('(prefers-reduced-motion: reduce)').matches,speed:1,light:0,
@@ -48,7 +38,7 @@ function resize(){
 resize();addEventListener('resize',resize)
 let last=0,nod=0
 function draw(now){
- const dt=Math.min(.25,(now-last)/1000)
+ const dt=Math.max(0,Math.min(.25,(now-last)/1000))
  last=now
  const old=trip.state()
  const moving=!options.paused&&!hud.open&&!document.hidden&&!old.finished
@@ -57,13 +47,14 @@ function draw(now){
  else if(old.route!==s.route)hud.arrived(old.route,s.route)
  const t=s.d/6,phase=-s.d/.8*.5-.9
  nod=Math.max(0,nod-dt*1.7)
- rider.rotation.x=.014*Math.sin(t*3.75)+.032*Math.sin(s.d*.0062)
- wear(trip.outfit);ride(s.d,phase);pedal(t,phase,Math.sin(nod*Math.PI))
- cam.update(dt,t);const night=world(s.d,t,camera,s,options.light)
- celebrate(s,t);s.inFrame=fly(s,t,camera);options.inFrame=s.inFrame
+ pose(s,t,phase,trip.outfit,Math.sin(nod*Math.PI))
+ cam.update(dt,t)
+ const {night,inFrame}=landscape(s,t,options.light)
+ options.inFrame=s.inFrame=inFrame
  document.body.classList.toggle("night",night>.55)
  hud.draw(s);sound.tick(t,moving,![2,3,5].includes(s.route.region))
  renderer.render(scene,camera)
+ if(!cover.hidden)cover.hidden=true
  requestAnimationFrame(draw)
 }
 document.addEventListener('visibilitychange',()=>{
@@ -71,4 +62,11 @@ document.addEventListener('visibilitychange',()=>{
  last=performance.now()
 })
 addEventListener('pagehide',trip.save)
+canvas.addEventListener('webglcontextlost',()=>{
+ trip.save()
+ cover.hidden=false
+ cover.querySelector('span').textContent='正在恢复 3D 画面…'
+})
+canvas.addEventListener('webglcontextrestored',()=>location.reload())
 draw(0)
+}

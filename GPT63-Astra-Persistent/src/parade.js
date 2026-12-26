@@ -1,6 +1,6 @@
 import {curvature} from './terrain.js'
-import {T,group,rod,mesh,box} from './shape.js'
-import {batch,round,cone} from './scenery.js'
+import {T,group,rod,mesh} from './shape.js'
+import {batch,round} from './scenery.js'
 // Short arrival procession. Pennants pass above both sides of the rider.
 export function parade(scene){
  const root=group(scene),gate=group(root)
@@ -14,7 +14,7 @@ export function parade(scene){
   const z=-2.325+i*.31
   rod(gate,0x3b4a4a,point(z),point(z+.31),.016)
   const flag=new T.BufferGeometry()
-  const [x,y,k]=point(z+.155)
+  const [,y,k]=point(z+.155)
   flag.setAttribute('position',new T.Float32BufferAttribute([...point(z),...point(z+.301),-.116,y-.378,k],3))
   flag.computeVertexNormals();mesh(gate,flag,colors[i%colors.length])
  }

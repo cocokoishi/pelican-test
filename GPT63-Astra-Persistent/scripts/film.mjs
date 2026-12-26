@@ -2,7 +2,7 @@
 // FRAME_START, FRAME_END and FILM_DIR allow resuming an interrupted render.
 import {build} from 'esbuild'
 import {chromium} from 'playwright-core'
-import {mkdirSync,existsSync,writeFileSync,readFileSync} from 'node:fs'
+import {mkdirSync,existsSync,writeFileSync} from 'node:fs'
 const folder=process.env.FILM_DIR||'checks/frames'
 mkdirSync(folder,{recursive:true})
 const fps=30
@@ -22,7 +22,12 @@ const cuts=[
 ]
 const total=cuts.reduce((n,c)=>n+c[0]*fps,0)
 const start=+(process.env.FRAME_START||0),end=Math.min(total,+(process.env.FRAME_END||total))
-const fixture=readFileSync('src/main.js','utf8').split('const hud=')[0]+`
+const fixture=`
+import {T} from './shape.js'
+import {createScene} from './scene.js'
+const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
+const {scene,camera,pose:animate,landscape}=createScene(renderer)
+
 camera.aspect=16/9;camera.updateProjectionMatrix()
 renderer.setSize(1280,720)
 window.capture=(leg,local,pose)=>{
@@ -31,10 +36,8 @@ window.capture=(leg,local,pose)=>{
  const [y,p,dist,h,x]=pose
  camera.position.set(x+Math.sin(y)*Math.cos(p)*dist,h+Math.sin(p)*dist,Math.cos(y)*Math.cos(p)*dist)
  camera.lookAt(x,h,0)
- rider.rotation.x=.014*Math.sin(t*3.75)+.032*Math.sin(d*.0062)
- ride(d,a);pedal(t,a,leg===0&&local>65&&local<65.65?Math.sin((local-65)*Math.PI/.65):0)
- world(d,t,camera,state,0)
- celebrate(state,t);fly(state,t,camera)
+ animate(state,t,a,0,leg===0&&local>65&&local<65.65?Math.sin((local-65)*Math.PI/.65):0)
+ landscape(state,t,0)
  renderer.render(scene,camera)
  return renderer.domElement.toDataURL('image/jpeg',.975).split(',')[1]
 }

@@ -1,4 +1,4 @@
-import {T,V,mesh} from './shape.js'
+import {T} from './shape.js'
 const C=c=>new T.Color(c)
 const times=[0,0,.2, 0,.1,.78, 0,.25,.84, .05,.2,.84, 0,.36,.21, .16,.58,1.55, 0,.36,2, 2,1.83,.7]
 const skyVert=`

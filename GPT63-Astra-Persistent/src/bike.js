@@ -1,6 +1,6 @@
 import {transmission} from './drive.js'
 import {postbag} from "./postbag.js"
-import {T,group,egg,box,rod,ring,tube,mesh} from './shape.js'
+import {T,group,egg,box,rod,ring,tube} from './shape.js'
 const teal=0x009e94,ink=0x142739,ivory=0xffe7b4,rubber=0x253344,leather=0x993d22
 const metal=(color,metalness=.45)=>new T.MeshStandardMaterial({color,metalness,roughness:.28})
 const chrome=metal(0xd4e4ec),brass=metal(0xffb750,.32)

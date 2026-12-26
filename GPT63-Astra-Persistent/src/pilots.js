@@ -1,4 +1,4 @@
-import {T,V,mesh,group,box,rod,egg,tube} from './shape.js'
+import {T,V,mesh,group,rod,tube} from './shape.js'
 import {batch,round,cone} from './scenery.js'
 export const pilots=[
  ['海鹦','泡泡','每天把一条小鱼藏在左翼下面，当作紧急午餐。'],

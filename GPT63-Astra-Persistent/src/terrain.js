@@ -1,4 +1,4 @@
-import {T,V,mesh,group,rod,box} from './shape.js'
+import {T,mesh,group,box} from './shape.js'
 import {batch,cone,round} from './scenery.js'
 const leaf=new T.SphereGeometry(1,8,6)
 const crag=new T.IcosahedronGeometry(1)

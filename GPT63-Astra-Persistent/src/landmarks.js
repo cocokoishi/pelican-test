@@ -1,4 +1,4 @@
-import {T,V,group,mesh,egg,rod,box,ring,tube,loft} from './shape.js'
+import {T,group,mesh,rod,box,tube} from './shape.js'
 import {batch,round,cone,lighthouse,sailboat} from './scenery.js'
 import {routes} from './routes.js'
 const navy=0x183850,white=0xfff9e5,red=0xf74b2d,gold=0xffbd31,bark=0x8d5135,green=0x259475,teal=0x148ca6

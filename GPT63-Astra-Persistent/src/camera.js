@@ -1,4 +1,4 @@
-import {T,V} from './shape.js'
+import {T} from './shape.js'
 const views=[
  ['追风侧拍',.375,.08,1,2.11],
  ['迎面跟拍',1.05,.058,1.02,2.16],

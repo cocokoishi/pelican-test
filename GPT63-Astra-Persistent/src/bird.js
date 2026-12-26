@@ -1,4 +1,4 @@
-import {T,V,group,egg,rod,ring,tube,loft,mesh,link} from './shape.js'
+import {T,group,egg,rod,ring,loft,mesh,link} from './shape.js'
 import {crank} from './bike.js'
 const snow=0xfff9e9,cream=0xffefcf,orange=0xff8b13,red=0xf4371e,navy=0x172c48,gold=0xffbc35
 function streamer(parent,y,z,len,width,offset){

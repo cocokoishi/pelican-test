@@ -1,4 +1,4 @@
-import {T,V,group,mesh,egg,rod,box,ring,tube} from './shape.js'
+import {T,group,mesh,rod,box,ring} from './shape.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 let seed=139
 export const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)

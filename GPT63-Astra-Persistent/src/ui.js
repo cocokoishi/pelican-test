@@ -1,9 +1,10 @@
-import {pilots,flightAt} from './pilots.js'
+import {passport} from './passport.js'
+import {pilots} from './pilots.js'
 import cards from './atlas.json' with {type:'json'}
 import {palettes,paint} from './colors.js'
 import {position,stops,visits} from './journey.js'
 import {stamp} from './stamps.js'
-import {LEG,total,routes,regions,section} from './routes.js'
+import {LEG,routes,regions} from './routes.js'
 const $=q=>document.querySelector(q)
 const icons={
  sound:'<path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6m3-9q6 6 0 12"/>',
@@ -72,9 +73,17 @@ export function ui(trip,options,sound){
   }
   pick.click()
  }
+ async function poster(){
+  open('旅行海报','<p>正在装订旅程…</p>')
+  try{
+   const data=await passport(trip)
+   if(!dialog.open||$('h2').textContent!=='旅行海报')return
+   open('旅行海报',`<img class="snapshot" src="${data}" alt="旅行海报"><nav><button data-action="atlas">路线</button><a href="${data}" download="Pelican-环岛邮记.jpg">下载海报 ↓</a></nav>`)
+  }catch{open('旅行海报','<p>图片暂时无法载入，请重新打开手记再试。</p>')}
+ }
  function atlas(){
   const s=trip.state(),n=Math.floor(trip.progress/LEG)
-  open('旅行手记',`<nav><button class="active" data-action="atlas">路线</button><button data-action="letters">明信片 · ${n}</button><button data-action="badges">邮戳</button><button data-action="paint">装扮</button><button data-action="album">合影</button><button data-action="guide">指南</button>
+  open('旅行手记',`<nav><button class="active" data-action="atlas">路线</button><button data-action="letters">明信片 · ${n}</button><button data-action="badges">邮戳</button><button data-action="paint">装扮</button><button data-action="album">合影</button><button data-action="guide">指南</button><button data-action="poster">海报</button>
    ${s.preview?'<button class="accent" data-action="back">回到主线</button>':''}</nav>
    <p>主线 ${(trip.progress/1000).toFixed(2)} / 69.12 km　同行邮戳 ${trip.count} / 192</p>
    <p>点选路段可以试骑，试骑不影响主线进度。</p>`+
@@ -108,13 +117,13 @@ export function ui(trip,options,sound){
  function paintShop(){
   open('围巾与车漆',`<nav><button data-action="atlas">路线</button><button data-action="letters">明信片</button><button data-action="badges">邮戳</button><button class="active">装扮</button></nav>
    <p>完成每个地区，或集齐对应数量的金色邮戳，即可换上新的围巾与车漆。</p>
-   <div class="grid">${palettes.map(([name,c,_,bike],i)=>`
+   <div class="grid">${palettes.map(([name,c,,bike],i)=>`
     <button data-action="wear" data-i="${i}" class="tile ${trip.outfit===i?'current':''}" style="--c:${paint(c)}" ${trip.unlocked(i)?'':'disabled'}>
     <span class="swatch" style="background:linear-gradient(115deg,${paint(c)} 50%,${paint(bike)} 50%)"></span>${name}
     <small>${trip.outfit===i?'使用中':trip.unlocked(i)?'更换':i===8?'192 枚金戳':'完成第 '+i+' 区或 '+i*8+' 金戳'}</small></button>`).join('')}</div>`)
  }
  function finish(){
-  open('欢迎回家，派洛！',`<article class="post"><strong>69.12 KM　·　24 封信全部送达</strong><p>${routes.at(-1).letter}</p>一路收获了 ${trip.count} 枚同行邮戳。</article><h3>重温这趟旅行</h3><nav><button class="accent" data-action="letters">读信</button><button data-action="atlas">自由骑行</button></nav>`)
+  open('欢迎回家，派洛！',`<article class="post"><strong>69.12 KM　·　24 封信全部送达</strong><p>${routes.at(-1).letter}</p>一路收获了 ${trip.count} 枚同行邮戳。</article><h3>重温这趟旅行</h3><nav><button class="accent" data-action="letters">读信</button><button data-action="atlas">自由骑行</button><button data-action="poster">保存海报</button></nav>`)
  }
  content.addEventListener('click',e=>{
   const btn=e.target.closest('button')
@@ -130,7 +139,7 @@ export function ui(trip,options,sound){
   }else if(a==='visit'||a==='back'){
    trip.visit(a==='back'?null:+btn.dataset.i);options.changeRoute();dialog.close()
    toast(a==='back'?'已回到主线':'自由试骑 · 在地图中返回主线')
-  }else ({atlas,guide,letters,badges,album,export:exportSave,import:importSave,paint:paintShop,close:()=>dialog.close()})[a]?.()
+  }else ({atlas,guide,letters,badges,album,poster,export:exportSave,import:importSave,paint:paintShop,close:()=>dialog.close()})[a]?.()
  })
  dialog.onclick=e=>{
   const b=dialog.getBoundingClientRect()

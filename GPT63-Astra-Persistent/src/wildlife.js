@@ -1,5 +1,5 @@
-import {T,V,group,mesh,egg,rod,box,ring,tube,loft} from './shape.js'
-import {batch,round,cone} from './scenery.js'
+import {group,rod,box} from './shape.js'
+import {batch,round} from './scenery.js'
 const white=0xfffcf2,navy=0x173553
 function gull(scene,mail){
  const g=group(scene),f=group(g)

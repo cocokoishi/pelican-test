@@ -1,5 +1,5 @@
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
-import {T,group,mesh,egg,rod,box,tube} from './shape.js'
+import {group,mesh,egg,rod,box,tube} from './shape.js'
 const leather=0x9c4122,trim=0x562921,honey=0xe88736,brass=0xffbc44
 function rounded(p,c,x,y,z,w,h,d,r){
  return mesh(p,new RoundedBoxGeometry(w,h,d,3,r),c,x,y,z)

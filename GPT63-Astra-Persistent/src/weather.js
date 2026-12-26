@@ -1,4 +1,4 @@
-import {T,V,group,mesh,egg,rod,box} from './shape.js'
+import {T,mesh} from './shape.js'
 // Individual leaves tumble in local wind. Distant movement is slower in screen space.
 export function weather(scene){
  const snow=new T.IcosahedronGeometry(1),petal=new T.SphereGeometry(1,7,5),tmp=new T.Object3D()
@@ -6,7 +6,7 @@ export function weather(scene){
  const flakes=new T.InstancedMesh(snow,material,560)
  const petals=new T.InstancedMesh(petal,material,130)
  for(const obj of [flakes,petals]){scene.add(obj);obj.frustumCulled=false}
- const c=new T.Color(),wind=new T.Color()
+ const c=new T.Color()
  let last=-1
  const lamp=new T.SpotLight(0xffdb87,0,10,.315,.69,1.47)
  lamp.position.set(1.37,1.774,0);lamp.target.position.set(5.6,.05,0)
