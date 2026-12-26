@@ -44,13 +44,13 @@ export function createScene(renderer, { instanceRider = false } = {}) {
   function pose(s, t, phase, outfit, nod, flight = null) {
     const y = flight?.y || 0,
       z = flight?.z || 0
-    bikePivot.position.set(0, dock + y, z)
+    bikePivot.position.set(flight?.x || 0, dock + y, z)
     bikePivot.rotation.set(flight?.roll || 0, flight?.yaw || 0, flight?.pitch || 0, 'YXZ')
     sun.position.set(5, 8 + y, 4 + z)
     sun.target.position.set(0, y, z)
     rider.rotation.x = 0.014 * Math.sin(t * 3.75) + 0.032 * Math.sin(s.d * 0.0062)
     wear(outfit)
-    ride(s.d, phase)
+    ride(s.ridge?.roll ?? s.d, phase, s.ridge?.pitch ?? 0, s.ridge?.frontRoll)
     pedal(t, phase, nod, flight)
   }
   const stories = encounters(scene)

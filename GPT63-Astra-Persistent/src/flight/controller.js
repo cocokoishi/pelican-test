@@ -549,7 +549,7 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
     trackingCamera(camera, f, shot)
     landscape(s, f.t, options.light)
     readout(f)
-    sound.tick(f.t, !frozen, ![2, 3, 5].includes(s.route.region), f.spread)
+    sound.tick(f.t, !frozen, ![2, 3, 5].includes(s.route.region), f.spread,s.route.region)
     const fadeIn = tourNumber > 1 ? Math.max(0, 1 - f.t / 0.58) : 0
     const fadeOut = tourNumber && tourNumber < 24 ? Math.max(0, 1 - (f.path.duration - f.t) / 0.58) : 0
     veil.style.opacity = Math.max(fadeIn, fadeOut)

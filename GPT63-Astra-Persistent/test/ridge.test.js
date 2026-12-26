@@ -125,3 +125,24 @@ test('Best rides survive older imports, a second tab and invalid scores without 
   assert.ok(saved.records.every((v) => !v))
   assert.equal(saved.gold, 0)
 })
+
+test('Axle rotations follow separate front and rear paths through a crest', () => {
+  const c = stage(8)
+  let before = c.road.at(0)
+  let distinct = 0
+  for (let i = 1; i < 7800; i++) {
+    const step = 1 / 12
+    const after = c.road.at(i * step)
+    for (const dir of [-1, 1]) {
+      const dx = step + dir * axle * (Math.cos(after.pitch) - Math.cos(before.pitch))
+      const dy = after.cy - before.cy + dir * axle * (Math.sin(after.pitch) - Math.sin(before.pitch))
+      const travel = dir === 1 ? after.frontRoll - before.frontRoll : after.roll - before.roll
+      assert.ok(Math.abs(travel - Math.hypot(dx, dy)) < 1e-6)
+    }
+    distinct = Math.max(distinct, Math.abs(after.frontRoll - after.roll))
+    before = after
+  }
+  // On smooth crests the wheels follow almost the same arc. Check the
+  // separation against the integration tolerance, not a minimum slope.
+  assert.ok(distinct > 100 * 1e-6)
+})

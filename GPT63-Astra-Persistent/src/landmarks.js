@@ -386,6 +386,12 @@ export function landmarks(scene) {
         m.root.rotation.y = dir === 1 ? -2.19 : -0.75
         m.root.scale.setScalar((kind === 'train' ? 1.06 : 1.635) + 0.09 * j)
       }
+      if (s.ridge) {
+        // Follow the riders along the high trestles on the far shore.
+        m.root.position.set(38 - ((s.d * 0.58 + 34 + j * 25.3) % 76), 0.34, -21 - (j % 2) * 7)
+        m.root.scale.setScalar(1.36)
+        m.root.rotation.y = j === 1 ? -0.24 : 0.087
+      }
       if (s.encounter) m.root.position.y -= s.encounter.focus * 9.2
       m.root.visible = background(m.root.position)
       m.animate(t)

@@ -1,3 +1,4 @@
+import { halfWheelbase, radius, crank } from './dimensions.js'
 import { transmission } from './drive.js'
 import { postbag } from './postbag.js'
 import { T, group, egg, box, rod, ring, tube } from './shape.js'
@@ -9,15 +10,14 @@ const teal = 0x009e94,
 const metal = (color, metalness = 0.45) => new T.MeshStandardMaterial({ color, metalness, roughness: 0.28 })
 const chrome = metal(0xd4e4ec),
   brass = metal(0xffb750, 0.32)
-export const radius = 0.8,
-  crank = 0.365
+export { radius, crank }
 export function bicycle(p) {
   const wheels = [],
     arms = []
   const bag = postbag(p),
     chain = transmission(p)
   for (const s of [-1, 1]) {
-    const wheel = group(p, s * 1.37, radius)
+    const wheel = group(p, s * halfWheelbase, radius)
     wheels.push(wheel)
     ring(wheel, rubber, 0, 0, 0, 0.726, 0.074)
     ring(wheel, ivory, 0, 0, 0, 0.698, 0.074)
@@ -45,14 +45,14 @@ export function bicycle(p) {
     seat = [-0.604, 1.72, 0],
     head = [1.005, 1.69, 0]
   for (const s of [-1, 1]) {
-    const axle = [-1.37, 0.8, 0.11 * s]
+    const axle = [-halfWheelbase, radius, 0.11 * s]
     rod(p, teal, axle, [-0.26, 0.76, 0.07 * s], 0.034)
     rod(p, teal, axle, [-0.604, 1.72, 0.03 * s], 0.034)
     tube(
       p,
       teal,
       [
-        [1.37, 0.8, 0.11 * s],
+        [halfWheelbase, radius, 0.11 * s],
         [1.26, 0.96, 0.11 * s],
         [1.08, 1.48, 0.1 * s],
         [1.05, 1.56, 0.03 * s],
@@ -126,7 +126,7 @@ export function bicycle(p) {
     let a = (i * 2 * Math.PI) / 5
     rod(drive, ink, [0, 0, 0], [0.21 * Math.cos(a), 0.21 * Math.sin(a), 0], 0.025)
   }
-  ring(p, ink, -1.37, 0.8, 0.165, 0.105, 0.021)
+  ring(p, ink, -halfWheelbase, radius, 0.165, 0.105, 0.021)
   for (const s of [-1, 1]) {
     const arm = group(p, -0.26, 0.76, s * 0.207)
     arms.push(arm)
@@ -138,10 +138,11 @@ export function bicycle(p) {
     box(pedal, 0xff9a21, 0, 0, 0.1 * s, 0.14, 0.029, 0.009)
     arm.userData.pedal = pedal
   }
-  return (distance, phase) => {
+  return (distance, phase, tilt = 0, frontDistance = distance) => {
     bag(distance / 6)
-    chain(distance)
-    for (const w of wheels) w.rotation.z = -distance / radius
+    chain(distance + radius * tilt)
+    wheels[0].rotation.z = -distance / radius - tilt
+    wheels[1].rotation.z = -frontDistance / radius - tilt
     drive.rotation.z = phase
     arms.forEach((a, i) => {
       a.rotation.z = phase + (1 - i) * Math.PI

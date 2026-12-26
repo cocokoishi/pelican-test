@@ -61,6 +61,7 @@ export function coast(scene, sun, sky, rim) {
     ground.material.color.set(s.region.road)
     hills.material.color.set(s.region.hill).lerp(new T.Color(0xffffff), 0.35)
     clouds.rotation.y = t * 0.006 + 0.026
+    ground.visible = !s.ridge
     surroundings(s.route.region, d, s)
     water(s, t, sky, night)
     ocean.visible = [2, 3, 5].includes(s.route.region)

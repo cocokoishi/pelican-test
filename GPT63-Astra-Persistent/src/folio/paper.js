@@ -1,3 +1,4 @@
+import { stars } from '../ridge/score.js'
 import photos from '../encounters/stills.json' with { type: 'json' }
 import { stories } from '../encounters/schedule.js'
 import { LEG, routes, regions } from '../routes.js'
@@ -232,9 +233,10 @@ function finish(c, trip) {
     ['珍藏金戳', trip.gold + ' / 192'],
     ['旅伴合影', trip.portraits.filter(Boolean).length + ' / 24'],
     ['飞行金翼', trip.records.filter((v) => rank(v) === 3).length + ' / 24'],
+    ['越野三星', trip.ridges.filter((v) => stars(v) === 3).length + ' / 24'],
   ]
   data.forEach(([title, value], i) => {
-    const y = 588 + i * 96
+    const y = 556 + i * 85
     line(c, 228, y + 26, 972, y + 26, '#f9cd764b', 2)
     label(c, title, 229, y, 42, ivory)
     latin(c, value, 972, y, 52, gold, 'right')
@@ -314,6 +316,8 @@ function seals(c, i, trip) {
   const color = paints[routes[i].region]
   line(c, 90, 1127, 1110, 1127, '#c3c7b3', 2)
   label(c, '同行邮戳', 91, 1203, 37, quiet)
+  const trail = trip.ridges[i]
+  if (trail) label(c, '越野最佳 ' + trail + ' 分', 666, 1203, 33, quiet, 'right')
   const best = trip.records[i]
   label(c, best ? '飞邮最佳 ' + best + ' 分' : '飞邮尚无纪录', 1110, 1203, 33, quiet, 'right')
   for (let j = 0; j < 8; j++) {

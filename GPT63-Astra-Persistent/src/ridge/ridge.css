@@ -1,0 +1,601 @@
+body.racing :is(header, footer, #toast, #arrived, #event, #storyFade) {
+  display: none !important;
+}
+#ridge {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  touch-action: none;
+  --dark: #102a42ee;
+  --plate: #fffdf2ec;
+  --pop: #008375;
+  color: var(--navy);
+}
+#ridge[data-cue='W'] {
+  --pop: #594aba;
+}
+#ridge[data-cue='T'] {
+  --pop: #ac5215;
+}
+#trailSurface,
+#trailVeil {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+#trailSurface {
+  cursor: pointer;
+}
+#trailVeil {
+  background: #071b37;
+  opacity: 0;
+  pointer-events: none;
+}
+#trailTop {
+  position: absolute;
+  left: var(--gap);
+  right: var(--gap);
+  top: var(--top);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+#trailTop > *,
+#trailCue,
+#trailJump {
+  pointer-events: auto;
+  box-shadow: 0 6px 23px #0a2a411c;
+  border: 1px solid #ffffff96;
+  background: var(--plate);
+  border-radius: 28px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+#trailPlace,
+#trailTools {
+  display: flex;
+  align-items: center;
+}
+#trailPlace {
+  padding: 7px 21px 7px 6px;
+  gap: 5px;
+}
+#trailPlace b,
+#trailPlace small {
+  display: block;
+  white-space: nowrap;
+}
+#trailPlace small {
+  font-size: 11px;
+  font-weight: 620;
+  color: #577381;
+}
+#trailPlace b {
+  font-size: 17px;
+  line-height: 1.45;
+}
+#trailTools {
+  padding: 5px 9px;
+  gap: 3px;
+}
+#ridge button {
+  font: inherit;
+  color: inherit;
+  touch-action: none;
+}
+#trailTop button {
+  height: 45px;
+  width: 45px;
+  border-radius: 50%;
+}
+#trailTop button:hover {
+  background: #0088ae14;
+}
+#ridge #trailPanel {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 22px;
+  min-width: 307px;
+  max-width: 37vw;
+  background: var(--dark);
+  color: white;
+  border-color: #ffffff56;
+  padding: 8px 18px 12px;
+  pointer-events: none;
+}
+#trailPanel > div {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  justify-content: space-between;
+}
+#trailPanel strong {
+  font-size: 19px;
+  font-weight: 800;
+  color: #ffcf6e;
+}
+#trailPanel small {
+  font-size: 13px;
+}
+#trailProgress {
+  margin-top: 5px;
+}
+#trailProgress i {
+  background: #698aa0;
+  border-radius: 3px;
+  height: 7px;
+  flex: 1;
+}
+#trailProgress i.hit {
+  background: #45debf;
+}
+#trailProgress i.perfect {
+  background: #ffcd61;
+}
+#trailProgress i.miss {
+  background: #eb6545;
+}
+#trailCue {
+  position: absolute;
+  left: var(--gap);
+  bottom: var(--bottom);
+  overflow: hidden;
+  padding: 12px 20px 18px;
+  border-radius: 22px;
+  width: clamp(300px, 28vw, 415px);
+  pointer-events: none;
+}
+#trailCue > div:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+#trailCue small {
+  font-size: 12px;
+  font-weight: 720;
+}
+#trailCommand {
+  color: var(--pop);
+  font-size: 19px;
+}
+.trailMeter {
+  height: 10px;
+  border-radius: 6px;
+  background: #16476e29;
+  position: relative;
+  margin-top: 6px;
+}
+.trailMeter > div {
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  left: 74%;
+  width: 16%;
+  border-radius: 5px;
+  background: var(--pop);
+}
+.trailMeter > div:after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 2px);
+  background: white;
+  border-radius: 2px;
+  top: -2px;
+  bottom: -2px;
+  width: 4px;
+}
+.trailMeter i {
+  background: #ff6032;
+  position: absolute;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border: 2px solid white;
+  box-shadow: 0 2px 4px #19355b33;
+}
+#trailCue.now {
+  box-shadow:
+    0 0 0 4px var(--pop),
+    0 5px 25px #13465b48;
+}
+#ridge #trailJump {
+  position: absolute;
+  right: var(--gap);
+  bottom: var(--bottom);
+  background: var(--pop);
+  border: 4px solid #ffffffed;
+  color: white;
+  display: flex;
+  flex-direction: column;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  box-shadow:
+    0 6px 0 #13234256,
+    0 9px 34px #0f284947;
+}
+#trailJump span {
+  display: flex;
+}
+#trailJump svg {
+  width: 35px;
+  height: 35px;
+  stroke-width: 2.5;
+}
+#trailJump strong {
+  font-size: 18px;
+}
+#trailJump.down {
+  transform: translateY(4px) scale(0.94);
+  filter: brightness(1.15);
+}
+#trailFeedback {
+  position: absolute;
+  top: calc(var(--top) + 82px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 17px;
+  color: var(--navy);
+  background: #ffda7bed;
+  border-radius: 99px;
+  pointer-events: none;
+  font-weight: 850;
+  box-shadow: 0 4px 22px #14375020;
+}
+body.hideTrail #ridge :is(#trailTop, #trailFeedback, #trailJump, #trailCue) {
+  visibility: hidden;
+}
+.trailHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.trailHeading b {
+  font-size: 18px;
+}
+#content .trailHeading button {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 22px;
+}
+.trailHeading button:last-child svg {
+  transform: scaleX(-1);
+}
+.trailHeading svg {
+  width: 17px;
+}
+.trailChoices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 15px;
+}
+#content .trailChoices button {
+  background: #fffef7;
+  border: 2px solid #d5e2dd;
+  border-radius: 19px;
+  display: block;
+  text-align: left;
+  padding: 5px;
+  min-width: 0;
+}
+#content .trailChoices button.current {
+  border-color: #e55b27;
+  background: #fff4dc;
+}
+.trailChoices img {
+  display: block;
+  width: 100%;
+  border-radius: 13px;
+}
+.trailChoices button div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 9px 3px;
+}
+.trailChoices small {
+  color: #4f697b;
+  font-size: 11px;
+}
+.trailChoices b {
+  font-size: 15px;
+}
+.ridgeRank {
+  color: #ee971c;
+  font-size: 18px;
+  letter-spacing: 0.05em;
+}
+.ridgeRank i {
+  color: #c8d7df;
+  font-style: normal;
+}
+.trailHow {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 8px;
+  margin-top: 22px;
+}
+.trailHow span {
+  font-size: 14px;
+  font-weight: 690;
+}
+.trailHow b {
+  display: inline-block;
+  padding: 5px 11px;
+  border-radius: 12px;
+  background: #008375;
+  color: white;
+}
+.trailHow span:nth-child(2) b {
+  background: #594aba;
+}
+.trailHow span:nth-child(3) b {
+  background: #ac5215;
+}
+.trailMedals {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+.trailMedals b {
+  font-size: 21px;
+}
+.trailMedals .ridgeRank {
+  font-size: 44px;
+}
+.trailScores {
+  margin: 17px auto 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+#content .trailScores button {
+  background: #eff4ee;
+  display: flex;
+  justify-content: space-between;
+  gap: 7px;
+  font-size: 13px;
+  padding: 9px 12px;
+  border-radius: 11px;
+}
+.trailScores small {
+  font:
+    14px Ride,
+    sans-serif;
+  color: #60798d;
+}
+.trailScores .ridgeRank {
+  font-size: 14px;
+}
+@media (max-width: 910px) {
+  #trailPanel {
+    min-width: 240px !important;
+  }
+  #trailPlace {
+    padding: 6px 14px 6px 2px;
+    gap: 2px;
+  }
+  #trailPlace b {
+    font-size: 15px;
+  }
+  #trailTop button {
+    width: 38px;
+    height: 38px;
+  }
+  #trailTools {
+    padding: 4px 6px;
+  }
+  #trailProgress {
+    gap: 2px !important;
+  }
+  #trailPanel small {
+    font-size: 11px;
+  }
+  #trailPanel strong {
+    font-size: 16px;
+  }
+}
+@media (max-width: 710px) {
+  #ridge #trailPanel {
+    top: calc(100% + 9px);
+    min-width: min(76vw, 315px) !important;
+    padding: 4px 14px 8px;
+    border-radius: 15px;
+  }
+  #trailFeedback {
+    top: calc(var(--top) + 123px);
+  }
+  #trailPlace small {
+    font-size: 10px;
+  }
+  #trailPlace b {
+    font-size: 13px;
+  }
+  #trailPlace {
+    border-radius: 22px;
+    padding-right: 10px;
+  }
+  #trailTop button {
+    height: 34px;
+    width: 34px;
+  }
+  #trailTop svg {
+    width: 19px;
+    height: 19px;
+  }
+  #trailTools {
+    gap: 0;
+    padding: 5px;
+  }
+  #trailCue {
+    min-width: 0;
+    width: min(62vw, 250px);
+    padding: 11px 14px 15px;
+    border-radius: 18px;
+  }
+  #trailCue small {
+    font-size: 10px;
+  }
+  #trailCue b {
+    font-size: 15px;
+  }
+  #trailCue > div:first-child {
+    gap: 4px;
+  }
+  #ridge #trailJump {
+    width: 82px;
+    height: 82px;
+    border-width: 3px;
+  }
+  #trailJump strong {
+    font-size: 15px;
+  }
+  #trailJump svg {
+    width: 28px;
+    height: 28px;
+  }
+  #trailProgress {
+    margin-top: 1px;
+  }
+  .trailScores {
+    grid-template-columns: 1fr;
+  }
+  .trailChoices {
+    gap: 6px;
+  }
+  #content .trailChoices button {
+    padding: 3px;
+    border-radius: 12px;
+  }
+  .trailChoices img {
+    border-radius: 8px;
+  }
+  .trailChoices small {
+    font-size: 9px;
+  }
+  .trailChoices b {
+    font-size: 12px;
+  }
+  .trailChoices button div {
+    padding: 6px 4px 0;
+  }
+  .trailHow b {
+    display: block;
+    text-align: center;
+  }
+  .trailHow span {
+    font-size: 13px;
+  }
+  .trailHow {
+    gap: 6px;
+  }
+}
+@media (max-width: 385px) {
+  #trailSound {
+    display: none;
+  }
+  #trailTools button {
+    width: 33px;
+  }
+  #trailCue small {
+    font-size: 9px;
+  }
+  #trailCue b {
+    font-size: 13px;
+  }
+}
+@media (max-height: 535px) and (orientation: landscape) {
+  #trailTop {
+    top: 9px;
+    left: 10px;
+    right: 10px;
+  }
+  #trailPlace b {
+    font-size: 13px;
+  }
+  #trailPlace small {
+    font-size: 9px;
+  }
+  #trailTop button {
+    width: 33px;
+    height: 33px;
+  }
+  #trailTools {
+    padding: 3px 6px;
+  }
+  #trailTop svg {
+    width: 17px;
+  }
+  #ridge #trailPanel {
+    top: auto;
+    min-width: 184px !important;
+    padding: 5px 12px 10px;
+  }
+  #trailPanel strong {
+    font-size: 13px;
+  }
+  #trailPanel small {
+    font-size: 10px;
+  }
+  #trailProgress {
+    margin-top: 3px;
+  }
+  #trailProgress i {
+    height: 5px;
+  }
+  #trailFeedback {
+    top: 62px;
+    font-size: 12px;
+    padding: 5px 13px;
+  }
+  #trailCue {
+    bottom: 10px;
+    left: 12px;
+    max-width: 224px;
+    padding: 6px 15px 13px;
+    border-radius: 15px;
+  }
+  #trailCue b {
+    font-size: 14px;
+  }
+  #trailCue small {
+    font-size: 10px;
+  }
+  #ridge #trailJump {
+    width: 69px;
+    height: 69px;
+    right: 14px;
+    bottom: 12px;
+    font-size: 13px;
+  }
+  #trailJump svg {
+    width: 22px;
+    height: 22px;
+  }
+  #trailJump strong {
+    font-size: 13px;
+  }
+}
+@media (max-height: 535px) and (max-width: 585px) and (orientation: landscape) {
+  #trailPanel small,
+  #trailSound,
+  #trailTime {
+    display: none;
+  }
+  #ridge #trailPanel {
+    min-width: 136px !important;
+  }
+  #trailPlace {
+    padding: 3px 9px 3px 3px;
+  }
+}

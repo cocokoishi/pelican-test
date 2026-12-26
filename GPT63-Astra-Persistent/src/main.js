@@ -1,3 +1,4 @@
+import { trailRaces } from './ridge/controller.js'
 import { atlasPlanet } from './planet/controller.js'
 import { keepsake } from './folio/book.js'
 import { cinema } from './encounters/cinema.js'
@@ -61,6 +62,10 @@ function start(renderer) {
     invalidated = true
   })
   options.planet = planet
+  const ridge = trailRaces({ scene, camera, pose, landscape, renderer }, trip, sound, options, hud, () => {
+    invalidated = true
+  })
+  options.ridge = ridge
   const air = flightDeck({ canvas, camera, renderer, scene, sound, trip, hud, options, pose, landscape })
   function resize() {
     invalidated = true
@@ -85,6 +90,12 @@ function start(renderer) {
     if (hud.open && document.querySelector('dialog .printActions')) {
       // Keep the exact pose and lighting of the exposed frame while a high-resolution copy is prepared.
       sound.tick(0, false, false)
+      requestAnimationFrame(draw)
+      return
+    }
+    if (ridge.active) {
+      ridge.draw(dt, invalidated)
+      invalidated = false
       requestAnimationFrame(draw)
       return
     }
@@ -142,7 +153,7 @@ function start(renderer) {
     options.inFrame = s.inFrame = inFrame
     document.body.classList.toggle('night', night > 0.55)
     hud.draw(s)
-    sound.tick(t, moving, ![2, 3, 5].includes(s.route.region))
+    sound.tick(t, moving, ![2, 3, 5].includes(s.route.region), 0, s.route.region)
     renderer.render(scene, camera)
     if (!lost && !cover.hidden) cover.hidden = true
     requestAnimationFrame(draw)

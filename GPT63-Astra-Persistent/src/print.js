@@ -106,7 +106,7 @@ export function addPrintButton(renderer, scene, camera, state) {
         const name =
           'Pelican-' +
           state.route.name +
-          (state.planet ? '-星球' : state.flight ? '-飞邮' : '') +
+          (state.planet ? '-星球' : state.ridge ? '-越野' : state.flight ? '-飞邮' : '') +
           '-3840.jpg'
         url = URL.createObjectURL(file)
         a.href = url

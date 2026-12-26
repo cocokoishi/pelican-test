@@ -1,14 +1,14 @@
 // The post road is a great circle about the Z axis. A clockwise heading
 // from the north of the screen runs along +X, the bicycle's forward axis.
 import { routes } from '../routes.js'
-import { radius } from '../bike.js'
+import { radius, halfWheelbase } from '../dimensions.js'
 
 export const count = routes.length
 export const tau = 2 * Math.PI
 export const arc = tau / count
 export const seaLevel = 9.72
 export const deck = 10.73
-export const halfAxle = 1.37
+export const halfAxle = halfWheelbase
 export const stepTime = 3
 export const wrap = (v, n = count) => ((v % n) + n) % n
 export const nearest = (v) => wrap(Math.floor(v + 0.5))

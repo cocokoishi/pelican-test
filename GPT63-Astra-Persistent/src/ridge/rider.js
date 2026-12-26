@@ -35,6 +35,7 @@ function rider(c) {
     s.x = s.t * speed
     const road = c.road.at(s.x)
     s.roll = road.roll
+    s.frontRoll = road.frontRoll
     s.landed = Math.max(0, s.landed - dt * 3.4)
     if (s.up) {
       const k = s.tick - takeoff

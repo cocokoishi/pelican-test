@@ -1,7 +1,10 @@
-// Original bicycle bell, freewheel clicks, surf and wind. No external audio.
+import { places } from './sound/places.js'
+// The bell and drivetrain are procedural. Place ambience is decoded from
+// the HTML's embedded audio only after the player opts in.
 export function audio() {
   let ctx,
     wind,
+    ambient,
     surf,
     enabled = false,
     last = -1,
@@ -30,6 +33,7 @@ export function audio() {
         src.start()
         return gain.gain
       }
+      ambient = places(ctx)
       wind = breeze(314)
       surf = breeze(1250)
     }
@@ -56,11 +60,12 @@ export function audio() {
       note(3375, 0.031, 0.376, dt)
     }
   }
-  function tick(t, active, water, air = 0) {
+  function tick(t, active, water, air = 0, region = null) {
     if (!ctx) return
     const on = enabled && active
     if (!on && !playing) return
     playing = on
+    ambient(on ? region : null, air)
     wind.setTargetAtTime(on ? 0.083 + air * 0.079 + 0.019 * Math.sin(t * 0.53) : 0, ctx.currentTime, 0.26)
     surf.setTargetAtTime(on && water ? 0.026 + 0.018 * Math.sin(t * 1.1) : 0, ctx.currentTime, 0.35)
     if (on && air < 0.7 && Math.floor(t * 6) !== last) {

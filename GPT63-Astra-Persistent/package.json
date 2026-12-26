@@ -24,7 +24,10 @@
     "assemble": "node scripts/assemble.mjs",
     "folio": "node scripts/check-folio.mjs",
     "starcards": "node scripts/planet-pictures.mjs",
-    "planet": "node scripts/check-planet.mjs"
+    "planet": "node scripts/check-planet.mjs",
+    "ridgecards": "node scripts/ridge-pictures.mjs",
+    "ridge": "node scripts/check-ridge.mjs",
+    "ambience": "node scripts/check-audio.mjs"
   },
   "dependencies": {
     "three": "0.180.0"

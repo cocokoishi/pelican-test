@@ -235,7 +235,7 @@ export function atlasPlanet(renderer, trip, sound, options, hud, invalidate) {
     lastRendered = nearest(clock.position)
     ready = true
     renderer.render(stage.scene, stage.camera)
-    sound.tick(clock.time, clock.running, false)
+    sound.tick(clock.time, clock.running, false, 0.21, routes[selected].region)
     dirty = false
   }
   function seek(i) {

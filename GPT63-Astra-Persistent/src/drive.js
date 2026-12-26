@@ -1,8 +1,9 @@
+import { halfWheelbase, radius as wheelRadius } from './dimensions.js'
 import { T, mat } from './shape.js'
 // The upper and lower chain runs are the common external tangents of
 // two sprockets. Sampling the loop by arc length keeps pin spacing fixed.
 export function transmission(p) {
-  const rear = new T.Vector2(-1.37, 0.8),
+  const rear = new T.Vector2(-halfWheelbase, wheelRadius),
     front = new T.Vector2(-0.26, 0.76)
   const R = 0.236,
     r = 0.118
@@ -44,7 +45,7 @@ export function transmission(p) {
     point = new T.Vector2(),
     next = new T.Vector2()
   return (distance) => {
-    const shift = ((distance * r) / 0.8) % h
+    const shift = ((distance * r) / wheelRadius) % h
     for (let j = 0; j < n; j++) {
       sample(j * h + shift, point)
       sample((j + 1) * h + shift, next)

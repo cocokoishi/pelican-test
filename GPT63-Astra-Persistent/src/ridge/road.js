@@ -1,7 +1,7 @@
-import { radius } from '../bike.js'
+import { radius, halfWheelbase } from '../dimensions.js'
 import { routes } from '../routes.js'
 
-export const axle = 1.37
+export const axle = halfWheelbase
 export const hz = 120
 export const dt = 1 / hz
 export { letterCount, maxPoints, stars } from './score.js'
@@ -99,6 +99,8 @@ export function profile(course) {
     }
     return { h, m }
   }
+  point.waves = waves
+  point.base = base
   return point
 }
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v))
@@ -134,8 +136,12 @@ export function track(course) {
   }
   const height = new Float64Array(length),
     angles = new Float64Array(length),
-    miles = new Float64Array(length)
-  let pitch = 0
+    frontMiles = new Float64Array(length),
+    rearMiles = new Float64Array(length)
+  let pitch = 0,
+    prevRear,
+    prevFront,
+    lastOffset
   for (let i = 0; i < length; i++) {
     const x = begin + i / samples
     let front, rear
@@ -147,13 +153,30 @@ export function track(course) {
     }
     height[i] = (front + rear) * 0.5
     angles[i] = pitch
-    if (i) miles[i] = miles[i - 1] + Math.hypot(1 / samples, height[i] - height[i - 1])
+    // When the bicycle pitches, the two axles travel slightly different
+    // distances on the same path. Integrate their true displacements.
+    const offset = axle * Math.cos(pitch)
+    if (i) {
+      const delta = offset - lastOffset
+      frontMiles[i] = frontMiles[i - 1] + Math.hypot(1 / samples + delta, front - prevFront)
+      rearMiles[i] = rearMiles[i - 1] + Math.hypot(1 / samples - delta, rear - prevRear)
+    }
+    prevRear = rear
+    prevFront = front
+    lastOffset = offset
   }
-  const zero = between(miles, 0)
+  const zero = between(rearMiles, 0),
+    zeroFront = between(frontMiles, 0)
   function at(x) {
     const cy = between(height, x)
     const vy = ((between(height, x + 0.057) - between(height, x - 0.057)) * course.speed) / 0.114
-    return { cy, vy, pitch: between(angles, x), roll: between(miles, x) - zero }
+    return {
+      cy,
+      vy,
+      pitch: between(angles, x),
+      roll: between(rearMiles, x) - zero,
+      frontRoll: between(frontMiles, x) - zeroFront,
+    }
   }
   return { at, point }
 }

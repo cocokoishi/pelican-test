@@ -1,3 +1,4 @@
+import { halfWheelbase } from './dimensions.js'
 import { T, mesh, group, box } from './shape.js'
 import { batch, cone, round } from './scenery.js'
 const leaf = new T.SphereGeometry(1, 8, 6)
@@ -190,7 +191,7 @@ export function terrain(scene, ground) {
   }
   deform(ground)
   const shadows = [occlusion(scene, 0, 6, 2.545, 0.18)]
-  for (const x of [-1.37, 1.37]) shadows.push(occlusion(scene, x, 1.763, 0.612, 0.64))
+  for (const x of [-halfWheelbase, halfWheelbase]) shadows.push(occlusion(scene, x, 1.763, 0.612, 0.64))
   const bank = new Map()
   return (r, d, s = {}) => {
     rim.value.set(-200, 200)
@@ -198,7 +199,7 @@ export function terrain(scene, ground) {
       if (s.flightTime < s.duration / 2) rim.value.y = (4.07 - s.flightTime) * s.velocity
       else rim.value.x = (s.land - s.flightTime - 1.34) * s.velocity
     }
-    for (const shadow of shadows) shadow.visible = !(s.altitude > 0.08)
+    for (const shadow of shadows) shadow.visible = !s.ridge && !(s.altitude > 0.08)
     bend.value = curvature(d)
     if (!bank.has(r)) {
       const root = group(scene),
@@ -219,9 +220,12 @@ export function terrain(scene, ground) {
     }
     for (const [id, entry] of bank) entry.root.visible = id === r
     const { road, land } = bank.get(r)
-    road.forEach((m, i) => (m.position.x = (i - 2) * 24 - (d % 24)))
+    road.forEach((m, i) => {
+      m.visible = !s.ridge
+      m.position.x = (i - 2) * 24 - (d % 24)
+    })
     land.forEach((m, i) => {
-      m.position.x = (i - 2) * 50 - ((d * 0.51) % 50)
+      m.position.x = (i - 2) * 50 - ((d * (s.ridge ? 1 : 0.51)) % 50)
       // Clear the shoulder for passing trains and boats without changing the road width.
       m.scale.z = 1 + (s.encounter?.focus || 0) * 1.93
     })

@@ -46,7 +46,7 @@ export function photograph(renderer, scene, camera, state) {
     ctx.stroke()
   }
   ctx.font = '29px Ride,sans-serif'
-  ctx.fillText(state.planet ? 'STAR' : 'AIR', 0, -10)
+  ctx.fillText(state.planet ? 'STAR' : state.ridge ? 'HILL' : 'AIR', 0, -10)
   ctx.fillText('MAIL', 0, 23)
   ctx.lineWidth = 2
   for (const i of [-1, 0, 1]) {
