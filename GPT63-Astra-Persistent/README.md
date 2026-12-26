@@ -79,6 +79,19 @@
 - 左右拖动星球或按方向键选站，上下拖动调视角，滚轮或双指缩放。双击复位。空格控制巡游，S 切换速度，B 按铃。
 - 按 **P** 可以保存星球明信片、无界面原图或长边 3840 像素的高清原图。H 隐藏界面，Esc 返回原来的位置。点「从这里试骑」会直接进入所选邮路的自由骑行。
 
+## 4K 壁纸
+
+[![派洛在星球桥上骑车](./art/planet.jpg)](./art/planet.jpg)
+
+十张照片都由 3D 场景直接绘制，长边 3840 像素。点下方片名可以查看原图。
+
+| 系列 | 横屏 | 竖屏 |
+| --- | --- | --- |
+| 环岛邮路 | [晴湾灯塔](./art/home.jpg) · [鲸的彩虹](./art/rainbow.jpg) | [极光鲸歌](./art/aurora.jpg) |
+| 小小星球 | [星球桥](./art/planet.jpg) · [八岛全景](./art/orbit.jpg) | [逐星特写](./art/stargazer.jpg) |
+| 山海越野 | [掠过麦浪](./art/fields.jpg) | [云端滑翔](./art/clouds.jpg) |
+| 飞邮挑战 | [峡湾相遇](./art/fjord.jpg) · [飞越邮环](./art/gateway.jpg) | |
+
 ## 立体纪念册
 
 按 **N**，或从「旅行手记」翻开纪念册。每站占一组跨页，左页是照片和奇遇，右页是信件、实际收集的邮戳、合影或当地邮印，还有飞邮最高分。尚未送达的信会保持封缄。封底记录全程统计。
@@ -144,6 +157,7 @@ npm run layout
 - `src/planet/` 用球面坐标构造邮路、岛屿和桥墩。自行车的两根轮轴落在同一条弦上，轮距、轮径和桥面半径共同决定车架高度。`npm run starcards` 可导出八张星球剧照。
 - `src/ridge/` 包含 24 条赛道、双轮接触计算、跳跃与滑翔、木桥、信封和评分。运行 `npm run ridgecards` 可以拍摄越野剧照。
 - 浏览器脚本默认使用 `/usr/bin/chromium`，可用 `CHROME_BIN` 指定其他 Chromium 可执行文件。测试快照写入 `checks/`。
+- `npm run wallpapers` 可在 `checks/wallpapers/` 重绘八张壁纸，`npm run print` 会在 `checks/print/` 拍摄余下两张奇遇照片，并核对画面与保存尺寸。
 - 修改地标后，运行 `npm run atlas` 从 3D 场景重新拍摄路线卡片，再构建网页。`npm run film` 会从真实场景渲染 1,170 张 1280 × 720 的短片帧，可用 `FRAME_START`、`FRAME_END` 和 `FILM_DIR` 限定范围或续渲。该命令不包含配乐。
 - `npm run encounters` 拍摄奇遇测试图。`npm run album` 更新放映页的剧照，`npm run aircards` 更新飞邮选站图。修改后需要重新构建。
 - `npm run airfilm` 和 `npm run storyfilm` 分别输出 840 帧飞邮短片和 1,800 帧奇遇短片，均为 1280 × 720、30 fps。两条命令支持相同的帧区间和目录变量。`SAMPLE=1` 可以先检查各镜头构图，请给样片单独的输出目录。完整渲染奇遇短片后，安装有 FFmpeg 和 ffprobe 的电脑可运行 `npm run assemble`，将画面和网页里的原声合并为 `checks/story-film/storybook.mp4`。

@@ -28,7 +28,8 @@
     "ridgecards": "node scripts/ridge-pictures.mjs",
     "ridge": "node scripts/check-ridge.mjs",
     "ambience": "node scripts/check-audio.mjs",
-    "layout": "node scripts/check-layout.mjs"
+    "layout": "node scripts/check-layout.mjs",
+    "wallpapers": "node scripts/wallpapers.mjs"
   },
   "dependencies": {
     "three": "0.180.0"
