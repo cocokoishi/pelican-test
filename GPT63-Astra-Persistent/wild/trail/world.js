@@ -175,6 +175,15 @@ export async function world(canvas, state, progress = () => {}, fault = console.
     expose()
     return shot
   }
+  function touchesPost(x, y) {
+    if (!lastRegion?.point || !pillar.root.visible) return false
+    const picker = new T.Raycaster()
+    picker.setFromCamera({ x, y }, lastRegion.camera)
+    const cast = picker.ray.applyMatrix4(pillar.pillar.matrixWorld.clone().invert())
+    const column = new T.Box3(V(-0.328, -0.07, -0.286), V(0.341, 1.331, 0.285))
+    const board = new T.Box3(V(-0.414, 1.331, -0.21), V(0.414, 1.714, -0.126))
+    return cast.intersectsBox(column) || cast.intersectsBox(board)
+  }
   function capture(s, { width = 3840, height = 2160, ...options } = {}) {
     const { w, h, scale } = metrics
     const k = Math.max(width / w, height / h)
@@ -212,6 +221,7 @@ export async function world(canvas, state, progress = () => {}, fault = console.
     metrics,
     fit,
     draw,
+    touchesPost,
     capture,
     sun,
     arrange,
