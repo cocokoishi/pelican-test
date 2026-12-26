@@ -158,6 +158,19 @@ function terrainSurface() {
        gold*=.741+.214*reach.a+(.129*stems-.14*lanes)*taper;
        vec3 thicket=turf*vec3(.64,.894,.414)*(.65+.746*clump.b)+vec3(.027,.043,.014);
        vec3 sandBed=mix(grit*vec3(1.931,.854,.347),outcrop*vec3(1.311,.879,.451),.273+.376*ridge);
+       // Thin aeolian streaks follow the dominant wind. A second set
+       // of longer mineral bands appears on the lee side of the dunes.
+       float skew=soilCoord.x*6.2831853/384.;
+       float ripplePhase=265.*skew+.793*soilCoord.y+12.67*reach.r+1.7*clump.g;
+       float dither=1.-smoothstep(.72,2.29,fwidth(ripplePhase));
+       float ripple=sin(ripplePhase)*dither;
+       float longCrest=sin(11.*skew+.331*soilCoord.y+.782*reach.y+.266*clump.b);
+       float gentle=sin(29.*skew+.113*soilCoord.y+.591*clump.r);
+       float braid=smoothstep(.163,.633,clump.y*.48+longCrest*.381+gentle*.221);
+       vec3 gypsum=mix(vec3(.894,.893,.834),vec3(1.244,1.071,.873),braid);
+       sandBed*=gypsum*(.886+.336*reach.z+.107*ripple+.093*gentle);
+       float till=smoothstep(.523,.833,clump.x+.212*reach.y);
+       gold*=mix(vec3(.846,.832,.911),vec3(1.114,1.044,.981),till);
        vec3 cover=mix(thicket,gold,vPatch.y);
        cover=mix(cover,sandBed,vPatch.z);
        diffuseColor.rgb=mix(diffuseColor.rgb,cover,coverage*(1.-.973*winter));

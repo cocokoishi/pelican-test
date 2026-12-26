@@ -33,6 +33,7 @@ const shader = await build({
  import {mills,millSites} from './wild/venues/mills.js'
  import {balloons} from './wild/venues/balloons.js'
  import {markers} from './wild/race/markers.js'
+ import {chaparral} from './wild/venues/chaparral.js'
  import {scrub} from './wild/venues/scrub.js'
  import {canyon} from './wild/venues/sandstone.js'
  import {campsite} from './wild/venues/campsite.js'
@@ -131,6 +132,7 @@ const shader = await build({
  const mill=mills(study)
  const silk=balloons(study)
  const succulent=scrub(study)
+ const hedge=chaparral(study)
  const redStone=canyon(study)
  const tents=campsite(study)
  const streams=cascades(study)
@@ -165,7 +167,7 @@ const shader = await build({
    survey.lamps.begin(p)
    glacier.update(s,p,view,480,season)
    if(glacier.bank?.root.visible)banks.push(glacier.bank)
-   for(const site of [grain,mill,silk,succulent,redStone,tents,streams,mountains,scopes,tea,festival]) {
+   for(const site of [grain,mill,silk,succulent,hedge,redStone,tents,streams,mountains,scopes,tea,festival]) {
      site.update(s,p,view,480)
      if(site.bank?.root.visible)banks.push(site.bank)
    }
@@ -225,6 +227,7 @@ try {
   for (const id of ['roof', 'wall', 'glass', 'flags', 'lantern', 'walk'])
     assert.ok(stats.parts.includes(id), id + ' was missing')
   for (const id of [
+    'sage',
     'foil',
     'engine',
     'arcade',

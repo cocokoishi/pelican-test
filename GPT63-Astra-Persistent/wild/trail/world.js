@@ -26,6 +26,7 @@ import { mills } from '../venues/mills.js'
 import { balloons } from '../venues/balloons.js'
 import { harvest } from '../venues/harvest.js'
 import { canyon, throat } from '../venues/sandstone.js'
+import { chaparral } from '../venues/chaparral.js'
 import { scrub } from '../venues/scrub.js'
 import { campsite } from '../venues/campsite.js'
 import { cascades } from '../venues/falls.js'
@@ -110,6 +111,7 @@ export async function world(canvas, state, progress = () => {}, fault = console.
   const fields = harvest(scene)
   const gorge = canyon(scene)
   const succulents = scrub(scene)
+  const broom = chaparral(scene)
   const tents = campsite(scene)
   const torrents = cascades(scene)
   const summits = easternRidge(scene)
@@ -189,6 +191,7 @@ export async function world(canvas, state, progress = () => {}, fault = console.
       skyRides,
       gorge,
       succulents,
+      broom,
       tents,
       torrents,
       summits,

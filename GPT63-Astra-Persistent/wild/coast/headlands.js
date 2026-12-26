@@ -94,6 +94,16 @@ export function upland(s, d, h, side, form) {
       1.083 * channel +
       1.722 * wave +
       smooth(13, 56, d) * (5.7 * cos(0.031 * d - 0.017 * s) + 7.15)
+  if (place === 3) {
+    // Oblique channels and the short eroded lips between them break up
+    // the old dune profile beyond the tractor track at the verge.
+    const drift = sin(0.107 * s + 0.13 * d + 0.717 * wave)
+    const shelly = cos(0.312 * s + 0.329 * d + 1.85 * drift)
+    const fine = sin(0.79 * s - 0.314 * d + 0.433 * shelly)
+    const channelCut = smooth(0.141, 0.89, drift + 0.231 * shelly)
+    crest += smooth(2.683, 16.71, d) * (0.313 * shelly + 0.184 * fine - 2.437 * channelCut + 1.049 * wave)
+    crest += smooth(22.4, 65.79, d) * (0.883 * drift + 1.738 * sin(0.066 * s - 0.159 * d + drift))
+  }
   if (form.tea > 0) crest = lerp(crest, terrace(s, d, side), form.tea * (1 - smooth(51.181, 69.88, d)))
   return lerp(h, (crest - 0.167) * smooth(0.3, 8.26, d), extend)
 }

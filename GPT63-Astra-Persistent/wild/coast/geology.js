@@ -3,7 +3,7 @@ import { pbr, shadeHook, materialPair } from '../lib/pbr.js'
 import { scan } from '../lib/scan.js'
 import { grove } from './instances.js'
 import { track, zoneAt } from './track.js'
-import { terrainPoint } from './terrain.js'
+import { terrainPoint, terrainContact } from './terrain.js'
 import { sectionLength } from './asphalt.js'
 import { landform } from './headlands.js'
 import { reservedWater } from '../venues/survey.js'
@@ -184,6 +184,36 @@ function fragments(add, s0, zone) {
     )
   }
 }
+export function scree(add, s0, zone) {
+  if (zone !== 2 && zone !== 3) return
+  const dry = zone === 3
+  const r = seed(31941 + s0 * 85379)
+  const n = dry ? 9 : 4
+  for (let i = 0; i < n; i++) {
+    const origin = s0 + sectionLength * r()
+    const d = 7.913 + 65.172 * r()
+    const size = (0.083 * d + 2.13) * (0.24 + 0.76 * r())
+    const form = landform(origin)
+    if (form.shelf < (dry ? 0.261 : 0.439) || (!dry && form.shelf > 0.89 && d < 34.28)) continue
+    const cap = 2 + Math.floor(5 * r())
+    for (let j = 0; j < cap; j++) {
+      const s = origin + signed(r) * size * (0.312 + 0.55 * j)
+      const y = d + signed(r) * size
+      const site = terrainContact(s, y, -1)
+      if (site.y < 1.491) continue
+      const dim = size * (j === 0 ? 1 : 0.14 + r() * 0.491)
+      site.y -= dim * 0.429
+      const shape = dry && r() > 0.196 ? red : rock
+      add(
+        shape,
+        site,
+        [0.156 * signed(r), r() * TAU, 0.139 * signed(r), 'YXZ'],
+        [dim * (0.771 + 0.68 * r()), dim * (0.817 + 0.882 * r()), dim],
+        C(dry ? 0xd78f64 : 0xb7ac94).multiplyScalar(0.746 + 0.531 * r()),
+      )
+    }
+  }
+}
 function berm(add, s0, zone) {
   if (zone === 2 || clearing(s0 + 22, 12, 1, 31) || landform(s0 + 22).tea > 0.54) return
   const rng = seed(82 + s0 * 319)
@@ -262,6 +292,7 @@ export function cliffs(parent) {
           region = zoneAt(s0)
         if (Math.abs(k - tile) <= 3) bank.collect(k, (add) => fragments(add, s0, region))
         bank.collect('berm' + k, (add) => berm(add, s0, region))
+        if (Math.abs(tile - k) <= 4) bank.collect('debris' + k, (add) => scree(add, s0, region))
         if (
           k % 2 === 0 &&
           !reservedWater(s0 + 18) &&
