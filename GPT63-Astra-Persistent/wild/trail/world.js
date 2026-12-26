@@ -32,6 +32,7 @@ import { cascades } from '../venues/falls.js'
 import { easternRidge } from '../venues/eastern.js'
 import { observatories } from '../venues/observatory.js'
 import { teaGardens } from '../venues/tea.js'
+import { lanterns } from '../venues/lanterns.js'
 import { glaciers } from '../venues/glaciers.js'
 import { harbour } from '../venues/harbour.js'
 import { regatta } from '../venues/regatta.js'
@@ -112,6 +113,7 @@ export async function world(canvas, state, progress = () => {}, fault = console.
   const summits = easternRidge(scene)
   const scopes = observatories(scene)
   const tea = teaGardens(scene)
+  const festoon = lanterns(scene, shade.lamps)
   const wind = mills(scene)
   const skyRides = balloons(scene)
   const lights = new Map(lightSites.map((site) => [site, [site]]))
@@ -177,6 +179,7 @@ export async function world(canvas, state, progress = () => {}, fault = console.
     const reefs = banks.place(s.d, bank, config, camera, h, islands)
     plants.place(s.d, bank, config, camera, h, t)
     woods.place(s, bank, config, camera, h)
+    shade.lamps.begin(bank)
     for (const feature of [
       fields,
       wind,
@@ -188,6 +191,7 @@ export async function world(canvas, state, progress = () => {}, fault = console.
       summits,
       scopes,
       tea,
+      festoon,
     ]) {
       const live = feature.update(s, bank, camera, h, sun.current)
       if (feature === torrents) config.cascade = live

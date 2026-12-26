@@ -38,6 +38,7 @@ const shader = await build({
  import {easternRidge} from './wild/venues/eastern.js'
  import {observatories} from './wild/venues/observatory.js'
  import {teaGardens} from './wild/venues/tea.js'
+ import {lanterns} from './wild/venues/lanterns.js'
  import {glaciers} from './wild/venues/glaciers.js'
  import {weather} from './wild/effects/weather.js'
  import {warmScan} from './wild/lib/scan.js'
@@ -74,6 +75,12 @@ const shader = await build({
  const gl=renderer.getContext(),data=new Uint8Array(4)
  const sample=(x)=>{gl.readPixels(x,64,1,1,gl.RGBA,gl.UNSIGNED_BYTE,data);return data[1]}
  const mid=sample(44),bright=sample(86)
+ shade.lamps.begin(pose)
+ shade.lamps.emit(pose.origin.clone().add(V(-2,2,0)),0xff9854,41.77,9)
+ shade.update({clock:.1,d:0},pose,{sun:dir,strength:2.64},[source],[])
+ renderer.render(scene,camera)
+ const evening=sample(44)
+ shade.lamps.begin(pose)
  const air={sky:skyUniforms(),current:daylightSpec('surf')}
  const water=ocean(scene,air)
  const fleet=regatta(scene,water)
@@ -125,6 +132,7 @@ const shader = await build({
  const mountains=easternRidge(study)
  const scopes=observatories(study)
  const tea=teaGardens(study)
+ const festival=lanterns(study,survey.lamps)
  const glacier=glaciers(study,water)
  const gust=weather(study)
  const course=markers(study)
@@ -146,9 +154,10 @@ const shader = await build({
    for(const [id,wind] of Object.entries(gust.fields))if(wind.mesh.visible)crossed.push(id)
    train.update(s,p,trainState,season.dark)
    const banks=[crossing.bank]
+   survey.lamps.begin(p)
    glacier.update(s,p,view,480,season)
    if(glacier.bank?.root.visible)banks.push(glacier.bank)
-   for(const site of [grain,mill,silk,succulent,redStone,tents,streams,mountains,scopes,tea]) {
+   for(const site of [grain,mill,silk,succulent,redStone,tents,streams,mountains,scopes,tea,festival]) {
      site.update(s,p,view,480)
      if(site.bank?.root.visible)banks.push(site.bank)
    }
@@ -170,8 +179,9 @@ const shader = await build({
  district(16*LEG+68)
  district(17*LEG+63)
  district(19*LEG+174)
+ district(22*LEG+7)
  survey.dispose()
- const info={crossed:[...new Set(crossed)],parts:[...new Set(parts)],mid,bright,issues:problems,programs:renderer.info.programs.length,error:gl.getError()}
+ const info={evening,crossed:[...new Set(crossed)],parts:[...new Set(parts)],mid,bright,issues:problems,programs:renderer.info.programs.length,error:gl.getError()}
  shade.dispose()
  renderer.dispose()
  return info
@@ -236,6 +246,8 @@ try {
     'telescope',
     'lens',
     'tea',
+    'silk',
+    'knot',
     'escarpment',
   ])
     assert.ok(stats.crossed.includes(id), id + ' was missing')
@@ -243,6 +255,7 @@ try {
     stats.crossed.some((k) => k.startsWith('glacier')),
     'Drift ice was missing',
   )
+  assert.ok(stats.evening > stats.mid + 22)
   assert.ok(stats.bright > 124 && stats.mid < stats.bright * 0.63)
 } finally {
   await browser.close()

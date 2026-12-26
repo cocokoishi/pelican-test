@@ -4,6 +4,7 @@
 import { T, V, clamp, smooth, axisY } from './space.js'
 import { centre } from '../coast/track.js'
 import { shadeHook } from './pbr.js'
+import { nightLights, lampDeclarations, lamplight } from './lantern-light.js'
 
 const vertex = `
  #include <worldpos_vertex>
@@ -15,6 +16,7 @@ const vertex = `
  #endif
 `
 const fragment = `
+ ${lampDeclarations}
  uniform highp sampler2DShadow countryDepth;
  uniform vec2 countryTexel;
  uniform float sunThrough;
@@ -58,6 +60,7 @@ export function receiveSun(m, uniforms) {
         .replace(
           '#include <lights_fragment_end>',
           `
+     ${lamplight}
      #include <lights_fragment_end>
      reflectedLight.indirectDiffuse*=.791+.209*sceneryLight;
      reflectedLight.indirectSpecular*=.852+.148*sceneryLight;
@@ -132,7 +135,9 @@ export function landshade(renderer, scene) {
   const lightingScene = new T.Scene()
   lightingScene.name = 'Shoreline occlusion'
   const seen = new WeakSet()
+  const lamps = nightLights()
   const uniforms = {
+    ...lamps.uniforms,
     countryMatrix: { value: new T.Matrix4() },
     countryTexel: { value: new T.Vector2(1 / size, 1 / height) },
     countryDepth: { value: zbuffer },
@@ -233,6 +238,7 @@ export function landshade(renderer, scene) {
     lastAge = -1
   const vec = V()
   function update(s, frame, spec, banks, groups) {
+    lamps.finish()
     scene.traverseVisible(register)
     uniforms.sunThrough.value = clamp(0.739 + smooth(0.1, 3.49, spec.strength) * 0.247)
     const seed = Math.floor((s.d + 4.25) / 8.5)
@@ -272,6 +278,7 @@ export function landshade(renderer, scene) {
   return {
     update,
     uniforms,
+    lamps,
     clip,
     lightingScene,
     dispose() {
