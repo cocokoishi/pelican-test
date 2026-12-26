@@ -14,6 +14,7 @@ const shader = await build({
  import {landshade} from './wild/lib/landshade.js'
  import {grove} from './wild/coast/instances.js'
  import {track} from './wild/coast/track.js'
+ import {porpoising,podAt} from './wild/venues/pod.js'
  import {gulls} from './wild/venues/gulls.js'
  import {regatta} from './wild/venues/regatta.js'
  import {skyUniforms,daylightSpec} from './wild/lib/daylight.js'
@@ -87,6 +88,7 @@ const shader = await build({
  const air={sky:skyUniforms(),current:daylightSpec('surf')}
  const water=ocean(scene,air)
  const fleet=regatta(scene,water)
+ const pods=porpoising(scene,water)
  const sky=gulls(scene)
  const view=new T.PerspectiveCamera(89,1,.12,1500)
  view.position.set(0,21,3)
@@ -98,6 +100,17 @@ const shader = await build({
  sky.update(state,pose,view)
  shade.update(state,pose,air.current,[source],[])
  renderer.render(scene,view)
+ const pod=podAt(0)
+ const instant={d:pod.at,clock:22.137,v:29.1}
+ const nowAt=roadPose(instant.d)
+ pods.update(instant,nowAt,locationAt(instant.d))
+ view.position.set(0,4.,0)
+ view.lookAt(pod.individuals[1].pos.clone().sub(nowAt.origin))
+ view.updateMatrixWorld()
+ water.move(instant.clock,nowAt,locationAt(instant.d))
+ shade.update(instant,nowAt,air.current,[source],[])
+ renderer.render(scene,view)
+ const activePod=pods.root.visible&&water.uniforms.splashCount.value>0
  const hills=highlands(scene)
  const pier=harbour(scene,water)
  const mirror=roadMirror(renderer,scene)
@@ -118,7 +131,7 @@ const shader = await build({
  shade.update(test,current,air.current,[pier.bank],[])
  renderer.render(scene,view)
  const parts=pier.bank.root.children.filter(m=>m.visible).map(m=>m.name.split('/')[0])
- const crossed=[]
+ const crossed=activePod?['dolphins']:[]
  const study=new T.Scene()
  marineAtmosphere()
  study.fog=new T.FogExp2(0xb2c4da,.0039)
@@ -227,6 +240,7 @@ try {
   for (const id of ['roof', 'wall', 'glass', 'flags', 'lantern', 'walk'])
     assert.ok(stats.parts.includes(id), id + ' was missing')
   for (const id of [
+    'dolphins',
     'sage',
     'foil',
     'engine',

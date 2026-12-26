@@ -39,6 +39,7 @@ import { harbour } from '../venues/harbour.js'
 import { regatta } from '../venues/regatta.js'
 import { gulls } from '../venues/gulls.js'
 import { breach } from '../venues/humpback.js'
+import { porpoising } from '../venues/pod.js'
 import { finishParty } from '../effects/foil.js'
 import { velocityEffects } from '../effects/velocity.js'
 import { weather, setWeather } from '../effects/weather.js'
@@ -95,6 +96,7 @@ export async function world(canvas, state, progress = () => {}, fault = console.
   const water = ocean(scene, sun)
   const birds = gulls(scene)
   const oceanLife = breach(scene)
+  const dolphins = porpoising(scene, water)
   const flotilla = regatta(scene, water)
   const iceShelf = glaciers(scene, water)
   const port = harbour(scene, water)
@@ -206,6 +208,7 @@ export async function world(canvas, state, progress = () => {}, fault = console.
     }
     tower.update(t, camera, bank, config.dark, lamp)
     water.uniforms.upwelling.value.copy(oceanLife.update(s, bank, config.dark))
+    config.dolphins = dolphins.update(s, bank, config)
     flotilla.update(s, bank, config, camera, h)
     iceShelf.update(s, bank, camera, h, config)
     port.update(s, bank, config, camera, h)

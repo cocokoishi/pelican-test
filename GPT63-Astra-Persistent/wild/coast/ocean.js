@@ -100,6 +100,8 @@ const waterField = `
  uniform int quayCount;
  uniform vec4 lampRefl;
  uniform vec4 upwelling;
+ uniform vec4 splashMarks[12];
+ uniform int splashCount;
  varying vec3 seaPoint;
  varying vec2 farSlope;
  varying vec2 anchor;
@@ -195,6 +197,25 @@ const waterField = `
      float ring=1.-smoothstep(.71,2.74,abs(d0-r+elevation*.88+b.z*.86));
      float force=mix(1.,.38,smoothstep(.38,1.62,clock));
      white=clamp(white+upwelling.w*(.78*force*swell+.71*ring)*(.36+1.05*bubbles+.336*c.z),.0,1.);
+   }
+   // A bright initial boil and an expanding low rim mark both ends
+   // of an airborne dolphin's trajectory. Only disturbed water pays
+   // for the short-wave texture, not every fragment of the horizon.
+   if(splashCount>0&&d<239.){
+     for(int j=0;j<12;j++){
+       if(j>=splashCount)break;
+       vec4 impact=splashMarks[j];
+       vec2 relative=p-impact.xy;
+       if(dot(relative,relative)>63.)continue;
+       float delay=impact.z;
+       float localRadius=max(.0,delay)*2.78+.674;
+       float offset=length(relative+.327*farSlope);
+       float burst=smoothstep(-.124,.097,delay)*(1.-smoothstep(.313,2.11,delay));
+       float bubblesEdge=1.-smoothstep(.064,.512,abs(offset-localRadius+.296*b.y));
+       float surfacing=1.-smoothstep(.1,localRadius+.314,offset+.219*a.z);
+       float power=(.49*bubblesEdge+.98*surfacing)*burst*impact.w;
+       white=clamp(white+power*(.56+1.26*bubbles+.297*c.x),0.,1.);
+     }
    }
    // Converging bow spray, two diverging Kelvin ridges and a turbulent
    // stern track, evaluated against the displaced sea in boat space.
@@ -307,6 +328,8 @@ export function ocean(parent, daylight) {
     deepWater: { value: C(0x145469) },
     shoalWater: { value: C(0x318888) },
     upwelling: { value: new T.Vector4(0, 0, 0, 0) },
+    splashMarks: { value: Array.from({ length: 12 }, () => new T.Vector4()) },
+    splashCount: { value: 0 },
     lampRefl: { value: new T.Vector4(1000, 1000, 1, 0) },
     wakes: { value: Array.from({ length: 5 }, () => new T.Vector4(0, 0, 1, 0)) },
     wakeCount: { value: 0 },
