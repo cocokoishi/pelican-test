@@ -25,5 +25,8 @@ export function photograph(renderer,scene,camera,state){
  ctx.lineWidth=2
  for(const i of [-1,0,1]){ctx.beginPath();ctx.moveTo(-39,i*9);ctx.bezierCurveTo(-135,28+i*9,-156,-31+i*9,-239,i*9);ctx.stroke()}
  ctx.restore()
- return {print:paper.toDataURL('image/jpeg',.955),clean:photo.toDataURL('image/jpeg',.96)}
+ const thumb=document.createElement('canvas')
+ thumb.width=368;thumb.height=Math.round(368*photo.height/photo.width)
+ thumb.getContext('2d').drawImage(photo,0,0,thumb.width,thumb.height)
+ return {small:thumb.toDataURL('image/jpeg',.78),print:paper.toDataURL('image/jpeg',.955),clean:photo.toDataURL('image/jpeg',.96)}
 }

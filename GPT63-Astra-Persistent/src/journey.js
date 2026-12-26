@@ -9,8 +9,15 @@ const valid=id=>Number.isInteger(id)&&id>=0&&id<maxStamps
 function restore(a){return new Set(Array.isArray(a)?a.filter(valid):[])}
 export function journey(){
  let saved={},canSave=true
- try{saved=JSON.parse(localStorage.getItem(key))||{}}catch{canSave=false}
+ try{saved=JSON.parse(localStorage.getItem(key)||'null')||{}}catch{saved={}}
  const stamps=restore(saved.stamps),gold=restore(saved.gold)
+ const portraits=Array(routes.length).fill(null)
+ try{
+  for(const route of routes){
+   const shot=localStorage.getItem(key+'-snap-'+route.i)
+   if(typeof shot==='string'&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/]+=*$/.test(shot))portraits[route.i]=shot
+  }
+ }catch{}
  let progress=bounded(saved.distance,total),preview=null,retry=null
  let lastSaved=progress,outfit=Math.floor(bounded(saved.outfit,8))
  function save(){
@@ -52,7 +59,13 @@ export function journey(){
  }
  function unlocked(i){return i===0||(i===8?gold.size===maxStamps:progress>=i*3*LEG||gold.size>=i*8)}
  return {
-  state,advance,save,ring,unlocked,
+  state,advance,save,ring,unlocked,portraits,
+  photograph(i,src){
+   if(i!==state().route.i||state().retry||portraits[i])return false
+   portraits[i]=src
+   try{localStorage.setItem(key+'-snap-'+i,src)}catch{save()}
+   return true
+  },
   visit(i){retry=null;preview=i===null?null:i*LEG},
   retry(id){if(!valid(id)||progress<position(id)-55)return;retry=id;preview=position(id)-54},
   wear(i){if(Number.isInteger(i)&&i>=0&&i<=8&&unlocked(i)){outfit=i;save()}},

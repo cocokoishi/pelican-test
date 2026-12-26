@@ -1,3 +1,4 @@
+import {pilots,flightAt} from './pilots.js'
 import cards from './atlas.json' with {type:'json'}
 import {palettes,paint} from './colors.js'
 import {position,stops,visits} from './journey.js'
@@ -42,7 +43,7 @@ export function ui(trip,options,sound){
    <p>我是派洛，一只骑车送信的鹈鹕。从晴湾灯塔出发，穿过八片风景，把 24 张明信片送到远方。</p>
    <h3>一趟 69.12 公里的旅行</h3>
    <p>骑行自动前进，原速全程 3 小时 12 分。每骑完一段，就能在手记里读到送出的信。看到空中邮差时，趁它飞过按铃，收集同行邮戳。</p>
-   <p>点击左下角地图查看进度。你也可以自由试骑任意路段，试骑时主线里程和邮戳保持不变。</p>
+   <p>纸飞机飞来时，按 P 与旅伴合影。点击左下角地图查看进度。你也可以自由试骑任意路段，试骑时主线里程和邮戳保持不变。</p>
    <h3>沿途操作</h3>
    <p>拖动环视 · 滚轮或双指缩放 · 双击复位<br>空格 暂停 · C 换镜头 · S 变速 · B 车铃<br>J 手记 · P 拍照 · L 光线 · M 环境音 · F 全屏 · H 隐藏界面</p>
    <p>${trip.writable?'进度保存在当前浏览器，关闭页面后下次可接着骑。':'浏览器无法保存，本次进度只在当前页面有效。'}</p>
@@ -50,7 +51,7 @@ export function ui(trip,options,sound){
  }
  function atlas(){
   const s=trip.state(),n=Math.floor(trip.progress/LEG)
-  open('旅行手记',`<nav><button class="active" data-action="atlas">路线</button><button data-action="letters">明信片 · ${n}</button><button data-action="badges">邮戳</button><button data-action="paint">装扮</button><button data-action="guide">指南</button>
+  open('旅行手记',`<nav><button class="active" data-action="atlas">路线</button><button data-action="letters">明信片 · ${n}</button><button data-action="badges">邮戳</button><button data-action="paint">装扮</button><button data-action="album">合影</button><button data-action="guide">指南</button>
    ${s.preview?'<button class="accent" data-action="back">回到主线</button>':''}</nav>
    <p>主线 ${(trip.progress/1000).toFixed(2)} / 69.12 km　同行邮戳 ${trip.count} / 192</p>
    <p>点选路段可以试骑，试骑不影响主线进度。</p>`+
@@ -59,9 +60,15 @@ export function ui(trip,options,sound){
  }
  function letters(){
   const n=Math.floor(trip.progress/LEG)
-  open('送出的明信片',`<nav><button data-action="atlas">路线</button><button class="active">明信片 · ${n}</button><button data-action="badges">邮戳</button><button data-action="paint">装扮</button><button data-action="guide">指南</button></nav>`+
+  open('送出的明信片',`<nav><button data-action="atlas">路线</button><button class="active">明信片 · ${n}</button><button data-action="badges">邮戳</button><button data-action="paint">装扮</button><button data-action="album">合影</button><button data-action="guide">指南</button></nav>`+
   (!n?'<p>第一封信还在路上。骑完晴湾灯塔这一段，它就会出现在这里。</p>':'')+
   routes.slice(0,n).reverse().map(a=>`<article class="post"><img class="place" src="${cards[a.i]}" alt="${a.name}">${stamp(a.region)}<strong>${num(a.i+1)} / ${a.name}　致${a.to}</strong><p>${a.letter}</p>—— 派洛　·　${((a.i+1)*LEG/1000).toFixed(2)} km</article>`).join(''))
+ }
+ function album(){
+  open('纸飞机旅伴 · '+trip.portraits.filter(Boolean).length+' / 24',`<nav><button data-action="atlas">路线</button><button class="active">合影</button><button data-action="guide">指南</button></nav>
+   <p>每段约第 1、3、5、7 分钟，纸飞机会来到身旁。相机亮起时拍照即可留下本站合影，自由试骑也能拍。每站收藏第一张。</p>`+
+   pilots.map(([animal,name,bio],i)=>`<h3>${animal} · ${name}</h3><p>${bio}</p>
+    <div class="grid">${routes.slice(i*3,i*3+3).map(a=>`<button class="tile" data-action="visit" data-i="${a.i}"><img src="${trip.portraits[a.i]||cards[a.i]}" alt=""><strong>${a.name}</strong><small>${trip.portraits[a.i]?'✓ 已合影':'试骑寻访'}</small></button>`).join('')}</div>`).join(''))
  }
  function badges(){
   const n=Math.floor(trip.progress/LEG)
@@ -97,15 +104,15 @@ export function ui(trip,options,sound){
   }else if(a==='visit'||a==='back'){
    trip.visit(a==='back'?null:+btn.dataset.i);options.changeRoute();dialog.close()
    toast(a==='back'?'已回到主线':'自由试骑 · 在地图中返回主线')
-  }else ({atlas,guide,letters,badges,paint:paintShop,close:()=>dialog.close()})[a]?.()
+  }else ({atlas,guide,letters,badges,album,paint:paintShop,close:()=>dialog.close()})[a]?.()
  })
  dialog.onclick=e=>{
   const b=dialog.getBoundingClientRect()
   if(e.target===dialog&&(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom))dialog.close()
  }
  function photo(){
-  const {print,clean}=options.photo(),name=trip.state().route.name
-  open('沿途快照',`<img class="snapshot" alt="${name}骑行照片" src="${print}"><a href="${print}" download="Pelican-${name}.jpg">保存「${name}」明信片 ↓</a>　 <a href="${clean}" download="Pelican-${name}-3D.jpg">原图 ↓</a>`)
+  const {print,clean,discovered}=options.photo(),name=trip.state().route.name
+  open(discovered?'已收录旅伴 · '+pilots[trip.state().route.region][1]:'沿途快照',`<img class="snapshot" alt="${name}骑行照片" src="${print}"><a href="${print}" download="Pelican-${name}.jpg">保存「${name}」明信片 ↓</a>　 <a href="${clean}" download="Pelican-${name}-3D.jpg">原图 ↓</a>`)
  }
  const lights=['随行光线','晴昼','落日','月夜']
  const actions={
@@ -141,7 +148,9 @@ export function ui(trip,options,sound){
   const label=(s.retry?'补收 · ':s.preview?'试骑 · ':'')+s.route.name
   const value=num(s.route.i+1)+' / 24　'+(s.local/1000).toFixed(2)+' km'
   const active=s.event&&(!s.preview||s.retry)
-  const msg=active&&!s.event.golden?s.event.name+' · 按铃收集金戳':s.retry?'已收集金戳 · 从地图返回主线':''
+  $('#photo').classList.toggle('timed',!!s.inFrame)
+  const photoTip=s.inFrame&&!trip.portraits[s.route.i]?pilots[s.route.region][1]+'来了 · 拍照收集合影':''
+  const msg=photoTip|| (active&&!s.event.golden?s.event.name+' · 按铃收集金戳':s.retry?'已收集金戳 · 从地图返回主线':'')
   if(active){
    $('#event').style.setProperty('--needle',(s.event.offset/110+.5)*100+'%')
    $('#event').style.setProperty('--radius',s.event.radius/110*100+'%')
