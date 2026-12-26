@@ -46,3 +46,19 @@ test('Frame-by-frame clock simulation of 3h12 at 60 Hz with events and periodic 
  assert.ok(game.unlocked(8))
  assert.equal(journey().portraits.filter(Boolean).length,24)
 })
+test('Travel backups merge without rolling back progress, clearing pictures or trusting malformed data',()=>{
+ store.clear()
+ const a=journey(),b=journey()
+ a.advance(136)
+ assert.ok(a.photograph(0,'data:image/jpeg;base64,YWJj'))
+ b.advance(78);b.save()
+ assert.equal(journey().progress,a.progress)
+ assert.equal(b.importSave(a.exportSave()),true)
+ assert.equal(b.progress,a.progress)
+ assert.equal(b.portraits[0],a.portraits[0])
+ const old=b.exportSave()
+ for(const invalid of ['{}','null','<markup>',old.replace('image/jpeg','image/html'),old.replace('"stamps":[]','"stamps":[900]')]){
+  assert.equal(b.importSave(invalid),false)
+  assert.equal(old,b.exportSave())
+ }
+})

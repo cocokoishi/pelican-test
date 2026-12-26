@@ -46,8 +46,31 @@ export function ui(trip,options,sound){
    <p>纸飞机飞来时，按 P 与旅伴合影。点击左下角地图查看进度。你也可以自由试骑任意路段，试骑时主线里程和邮戳保持不变。</p>
    <h3>沿途操作</h3>
    <p>拖动环视 · 滚轮或双指缩放 · 双击复位<br>空格 暂停 · C 换镜头 · S 变速 · B 车铃<br>J 手记 · P 拍照 · L 光线 · M 环境音 · F 全屏 · H 隐藏界面</p>
-   <p>${trip.writable?'进度保存在当前浏览器，关闭页面后下次可接着骑。':'浏览器无法保存，本次进度只在当前页面有效。'}</p>
+   <p>${trip.writable?'进度保存在当前浏览器，关闭页面后下次可接着骑。':'浏览器存储不可用或空间不足，请下载存档备份进度。'}</p>
+   <p>换设备前可下载存档。导入会合并邮戳和合影，保留更远的里程与已有照片。</p>
+   <nav><button data-action="export">下载存档</button><button data-action="import">导入存档</button></nav><p id="fileStatus" role="status"></p>
    <nav><button class="accent" data-action="atlas">打开手记</button><button data-action="close">回到路上</button></nav>`)
+ }
+ function exportSave(){
+  const url=URL.createObjectURL(new Blob([trip.exportSave()],{type:'application/json'}))
+  const link=document.createElement('a')
+  link.download='Pelican-'+(trip.progress/1000).toFixed(2)+'km.json'
+  link.href=url;link.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
+ }
+ function importSave(){
+  const pick=document.createElement('input')
+  pick.type='file';pick.accept='application/json,.json'
+  const status=$('#fileStatus')
+  pick.onchange=async()=>{
+   const file=pick.files[0]
+   if(!file)return
+   try{
+    if(file.size>5300000||!trip.importSave(await file.text()))throw Error()
+    options.changeRoute()
+    status.textContent='已合并，当前里程 '+(trip.progress/1000).toFixed(2)+' km'
+   }catch{status.textContent='文件无法读取，请选择从这里下载的 JSON 存档。'}
+  }
+  pick.click()
  }
  function atlas(){
   const s=trip.state(),n=Math.floor(trip.progress/LEG)
@@ -68,7 +91,7 @@ export function ui(trip,options,sound){
   open('纸飞机旅伴 · '+trip.portraits.filter(Boolean).length+' / 24',`<nav><button data-action="atlas">路线</button><button class="active">合影</button><button data-action="guide">指南</button></nav>
    <p>每段约第 1、3、5、7 分钟，纸飞机会来到身旁。相机亮起时拍照即可留下本站合影，自由试骑也能拍。每站收藏第一张。</p>`+
    pilots.map(([animal,name,bio],i)=>`<h3>${animal} · ${name}</h3><p>${bio}</p>
-    <div class="grid">${routes.slice(i*3,i*3+3).map(a=>`<button class="tile" data-action="visit" data-i="${a.i}"><img src="${trip.portraits[a.i]||cards[a.i]}" alt=""><strong>${a.name}</strong><small>${trip.portraits[a.i]?'✓ 已合影':'试骑寻访'}</small></button>`).join('')}</div>`).join(''))
+    <div class="grid">${routes.slice(i*3,i*3+3).map(a=>`<button class="tile" data-action="${trip.portraits[a.i]?'portrait':'visit'}" data-i="${a.i}"><img src="${trip.portraits[a.i]||cards[a.i]}" alt=""><strong>${a.name}</strong><small>${trip.portraits[a.i]?'✓ 已合影':'试骑寻访'}</small></button>`).join('')}</div>`).join(''))
  }
  function badges(){
   const n=Math.floor(trip.progress/LEG)
@@ -97,14 +120,17 @@ export function ui(trip,options,sound){
   const btn=e.target.closest('button')
   if(!btn)return
   const a=btn.dataset.action
-  if(a==='retry'){
+  if(a==='portrait'){
+   const i=+btn.dataset.i,src=trip.portraits[i],station=routes[i].name
+   open(station+' · '+pilots[routes[i].region][1],`<img class="snapshot" alt="旅伴合影" src="${src}"><nav><button data-action="album">回到合影</button><a download="Pelican-${station}.jpg" href="${src}">保存合影 ↓</a></nav>`)
+  }else if(a==='retry'){
    trip.retry(+btn.dataset.i);options.changeRoute();dialog.close()
   }else if(a==='wear'){
    trip.wear(+btn.dataset.i);dialog.close();toast('已换上 '+palettes[trip.outfit][0])
   }else if(a==='visit'||a==='back'){
    trip.visit(a==='back'?null:+btn.dataset.i);options.changeRoute();dialog.close()
    toast(a==='back'?'已回到主线':'自由试骑 · 在地图中返回主线')
-  }else ({atlas,guide,letters,badges,album,paint:paintShop,close:()=>dialog.close()})[a]?.()
+  }else ({atlas,guide,letters,badges,album,export:exportSave,import:importSave,paint:paintShop,close:()=>dialog.close()})[a]?.()
  })
  dialog.onclick=e=>{
   const b=dialog.getBoundingClientRect()
