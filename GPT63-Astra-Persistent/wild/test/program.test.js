@@ -1,6 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { flyby, playOrder, schedule, arc, interval, length, bar, transition } from '../sound/program.js'
+import {
+  flyby,
+  playOrder,
+  regionTheme,
+  schedule,
+  arc,
+  interval,
+  length,
+  bar,
+  transition,
+} from '../sound/program.js'
 import { archive } from '../race/archive.js'
 import { audioBytes } from '../sound/decode.js'
 test('Base64 and the preference migration work without network requests', () => {
@@ -29,9 +39,26 @@ test('Every reel contains the full score and avoids repeating the previous endin
     for (let leg = 0; leg < 24; leg++) {
       const line = playOrder(leg, turn, last)
       assert.notEqual(line[0], last)
-      assert.deepEqual([...line].sort(), [0, 1, 2, 3])
+      assert.deepEqual([...line].sort(), [0, 1, 2, 3, 4, 5, 6])
       last = line.at(-1)
     }
+})
+test('Regional changes cue the local score without replaying either of the previous two tracks', () => {
+  const recent = [-1, -1]
+  const themes = new Set()
+  for (let leg = 0; leg < 24; leg++) {
+    const theme = regionTheme(leg)
+    themes.add(theme)
+    const line = playOrder(leg, Math.floor(leg / 3), recent[1], recent)
+    if (!recent.includes(theme)) assert.equal(line[0], theme)
+    assert.ok(!recent.includes(line[0]) && !recent.includes(line[1]))
+    recent.splice(0, 2, ...line.slice(-2))
+  }
+  assert.equal(themes.size, 7)
+  assert.equal(0, playOrder(0, 0)[0])
+  assert.equal(4, playOrder(10, 0)[0])
+  assert.equal(5, playOrder(16, 0)[0])
+  assert.equal(6, playOrder(20, 0)[0])
 })
 test('Playback is bar-aligned and holds constant average power through the overlap', () => {
   const a = arc(true),

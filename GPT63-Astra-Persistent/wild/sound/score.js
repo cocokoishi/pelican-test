@@ -2,13 +2,16 @@ import coastal from './coastal.mp3'
 import copper from './copper.mp3'
 import pass from './pass.mp3'
 import night from './night.mp3'
+import sandstone from './sandstone.mp3'
+import hightea from './hightea.mp3'
+import icewind from './icewind.mp3'
 import rush from './rush.mp3'
 import { clamp } from '../lib/space.js'
 import { decodeTrack } from './decode.js'
 import { flyby, playOrder, schedule, length } from './program.js'
 
-export const cues = [coastal, copper, pass, night]
-export const mix = [0.438, 0.512, 0.538, 0.467]
+export const cues = [coastal, copper, pass, night, sandstone, hightea, icewind]
+export const mix = [0.438, 0.512, 0.538, 0.467, 0.465, 0.753, 0.773]
 
 // No additional audio context and no dependency on network or media elements.
 // Decode the next piece while the current one is still playing. BufferSource
@@ -24,11 +27,13 @@ export function soundtrack(ctx, destination, initial) {
   let next = 0,
     last = -1,
     turn = 0,
+    previousRegion = -1,
     order = [],
     pending = false
   let on = initial,
     stoppedAt = -1
   const absent = new Set()
+  const recent = []
   let passing = null,
     lastPass = -4
   const history = new Map()
@@ -37,7 +42,11 @@ export function soundtrack(ctx, destination, initial) {
     .catch(() => {})
   function prepare(leg) {
     if (pending || absent.size >= cues.length) return
-    if (!order.length) order = playOrder(leg, turn++, last).filter((i) => !absent.has(i))
+    const region = Math.floor(leg / 3)
+    if (!order.length || region !== previousRegion) {
+      previousRegion = region
+      order = playOrder(leg, turn++, last, recent).filter((i) => !absent.has(i))
+    }
     const i = order.shift()
     if (i === undefined || absent.has(i)) return
     pending = true
@@ -49,6 +58,8 @@ export function soundtrack(ctx, destination, initial) {
         const item = schedule(ctx, wave, tone, when, mix[i], first)
         next = item.next
         last = i
+        recent.push(i)
+        if (recent.length > 2) recent.shift()
       })
       .catch(() => {
         absent.add(i)

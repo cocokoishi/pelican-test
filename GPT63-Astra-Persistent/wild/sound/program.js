@@ -3,18 +3,32 @@ export const bar = (4 * 60) / 160
 export const transition = 2 * bar
 export const length = 64 * bar
 export const interval = length - transition
-// Each reel contains all four themes. The three possible first tracks
-// avoid the previous ending, including at a sector boundary.
+// Each district has a lead colour. A new regional theme enters on the next
+// musical overlap, never interrupting a cue at a timing line.
+const themes = [0, 1, 2, 4, 2, 5, 6, 3]
+export const regionTheme = (leg) => themes[Math.floor(leg / 3)]
 const sheets = [
-  [0, 1, 2, 3],
-  [2, 1, 3, 0],
-  [1, 3, 0, 2],
-  [3, 2, 0, 1],
-  [0, 3, 1, 2],
-  [2, 0, 1, 3],
+  [0, 1, 4, 2, 5, 6, 3],
+  [0, 5, 2, 6, 1, 4, 3],
+  [0, 3, 6, 1, 5, 4, 2],
+  [0, 4, 6, 2, 3, 5, 1],
+  [0, 6, 2, 1, 4, 3, 5],
+  [0, 2, 5, 3, 4, 1, 6],
 ]
-export function playOrder(leg, turn, last = -1) {
+export function playOrder(leg, turn, last = -1, recent = []) {
+  const first = regionTheme(leg)
   const sheet = sheets[(leg + turn) % sheets.length].slice()
+  // Swap, rather than prepend, so every reel still carries all seven.
+  const slot = sheet.indexOf(first)
+  sheet[slot] = sheet[0]
+  sheet[0] = first
+  const avoid = new Set([last, ...recent])
+  let cursor = 0
+  for (let j = 0; j < sheet.length && cursor < 2; j++) {
+    if (avoid.has(sheet[j])) continue
+    const [next] = sheet.splice(j, 1)
+    sheet.splice(cursor++, 0, next)
+  }
   if (sheet[0] === last) sheet.push(sheet.shift())
   return sheet
 }

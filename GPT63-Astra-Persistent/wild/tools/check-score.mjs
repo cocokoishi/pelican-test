@@ -12,13 +12,13 @@ const result = await build({
  import {schedule,interval,length} from './wild/sound/program.js'
  import rush from './wild/sound/rush.mp3'
  window.doMix=async function(sampleRate,listen){
-   const ctx=new OfflineAudioContext(2,(4*interval+7)*sampleRate,sampleRate)
+   const ctx=new OfflineAudioContext(2,(cues.length*interval+7)*sampleRate,sampleRate)
    const spine=ctx.createGain()
    spine.gain.value=.818*.895
    spine.connect(ctx.destination)
    const durations=[]
    let t=0,first=null
-   for(let i=0;i<4;i++){
+   for(let i=0;i<cues.length;i++){
     const wave=await decodeTrack(ctx,cues[i])
     if(i===0)first=wave
     durations.push(wave.duration)
@@ -51,7 +51,7 @@ const result = await build({
     }
    }
    const channel=wave.getChannelData(0),other=wave.getChannelData(1)
-   for(let i=0;i<=4;i++){
+   for(let i=0;i<=cues.length;i++){
     const firstSample=Math.max(0,i*interval-3)*sampleRate
     let min=1
     const windows=9*20
@@ -96,7 +96,8 @@ try {
   await page.addScriptTag({ content: result.outputFiles[0].text })
   const report = await page.evaluate((yes) => window.doMix(48000, yes), listen)
   console.log(report)
-  assert.equal(report.seconds, 379)
+  assert.equal(report.durations.length, 7)
+  assert.equal(report.seconds, 658)
   assert.ok(report.peak > 0.05 && report.peak < 0.99)
   assert.ok(report.smallest > 0.004)
   assert.ok(report.inspect.every((level) => level > 0.0001))
