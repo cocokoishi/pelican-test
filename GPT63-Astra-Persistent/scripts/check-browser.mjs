@@ -19,6 +19,10 @@ try {
   await disabled.close()
   const p = await browser.newPage({ viewport: { width: 1040, height: 650 } })
   p.setDefaultTimeout(300000)
+  await p.context().setOffline(true)
+  p.on('request', (request) => {
+    if (/^https?:/.test(request.url())) errors.push('Unexpected network request')
+  })
   p.on('pageerror', (e) => {
     console.error(e)
     errors.push(e)
@@ -62,6 +66,10 @@ try {
     { polling: 150 },
   )
   await shot('atlas')
+  await click('[data-action=poster]')
+  await p.waitForSelector('#content a[download]')
+  assert.match(await p.locator('#content a[download]').getAttribute('download'), /环岛邮记/)
+  await click('[data-action=atlas]')
   await click('[data-action=album]')
   assert.match(await p.innerText('h2'), /1 \/ 24/)
   await click('[data-action=portrait]')
