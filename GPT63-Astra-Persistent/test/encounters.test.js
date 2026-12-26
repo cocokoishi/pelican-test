@@ -77,6 +77,7 @@ test('All 72 roadside performances have finite geometry, articulated poses and u
             m.geometry.computeBoundingSphere()
             assert.ok(Number.isFinite(m.geometry.boundingSphere.radius), name)
             for (const a of Object.values(m.geometry.attributes)) bytes += a.array.byteLength
+            bytes += m.geometry.index?.array.byteLength ?? 0
             checked.add(m.geometry)
           }
         })
@@ -90,4 +91,26 @@ test('All 72 roadside performances have finite geometry, articulated poses and u
     }
   }
   console.log('Roadside geometry MB', Math.round(bytes / 1e6))
+})
+
+import { batch } from '../src/scenery.js'
+import { mesh, egg } from '../src/shape.js'
+test('Indexed scenery preserves positions, normals and winding for mixed paper panels and solid meshes', () => {
+  const g = new T.Group()
+  const solid = egg(g, 0x112244, -2, 1.3, 0.21, 0.754, 1.315, 0.927, 0.396)
+  const paper = mesh(g, new T.PlaneGeometry(1.16, 2.5).toNonIndexed(), 0xeeaa11, -0.68, 0.062, 0.53)
+  const parts = [solid, paper].map((m) => {
+    m.updateMatrix()
+    const p = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()
+    return p.applyMatrix4(m.matrix)
+  })
+  const result = batch(g).geometry
+  assert.ok(result.index)
+  assert.ok(result.attributes.position.count < result.index.count * 0.5)
+  const expanded = result.toNonIndexed()
+  for (const key of ['position', 'normal']) {
+    const expected = Float32Array.from(parts.flatMap((p) => [...p.attributes[key].array]))
+    assert.deepEqual(expanded.attributes[key].array, expected)
+  }
+  assert.equal(expanded.attributes.color.count, expanded.attributes.position.count)
 })

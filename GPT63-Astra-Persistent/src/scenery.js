@@ -23,7 +23,14 @@ export function batch(g, material = surface) {
   const inverse = g.matrixWorld.clone().invert()
   g.traverse((m) => {
     if (!m.isMesh) return
-    const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()
+    // Preserve shared vertices and their normals. Give flat panels a trivial
+    // index so BufferGeometryUtils can merge them into the same draw.
+    const geo = m.geometry.clone()
+    if (!geo.index) {
+      const indices = new Uint32Array(geo.attributes.position.count)
+      for (let i = 0; i < indices.length; i++) indices[i] = i
+      geo.setIndex(new T.BufferAttribute(indices, 1))
+    }
     geo.applyMatrix4(new T.Matrix4().multiplyMatrices(inverse, m.matrixWorld))
     geo.deleteAttribute('uv')
     const colors = new Float32Array(geo.attributes.position.count * 3)

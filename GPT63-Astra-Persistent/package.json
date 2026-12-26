@@ -15,7 +15,8 @@
     "tour": "node scripts/check-tour.mjs",
     "aircards": "node scripts/air-cards.mjs",
     "mail": "node scripts/check-mail.mjs",
-    "encounters": "node scripts/encounters.mjs"
+    "encounters": "node scripts/encounters.mjs",
+    "album": "node scripts/encounters.mjs --album"
   },
   "dependencies": {
     "three": "0.180.0"
