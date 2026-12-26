@@ -28,6 +28,7 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
   const dialog = $('dialog'),
     content = $('#content')
   let simulation = null,
+    playingTape = null,
     chosen = 0,
     shot = 0,
     status = '',
@@ -139,7 +140,7 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
   function seek(t) {
     if (!simulation?.state.replay) return
     hold(true)
-    simulation = pilot(chosen, false, trip.reels[chosen])
+    simulation = pilot(chosen, false, playingTape)
     const f = simulation.advance(clamp(t, 0, simulation.state.path.duration - 0.01))
     for (let i = 0; i < gateCount; i++) marks.children[i].className = outcome(f.results[i])
     finished = false
@@ -149,7 +150,7 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
   }
   scrub.oninput = () => seek(+scrub.value)
   $('#airHold').onclick = () => {
-    if (finished) start(false, 0, true)
+    if (finished) start(false, 0, true, playingTape)
     else hold(!held)
   }
   $('#airRate').onclick = () => {
@@ -204,11 +205,15 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
     $('#stick div').style.transform = 'translate(' + dx * 68 + '%,' + -dy * 68 + '%)'
   }
   button.onclick = () => menu()
-  function start(guided, number = 0, replay = false) {
+  function start(guided, number = 0, replay = false, tape = replay ? trip.reels[chosen] : null) {
+    // Saving may pick up a newer result from another tab. Keep this
+    // playback tied to the selection through restarts and scrubbing.
+    if (replay && !tape) return menu(chosen)
+    playingTape = tape
     tourNumber = number
     trip.save()
     releaseControls()
-    simulation = pilot(chosen, guided, replay ? trip.reels[chosen] : null)
+    simulation = pilot(chosen, guided, playingTape)
     readoutKey = null
     veil.style.opacity = 0
     hold(false)
@@ -240,6 +245,7 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
   function back() {
     releaseControls()
     simulation = null
+    playingTape = null
     veil.style.opacity = 0
     layer.hidden = true
     document.body.classList.remove('flying', 'airClean')
@@ -326,7 +332,7 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
         start(true, 1)
         break
       case 'again':
-        start(guided, tourNumber, simulation.state.replay)
+        start(guided, tourNumber, simulation.state.replay, playingTape)
         break
       case 'next':
         chosen = (chosen + 1) % routes.length

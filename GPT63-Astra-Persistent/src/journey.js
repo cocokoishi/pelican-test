@@ -1,6 +1,5 @@
 import { reelStart, reelLength } from './encounters/schedule.js'
-import { unpack } from './flight/recording.js'
-import { MAX_SCORE, course } from './flight/course.js'
+import { MAX_SCORE, pilot } from './flight/course.js'
 import { routes, LEG, SPEED, total, moment } from './routes.js'
 const key = 'pelican-coast-v1'
 const bounded = (n, max) => (Number.isFinite(n) ? Math.max(0, Math.min(n, max)) : 0)
@@ -20,6 +19,17 @@ export const position = (id) => Math.floor(id / stops.length) * LEG + stops[id %
 const valid = (id) => Number.isInteger(id) && id >= 0 && id < maxStamps
 function restore(a) {
   return new Set(Array.isArray(a) ? a.filter(valid) : [])
+}
+// Three routes share a flight duration. A length check alone cannot show
+// that a tape will reproduce the score printed next to its replay button.
+function verifiedTape(i, score, tape) {
+  if (typeof tape !== 'string' || !tape) return null
+  try {
+    const run = pilot(i, false, tape)
+    return run.advance(run.state.path.duration).score === score ? tape : null
+  } catch {
+    return null
+  }
 }
 export function journey() {
   let saved = {},
@@ -41,7 +51,7 @@ export function journey() {
         records[i] = n
         reels[i] = null
       }
-      if (!reels[i] && Array.isArray(input) && unpack(input[i], course(i).duration)) reels[i] = input[i]
+      if (!reels[i] && Array.isArray(input)) reels[i] = verifiedTape(i, n, input[i])
     })
   }
   mergeFlights(saved.flights, saved.reels)
@@ -234,7 +244,9 @@ export function journey() {
         (score === records[i] && (reels[i] || !recording))
       )
         return false
-      reels[i] = unpack(recording, course(i).duration) ? recording : null
+      const tape = verifiedTape(i, score, recording)
+      if (!tape && score === records[i]) return false
+      reels[i] = tape
       records[i] = score
       save()
       return true

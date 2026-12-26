@@ -137,6 +137,28 @@ try {
   assert.equal(await p.innerText('h2'), '回放结束')
   assert.match(await p.innerText('.airIntro b'), new RegExp('^' + record.flights[0] + ' 分'))
   assert.deepEqual(await saved(), record)
+  // A second tab publishes a higher score without a tape between the
+  // appearance of the replay button and the user pressing that button.
+  await p.evaluate(() => {
+    const name = 'pelican-coast-v1'
+    const state = JSON.parse(localStorage.getItem(name))
+    state.flights[0] = 2400
+    state.reels[0] = null
+    localStorage.setItem(name, JSON.stringify(state))
+  })
+  await click('[data-fly=replay]')
+  await tick(0, false)
+  await seek(50)
+  await tick(0, false)
+  assert.match(await p.innerText('#airTime'), /回放 · 0:50/)
+  await key('Space')
+  await click('[data-fly=again]')
+  await tick(102, false)
+  assert.equal(await p.innerText('h2'), '回放结束')
+  assert.match(await p.innerText('.airIntro b'), new RegExp('^' + record.flights[0] + ' 分'))
+  assert.equal((await saved()).flights[0], 2400)
+  assert.equal((await saved()).reels[0], null)
+  assert.equal(await p.locator('[data-fly=replay]').count(), 0)
   await click('[data-fly=menu]')
   await shot('mobile-menu')
   await click('[data-fly=region][data-to="7"]')

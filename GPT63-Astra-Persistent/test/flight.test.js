@@ -128,3 +128,28 @@ test('Personal best and its replay stay paired across sessions and old save impo
   assert.equal(loaded.records[0], 2400)
   assert.equal(loaded.reels[0], null)
 })
+
+test('A valid tape with a mismatched score is discarded, and an equal-scoring run can repair it', () => {
+  const values = new Map()
+  globalThis.localStorage = { getItem: (k) => values.get(k), setItem: (k, v) => values.set(k, v) }
+  const home = pilot(0)
+  const neighbor = pilot(1)
+  const score = home.advance(120).score
+  const other = neighbor.advance(120, { y: 1 }).score
+  const wrong = neighbor.recording()
+  assert.equal(home.state.path.duration, neighbor.state.path.duration)
+  assert.notEqual(other, score)
+  assert.notEqual(pilot(0, false, wrong).advance(120).score, score)
+  const trip = journey()
+  const backup = JSON.parse(trip.exportSave())
+  backup.flights[0] = score
+  backup.reels[0] = wrong
+  assert.ok(trip.importSave(JSON.stringify(backup)))
+  assert.equal(trip.records[0], score)
+  assert.equal(trip.reels[0], null)
+  assert.equal(trip.logFlight(0, score, wrong), false)
+  assert.ok(trip.logFlight(0, score, home.recording()))
+  assert.equal(journey().reels[0], home.recording())
+  assert.ok(trip.importSave(JSON.stringify(backup)))
+  assert.equal(journey().reels[0], home.recording())
+})
