@@ -701,7 +701,7 @@
         display: none;
       }
     </style>
-  </head>
+  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MiA1MiIgc3Ryb2tlPSJub25lIiBzdHlsZT0ic3Ryb2tlOiBub25lIj4KICAgICAgICAgIDxjaXJjbGUgY3g9IjI2IiBjeT0iMjYiIHI9IjI2IiBmaWxsPSIjZmY1NzJjIiAvPgogICAgICAgICAgPHBhdGgKICAgICAgICAgICAgZmlsbD0iI2ZmZiIKICAgICAgICAgICAgZD0iTTYgMzJxOCAxIDExLTRjMi0zLTEtNyAyLTEyIDQtNyAxNS01IDE2IDJsMTIgNS0xNSAxYzMgOS00IDE3LTE0IDE2cS03IDAtMTItOFoiCiAgICAgICAgICAvPgogICAgICAgICAgPHBhdGggZD0iTTI3IDI0aDIwcS0zIDktMTMgOFoiIGZpbGw9IiNmZmNhNDMiIC8+CiAgICAgICAgICA8Y2lyY2xlIGZpbGw9IiMxNDMyNGEiIGN4PSIyOCIgY3k9IjE4IiByPSIyLjE1IiAvPgogICAgICAgICAgPHBhdGggZD0iTTggMzBxNiA3IDE1IDAtNCAxMC0xNSAwIiBmaWxsPSIjMTYzYjUyIiAvPjwvc3ZnCiAgICAgICAgPlBlbGljYW4KICAgICAgPC9idXR0b24+CiAgICAgIDxuYXY+CiAgICAgICAgPGJ1dHRvbiBpZD0ic291bmQiIGNsYXNzPSJnbGFzcyByb3VuZCIgdGl0bGU9IueOr+Wig+mfsyAoTSkiPjwvYnV0dG9uPgogICAgICAgIDxidXR0b24gaWQ9ImxpZ2h0IiBjbGFzcz0iZ2xhc3Mgcm91bmQiIHRpdGxlPSLliIfmjaLml7bmrrUgKEwpIj48L2J1dHRvbj4KICAgICAgICA8YnV0dG9uIGlkPSJmdWxsIiBjbGFzcz0iZ2xhc3Mgcm91bmQiIHRpdGxlPSLlhajlsY8gKEYpIj48L2J1dHRvbj4KICAgICAgPC9uYXY+CiAgICA8L2hlYWRlcj4KICAgIDxmb290ZXI+CiAgICAgIDxidXR0b24gaWQ9InJvdXRlIiBjbGFzcz0iZ2xhc3MiIHRpdGxlPSLmiZPlvIDml4XooYzmiYvorrAgKEopIj4KICAgICAgICA8c3ZnIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTMgNWw2LTIgNiAyIDYtMnYxNmwtNiAyLTYtMi02IDJ6TTkgM3YxNm02LTE0djE2IiAvPjwvc3ZnPg=="></head>
   <body>
     <div id="cover" role="status"><span>正在准备骑行…</span></div>
     <header>
@@ -4697,6 +4697,123 @@ void main(){
     <button data-action="wear" data-i="${I}" class="tile ${s.outfit===I?"current":""}" style="--c:${yu(M)}" ${s.unlocked(I)?"":"disabled"}>
     <span class="swatch" style="background:linear-gradient(115deg,${yu(M)} 50%,${yu(b)} 50%)"></span>${T}
     <small>${s.outfit===I?"\u4F7F\u7528\u4E2D":s.unlocked(I)?"\u66F4\u6362":I===8?"192 \u679A\u91D1\u6233":"\u5B8C\u6210\u7B2C "+I+" \u533A\u6216 "+I*8+" \u91D1\u6233"}</small></button>`).join("")}</div>`)}function g(){r("\u6B22\u8FCE\u56DE\u5BB6\uFF0C\u6D3E\u6D1B\uFF01",`<article class="post"><strong>69.12 KM\u3000\xB7\u300024 \u5C01\u4FE1\u5168\u90E8\u9001\u8FBE</strong><p>${Pe.at(-1).letter}</p>\u4E00\u8DEF\u6536\u83B7\u4E86 ${s.count} \u679A\u540C\u884C\u90AE\u6233\u3002</article><h3>\u91CD\u6E29\u8FD9\u8D9F\u65C5\u884C</h3><nav><button class="accent" data-action="letters">\u8BFB\u4FE1</button><button data-action="atlas">\u81EA\u7531\u9A91\u884C</button><button data-action="poster">\u4FDD\u5B58\u6D77\u62A5</button></nav>`)}i.addEventListener("click",T=>{let M=T.target.closest("button");if(!M)return;let b=M.dataset.action;if(b==="portrait"){let I=+M.dataset.i,B=s.portraits[I],_=Pe[I].name;r(_+" \xB7 "+Hc[Pe[I].region][1],`<img class="snapshot" alt="\u65C5\u4F34\u5408\u5F71" src="${B}"><nav><button data-action="album">\u56DE\u5230\u5408\u5F71</button><a download="Pelican-${_}.jpg" href="${B}">\u4FDD\u5B58\u5408\u5F71 \u2193</a></nav>`)}else b==="retry"?(s.retry(+M.dataset.i),t.changeRoute(),n.close()):b==="wear"?(s.wear(+M.dataset.i),n.close(),Di("\u5DF2\u6362\u4E0A "+kc[s.outfit][0])):b==="visit"||b==="back"?(s.visit(b==="back"?null:+M.dataset.i),t.changeRoute(),n.close(),Di(b==="back"?"\u5DF2\u56DE\u5230\u4E3B\u7EBF":"\u81EA\u7531\u8BD5\u9A91 \xB7 \u5728\u5730\u56FE\u4E2D\u8FD4\u56DE\u4E3B\u7EBF")):{atlas:h,guide:o,letters:u,badges:d,album:f,poster:l,export:a,import:c,paint:p,close:()=>n.close()}[b]?.()}),n.onclick=T=>{let M=n.getBoundingClientRect();T.target===n&&(T.clientX<M.left||T.clientX>M.right||T.clientY<M.top||T.clientY>M.bottom)&&n.close()};function m(){let{print:T,clean:M,discovered:b}=t.photo(),I=s.state().route.name;r(b?"\u5DF2\u6536\u5F55\u65C5\u4F34 \xB7 "+Hc[s.state().route.region][1]:"\u6CBF\u9014\u5FEB\u7167",`<img class="snapshot" alt="${I}\u9A91\u884C\u7167\u7247" src="${T}"><a href="${T}" download="Pelican-${I}.jpg">\u4FDD\u5B58\u300C${I}\u300D\u660E\u4FE1\u7247 \u2193</a>\u3000 <a href="${M}" download="Pelican-${I}-3D.jpg">\u539F\u56FE \u2193</a>`)}let A=["\u968F\u884C\u5149\u7EBF","\u6674\u663C","\u843D\u65E5","\u6708\u591C"],y={logo:o,route:h,close:()=>n.close(),sound:()=>{let T=e.toggle();if(T===null)return Di("\u5F53\u524D\u6D4F\u89C8\u5668\u65E0\u6CD5\u5F00\u542F\u58F0\u97F3");$s("sound",T?"sound":"mute"),Di(T?"\u6D77\u98CE\u4E0E\u8F66\u8F6E\u58F0\u5DF2\u5F00\u542F":"\u73AF\u5883\u97F3\u5DF2\u5173\u95ED")},light:()=>{let T=t.light=[2,0,3,1][t.light];$s("light",["sun","sun","sunset","moon"][T]),Di(A[T])},full:async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch{Di("\u5F53\u524D\u6D4F\u89C8\u5668\u4E0D\u652F\u6301\u5168\u5C4F")}},view:()=>Di(t.changeView()),play:()=>{if(s.state().finished)return g();t.paused=!t.paused,x()},speed:()=>{let T=[.5,1,1.25,1.5];t.speed=T[(T.indexOf(t.speed)+1)%4],ve("#speed").textContent=t.speed+"\xD7",Di((t.speed*21.6).toFixed(1)+" km/h")},bell:()=>{if(e.bell(),t.chirp(),s.ring()){let T=s.state().event;Di(T.golden?"\u6536\u5230\u4E86\u91D1\u8272\u90AE\u6233\uFF01\u3000"+s.gold+" / 192":"\u6536\u5230\u90AE\u6233\uFF01\u5728\u91D1\u8272\u533A\u95F4\u518D\u6309\u4E00\u6B21\u53EF\u5347\u7EA7")}},photo:m},x=()=>$s("play",t.paused||s.state().finished?"play":"pause");for(let[T,M]of Object.entries(y))R0[T]&&$s(T,T),ve("#"+T).onclick=M;x(),$s("light","sun"),$s("sound","mute"),document.onfullscreenchange=()=>$s("full",document.fullscreenElement?"exit":"full"),document.addEventListener("keydown",T=>{if(T.repeat||n.open||T.altKey||T.metaKey||T.ctrlKey)return;let M=T.key.toLowerCase();if(M==="h"){document.body.classList.toggle("clean"),ve("header").hidden=!ve("header").hidden,ve("footer").hidden=ve("header").hidden;return}let b={" ":"play",c:"view",s:"speed",b:"bell",p:"photo",j:"route",m:"sound",l:"light",f:"full"}[M];b&&(T.preventDefault(),y[b]())});let v="";function w(T){let M=(T.retry?"\u8865\u6536 \xB7 ":T.preview?"\u8BD5\u9A91 \xB7 ":"")+T.route.name,b=qc(T.route.i+1)+" / 24\u3000"+(T.local/1e3).toFixed(2)+" km",I=T.event&&(!T.preview||T.retry);ve("#photo").classList.toggle("timed",!!T.inFrame);let _=(T.inFrame&&!s.portraits[T.route.i]?Hc[T.route.region][1]+"\u6765\u4E86 \xB7 \u62CD\u7167\u6536\u96C6\u5408\u5F71":"")||(I&&!T.event.golden?T.event.name+" \xB7 \u6309\u94C3\u6536\u96C6\u91D1\u6233":T.retry?"\u5DF2\u6536\u96C6\u91D1\u6233 \xB7 \u4ECE\u5730\u56FE\u8FD4\u56DE\u4E3B\u7EBF":"");I&&(ve("#event").style.setProperty("--needle",(T.event.offset/110+.5)*100+"%"),ve("#event").style.setProperty("--radius",T.event.radius/110*100+"%")),ve("#event").classList.toggle("aim",!!I&&!T.event.golden),ve("#bell").classList.toggle("timed",!!I&&T.event.perfect&&!T.event.golden),v!==M+b+_&&(v=M+b+_,ve("#event").hidden=!_,ve("#event").textContent=_,ve("#route strong").textContent=M,ve("#route small").textContent=b,ve("#route span").style.setProperty("--progress",T.ratio*100+"%"),x())}let E;function D(T,M){let b=ve("#arrived");b.innerHTML=Pu(T.region)+"<small>\u5DF2\u9001\u8FBE \xB7 "+T.to+"</small><p>"+T.letter+"</p><p><b>\u4E0B\u4E00\u7AD9\u3000"+M.name+"</b></p>",b.hidden=!1,clearTimeout(E),E=setTimeout(()=>b.hidden=!0,9800)}return{draw:w,finish:g,arrived:D,get open(){return n.open}}}var Iu=[["\u8FFD\u98CE\u4FA7\u62CD",.375,.08,1,2.11],["\u8FCE\u9762\u8DDF\u62CD",1.05,.058,1.02,2.16],["\u540E\u65B9\u8FFD\u8F66",-1.19,.226,1.15,2.14],["\u9AD8\u7A7A\u822A\u62CD",.615,.69,1.36,1.76],["\u9A91\u624B\u7279\u5199",.43,.047,.665,3.08],["\u7535\u5F71\u8FD0\u955C",.375,.08,1,2.11]];function I0(s,t){let e=0,n,i,r,o,a,c,l,h,u=!1,f=new Map;function d(A){return e=A,[,n,i,r,o]=Iu[e],u=e===Iu.length-1,Iu[e][0]}d(0),a=n,c=i,l=r,h=o,t.onpointerdown=A=>{f.set(A.pointerId,[A.clientX,A.clientY]),t.setPointerCapture(A.pointerId)},t.onlostpointercapture=t.onpointercancel=t.onpointerup=A=>f.delete(A.pointerId);let p=$.MathUtils.clamp,g=()=>{let[A,y]=f.values();return Math.hypot(A[0]-y[0],A[1]-y[1])};t.onpointermove=A=>{if(f.has(A.pointerId))if(u=!1,f.size===2){let y=g();f.set(A.pointerId,[A.clientX,A.clientY]),r=p(r*y/Math.max(1,g()),.5,1.75)}else{let[y,x]=f.get(A.pointerId);n-=(A.clientX-y)*.007,i=p(i+(A.clientY-x)*.005,-.045,1.24),f.set(A.pointerId,[A.clientX,A.clientY])}},t.onwheel=A=>{u=!1,A.preventDefault(),r=p(r*Math.exp(A.deltaY*.001),.5,1.75)},t.ondblclick=()=>d(0);function m(A,y){u&&(n=.14+.98*Math.sin(.155*y),i=.15+.114*Math.cos(.226*y),r=1.04+.12*Math.sin(.212*y),o=2.17+.12*Math.cos(.15*y));let x=1-Math.exp(-A*6);a+=Math.atan2(Math.sin(n-a),Math.cos(n-a))*x,c+=(i-c)*x,l+=(r-l)*x,h+=(o-h)*x;let v=11.93*l*Math.max(1,.917/s.aspect),w=h+(innerHeight<515?.135:0);s.position.set(Math.sin(a)*Math.cos(c)*v,Math.max(.4,w+Math.sin(c)*v),Math.cos(a)*Math.cos(c)*v),s.lookAt(0,w,0)}return{update:m,next:()=>d((e+1)%Iu.length)}}function D0(){let s,t,e,n=!1,i=-1,r=!1;function o(){if(!s){let f=function(d){let p=s.createBufferSource(),g=s.createBiquadFilter(),m=s.createGain();return p.buffer=h,p.loop=!0,g.type="bandpass",g.frequency.value=d,g.Q.value=.48,m.gain.value=0,p.connect(g).connect(m).connect(s.destination),p.start(),m.gain};try{s=new AudioContext}catch{return!1}let h=s.createBuffer(1,s.sampleRate*4,s.sampleRate),u=h.getChannelData(0);for(let d=0;d<u.length;d++)u[d]=Math.random()*2-1;t=f(314),e=f(1250)}return s.resume().catch(()=>{}),!0}function a(h,u,f,d){let p=s.currentTime+d,g=s.createOscillator(),m=s.createGain();g.frequency.value=h,m.gain.setValueAtTime(1e-4,p),m.gain.exponentialRampToValueAtTime(u,p+.003),m.gain.exponentialRampToValueAtTime(1e-4,p+f),g.connect(m).connect(s.destination),g.start(p),g.stop(p+f+.02)}function c(){if(o())for(let h of[0,.118])a(1184,.081,.98,h),a(1632,.045,.64,h),a(3375,.031,.376,h)}function l(h,u,f){if(!s)return;let d=n&&u;!d&&!r||(r=d,t.setTargetAtTime(d?.083+.019*Math.sin(h*.53):0,s.currentTime,.26),e.setTargetAtTime(d&&f?.026+.018*Math.sin(h*1.1):0,s.currentTime,.35),d&&Math.floor(h*6)!==i&&(i=Math.floor(h*6),a(572+Math.random()*70,.005,.017,0)))}return{bell:c,tick:l,toggle(){return o()?(n=!n,n):null}}}var Qc=document.querySelector("#cover"),Jc=document.createElement("canvas"),L0=Jc.getContext("webgl2",{antialias:!0,powerPreference:"high-performance",alpha:!1});L0?kb(new $.WebGLRenderer({canvas:Jc,context:L0,antialias:!0})):(Qc.querySelector("span").textContent="\u5F53\u524D\u6D4F\u89C8\u5668\u65E0\u6CD5\u542F\u52A8 WebGL 2\u3002\u8BF7\u542F\u7528\u786C\u4EF6\u52A0\u901F\u540E\u91CD\u65B0\u6253\u5F00\uFF0C\u6216\u89C2\u770B\u9644\u5E26\u7684\u9884\u89C8\u77ED\u7247\u3002",document.body.classList.add("unavailable"));function kb(s){let{scene:t,camera:e,pose:n,landscape:i}=b0(s);document.body.appendChild(Jc);let r=w0(),o=D0(),a=I0(e,s.domElement),c={paused:matchMedia("(prefers-reduced-motion: reduce)").matches,speed:1,light:0,changeView:a.next,chirp:()=>d=1,changeRoute:()=>{c.paused=r.state().finished},photo:()=>{let A=r.state(),y=S0(s,t,e,A);return y.discovered=c.inFrame&&r.photograph(A.route.i,y.small),y}},l=P0(r,c,o),h=!0;function u(){h=!0,s.setPixelRatio(Math.min(devicePixelRatio,2)),s.setSize(innerWidth,innerHeight),e.aspect=innerWidth/innerHeight,e.updateProjectionMatrix()}u(),addEventListener("resize",u);let f=0,d=0,p=0,g=!1;function m(A){let y=Math.max(0,Math.min(.25,(A-f)/1e3));if(f=A,g||document.hidden){requestAnimationFrame(m);return}let x=r.state(),v=!c.paused&&!l.open&&!document.hidden&&!x.finished;if(v||h||d>0?p=0:p+=y,!v&&!h&&(l.open||p>2.1)){o.tick(0,!1,!1),requestAnimationFrame(m);return}h=!1;let w=v?r.advance(y*c.speed):x;w.finished&&!x.finished?(c.paused=!0,l.finish()):x.route!==w.route&&l.arrived(x.route,w.route);let E=w.d/6,D=-w.d/.8*.5-.9;d=Math.max(0,d-y*1.7),n(w,E,D,r.outfit,Math.sin(d*Math.PI)),a.update(y,E);let{night:T,inFrame:M}=i(w,E,c.light);c.inFrame=w.inFrame=M,document.body.classList.toggle("night",T>.55),l.draw(w),o.tick(E,v,![2,3,5].includes(w.route.region)),s.render(t,e),!g&&!Qc.hidden&&(Qc.hidden=!0),requestAnimationFrame(m)}for(let A of["pointermove","pointerdown","wheel","dblclick","click","keydown","close"])document.addEventListener(A,()=>{h=!0},{capture:!0,passive:!0});document.addEventListener("visibilitychange",()=>{h=!0,document.hidden&&(r.save(),o.tick(0,!1,!1)),f=performance.now()}),addEventListener("pagehide",r.save),Jc.addEventListener("webglcontextlost",A=>{A.preventDefault(),g=!0,r.save(),o.tick(0,!1,!1),Qc.hidden=!1,Qc.querySelector("span").textContent="\u6B63\u5728\u6062\u590D 3D \u753B\u9762\u2026"}),Jc.addEventListener("webglcontextrestored",()=>location.reload()),m(0)}})();
+</script>
+<script type="text/plain" id="third-party-notices">
+The MIT License
+
+Copyright © 2010-2025 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+Google Inc.
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
 </script>
   </body>
 </html>
