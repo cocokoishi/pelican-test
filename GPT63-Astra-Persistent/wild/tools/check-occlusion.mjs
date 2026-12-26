@@ -33,6 +33,7 @@ const shader = await build({
  import {markers} from './wild/race/markers.js'
  import {scrub} from './wild/venues/scrub.js'
  import {canyon} from './wild/venues/sandstone.js'
+ import {weather} from './wild/effects/weather.js'
  import {warmScan} from './wild/lib/scan.js'
  window.check=async function(media){
  installAssets(media)
@@ -113,6 +114,7 @@ const shader = await build({
  const silk=balloons(study)
  const succulent=scrub(study)
  const redStone=canyon(study)
+ const gust=weather(study)
  const course=markers(study)
  function district(d) {
    const p=roadPose(d)
@@ -126,6 +128,10 @@ const shader = await build({
    view.updateMatrixWorld(true)
    ground.place(d,p,season)
    const trainState=crossing.update(s,p,view,480)
+   const kind=season.route.kind
+   const particles={rain:kind==='beacon'?1:0,snow:kind==='mill'?1:0,maple:kind==='balloon'?1:0,petals:kind==='cactus'?1:0}
+   gust.update(s,p,view,{...season,...particles},air.current,128)
+   for(const [id,wind] of Object.entries(gust.fields))if(wind.mesh.visible)crossed.push(id)
    train.update(s,p,trainState,season.dark)
    const banks=[crossing.bank]
    for(const site of [grain,mill,silk,succulent,redStone]) {
@@ -179,7 +185,23 @@ try {
   assert.equal(stats.error, 0)
   for (const id of ['roof', 'wall', 'glass', 'flags', 'lantern', 'walk'])
     assert.ok(stats.parts.includes(id), id + ' was missing')
-  for (const id of ['engine', 'arcade', 'stoneBed', 'wall', 'vanes', 'grain', 'aerostat', 'flex', 'agave','fin','hoodoo'])
+  for (const id of [
+    'engine',
+    'arcade',
+    'stoneBed',
+    'wall',
+    'vanes',
+    'grain',
+    'aerostat',
+    'flex',
+    'agave',
+    'fin',
+    'hoodoo',
+    'maple',
+    'snow',
+    'rain',
+    'petals',
+  ])
     assert.ok(stats.crossed.includes(id), id + ' was missing')
   assert.ok(stats.bright > 124 && stats.mid < stats.bright * 0.63)
 } finally {

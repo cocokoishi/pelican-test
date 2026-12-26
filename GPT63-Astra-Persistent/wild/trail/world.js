@@ -32,6 +32,7 @@ import { regatta } from '../venues/regatta.js'
 import { gulls } from '../venues/gulls.js'
 import { breach } from '../venues/humpback.js'
 import { velocityEffects } from '../effects/velocity.js'
+import { weather, setWeather } from '../effects/weather.js'
 
 const yieldPaint = () => new Promise((ok) => requestAnimationFrame(() => setTimeout(ok, 0)))
 async function resources(progress, sky) {
@@ -76,6 +77,7 @@ export async function world(canvas, state, progress = () => {}, fault = console.
   const team = entrants(scene)
   const signals = markers(scene)
   const motion = velocityEffects(scene, team)
+  const drifting = weather(scene)
   progress(0.718, '整理鹈鹕的飞羽')
   await yieldPaint()
   const mirror = roadMirror(gl, scene)
@@ -144,7 +146,7 @@ export async function world(canvas, state, progress = () => {}, fault = console.
   }
   function arrange(s, options = {}) {
     const { w, h, scale } = metrics
-    const config = locationAt(s.d)
+    const config = setWeather(s.d, locationAt(s.d))
     careForLight(config, s.d)
     const t = s.clock
     const lift = s.lift
@@ -157,7 +159,6 @@ export async function world(canvas, state, progress = () => {}, fault = console.
     surface.place(s.d, bank.origin)
     ridges.update(s, bank.origin, sun.current, config)
     rails.move(s.d, bank, camera, h)
-    road.set(bank, t, { ...config, lift })
     land.place(s.d, bank, config)
     const lamp = nearestLight(s.d)
     const islands = Math.abs(lamp.at - s.d) < 834 ? lights.get(lamp) : openSea
@@ -177,6 +178,9 @@ export async function world(canvas, state, progress = () => {}, fault = console.
     const bridge = crossing.update(s, bank, camera, h)
     config.rail = locomotive.update(s, bank, bridge, config.dark)
     config.underpass = Math.max(bridge.inside, throat(s.d))
+    config.rain *= 1 - 0.931 * config.underpass
+    drifting.update(s, bank, camera, config, sun.current, h)
+    road.set(bank, t, { ...config, lift }, s.all)
     if (oceanLife.pool.visible) config.whale = { age: oceanLife.water.z, index: oceanLife.active.split }
     water.move(t, bank, config, reefs, tower.echo)
     sun.center(0, 0.896 + lift, 0)

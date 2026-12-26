@@ -2,6 +2,7 @@ import { T, V, lerp, wrap, sin, cos, grid, attr, part, group } from '../lib/spac
 import { materialPair, packedMaps } from '../lib/pbr.js'
 import { inChannel } from '../race/lines.js'
 import { grain } from '../lib/grain.js'
+import { wheelprints, wheelShader } from './wheelprints.js'
 import { centre, track, shoulder, inland } from './track.js'
 
 export const roadAssets = [...materialPair('land/asphalt_02'), ...materialPair('land/worn_asphalt')]
@@ -19,12 +20,27 @@ uniform float hasFilm;
 uniform float tideTime;
 uniform float wet;
 uniform float flakes;
+uniform float rainfall;
 uniform float sandWear;
 uniform vec3 frontAxle;
 uniform vec3 rearAxle;
 uniform vec3 ahead;
 uniform vec3 across;
 uniform float contact;
+${wheelShader}
+vec2 ring(vec2 coords,float scale,float tempo){
+  vec2 local=coords*scale;
+  vec2 key=(floor(local)+.5)/256.;
+  vec4 drop=textureLod(gradeNoise,key,0.);
+  float elapsed=fract(tideTime*tempo+drop.w);
+  vec2 center=fract(local)-(.344+.312*drop.xy);
+  float distanceToDrop=length(center);
+  float radius=.308*elapsed+.017;
+  float d=distanceToDrop-radius;
+  float pulse=(1.-smoothstep(.0,.147,abs(d)))*sin(d*73.);
+  float weight=smoothstep(.0,.107,elapsed)*(1.-smoothstep(.33,.94,elapsed));
+  return center/max(.001,distanceToDrop)*weight*pulse;
+}
 float paintLine(float offset,float width){
  float edge=max(.00091,fwidth(offset)*.512);
  return 1.-smoothstep(width-edge,width+edge,abs(offset));
@@ -84,8 +100,15 @@ const paving = `
  float depth=runoff+.477*wet;
  float puddle=smoothstep(.914,.986,depth)*smoothstep(.06,.737,wet);
  float damp=smoothstep(.47,.988,depth)*smoothstep(.02,.67,wet);
- aggregate*=1.-damp*.367-puddle*.29;
+ vec2 swept=wakeLines(p,length(vRoadWorld));
+ float waterFilm=puddle;
+ puddle*=1.-.613*swept.x;
+ damp*=1.-.143*swept.x;
+ float deposited=swept.y*(1.-.673*wet);
+ aggregate*=1.-damp*.367-puddle*.29-.39*deposited;
+ aggregate*=1.-.184*swept.x*sandWear;
  float snow=smoothstep(.316,.593,cloud.z*.366+.317*patchy.z+.237*rock.g+.28*verge-.297*rubber)*flakes;
+ snow*=1.-.794*swept.x;
  diffuseColor.rgb=mix(aggregate,vec3(.57,.63,.691)*(.783+.231*grains.w),snow);
 `
 const polish = `
@@ -97,6 +120,12 @@ const pebble = `
  vec2 slope=(micro.xy*2.-1.)*normalScale;
  vec2 wave=texture2D(gradeNoise,p*vec2(48./384.,.049)+tideTime*.0024).xy-.5;
  slope=mix(slope,.027*slope+wave*.015,puddle);
+ float impactTaper=1.-smoothstep(6.3,24.78,length(vRoadWorld.xz));
+ if(rainfall>.001 && impactTaper>0.){
+   vec2 ripples=ring(p,2.,1.625)+.763*ring(p+vec2(.12,26.4),4.,2.25);
+   slope+=.049*rainfall*waterFilm*impactTaper*ripples;
+ }
+ slope*=1.-.167*deposited;
  normal=normalize(tbn*normalize(vec3(slope,1.)));
 `
 const reflected = `
@@ -121,8 +150,12 @@ const reflected = `
 `
 export function roadSurface(mirror) {
   const alt = packedMaps('land/worn_asphalt')
+  const prints = wheelprints()
   const uniforms = {
     ...mirror.uniforms,
+    contacts: { value: prints.ink },
+    nowAt: { value: 0 },
+    rainfall: { value: 0 },
     gradeNoise: { value: grain() },
     gravel: { value: alt.map },
     gravelN: { value: alt.normalMap },
@@ -163,7 +196,10 @@ export function roadSurface(mirror) {
         .replace('#include <normal_fragment_maps>', pebble)
         .replace('#include <opaque_fragment>', reflected)
   }
-  function set(pose, time, { wet = 0.78, ice = 0, desert = 0, lift = 0 } = {}) {
+  function set(pose, time, { wet = 0.78, ice = 0, desert = 0, lift = 0, rain = 0 } = {}, riders) {
+    prints.draw(riders, time)
+    uniforms.nowAt.value = time
+    uniforms.rainfall.value = rain
     uniforms.tideTime.value = time % 8192
     uniforms.wet.value = wet
     uniforms.sandWear.value = desert
@@ -174,7 +210,7 @@ export function roadSurface(mirror) {
     uniforms.across.value.copy(pose.right)
     uniforms.contact.value = Math.exp(-Math.abs(lift) * 8)
   }
-  return { coating, set, uniforms }
+  return { coating, set, uniforms, prints }
 }
 export function stripGeometry(start, origin) {
   const n = 112,

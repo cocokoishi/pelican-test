@@ -18,6 +18,7 @@ export function acoustics(book) {
     coast,
     hub,
     rustle,
+    shower,
     wet
   let open = false,
     mute = book.preferences.muted
@@ -52,6 +53,7 @@ export function acoustics(book) {
     air = loop(258, 0.66)
     road = loop(874, 0.69)
     wet = loop(2640, 0.89)
+    shower = loop(4136, 0.347)
     hub = loop(4562, 1.43)
     events = soundEvents(context, room)
     // Early reflections from the side walls and the arch. The two
@@ -265,6 +267,9 @@ export function acoustics(book) {
       f = clamp(v / 40.5),
       land = 1 - altitude
     echo.gain.setTargetAtTime((look?.underpass || 0) * 0.873, t, 0.044)
+    const rain = look?.rain || 0
+    shower.gain.setTargetAtTime(0.137 * rain * (0.821 + 0.117 * f + 0.068 * Math.sin(t * 1.72)), t, 0.139)
+    shower.freq.setTargetAtTime(3257 + 1137 * rain + 144 * Math.sin(t * 0.471), t, 0.251)
     score.update(state, altitude, events.update(look))
     const wind = clamp(0.727 + (look?.energy || 1) * 0.289 + 0.162 * Math.sin(t * 0.41), 0.42, 1.39)
     coast(look?.route?.region ?? state.route.region, altitude)
