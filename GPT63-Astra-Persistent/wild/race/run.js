@@ -9,6 +9,7 @@ const dt = 1 / physicsRate
 function init(book) {
   const player = racer(0, book.at)
   const opponents = pack(player.d)
+  for (const rider of opponents) rider.wrecks = player.wrecks
   return Object.assign(player, {
     route: routeAt(player.d),
     pack: opponents,
@@ -34,8 +35,6 @@ function init(book) {
     cheer: 0,
     since: 0,
     spinTime: -50,
-    hitTime: -23,
-    hitId: -1,
     gateTime: -9,
     draftTime: 0,
     wheel: 0,
@@ -170,12 +169,10 @@ export function race(book, notice = () => {}) {
       case 'impact':
         drop()
         s.gateStreak = 0
-        s.hitTime = s.clock
         s.rushed = 0
         s.passedAt = -100
         s.wheel = s.grace = 0
         for (const rival of s.pack) rival.wheel = rival.grace = 0
-        s.hitId = data.mark.id
         s.impulse = -1
         fire(type, data)
         break
@@ -210,6 +207,11 @@ export function race(book, notice = () => {}) {
         reward('slip', 215, 17)
       }
     } else s.draftTime = Math.max(0, s.draftTime - dt * 1.5)
+    if (s.wrecks.size) {
+      let rear = s.d
+      for (const rival of s.pack) rear = Math.min(rear, rival.d)
+      for (const [id, crash] of s.wrecks) if (rear - crash.at > 92) s.wrecks.delete(id)
+    }
     advancePack(all, s, dt, action)
     stepRider(s, dt, keys, action)
     s.highSpeed = Math.max(s.highSpeed, s.v)

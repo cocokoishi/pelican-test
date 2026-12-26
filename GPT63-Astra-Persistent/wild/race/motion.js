@@ -2,6 +2,7 @@ import { clamp, easeIn, sin, smooth, TAU } from '../lib/space.js'
 import { groundLevel, curvature, bank } from '../coast/track.js'
 import { rampAt, timingWindow, verge, nextMark, breakwater } from './lines.js'
 import { total } from './course.js'
+import { activeEdge, foamContact } from './foam.js'
 
 export const gravity = 9.81
 export const ceiling = 42.13
@@ -14,6 +15,7 @@ export function racer(id, d, z = 0) {
   return {
     id,
     d,
+    wrecks: new Map(),
     v: id ? 23.2 - id * 0.46 : 22.3,
     lane: z,
     lateral: 0,
@@ -124,7 +126,7 @@ export function canTrick(p) {
 // Release then press again to tuck. A direction chooses a barrel roll,
 // neutral input brings the front wheel over the rider for a backflip.
 export function jump(p, direction = 0, on = noEvent) {
-  if (p.d >= total || p.stun > 0.49) return false
+  if (p.d >= total || p.stun > 0.331) return false
   if (!p.air) {
     const mark = p.next
     if (canPreload(p)) {
@@ -348,13 +350,16 @@ function cross(p, item, on, crossingTime) {
     return
   }
   if (variant === 'hurdle') {
-    if (hit) {
+    if (p.wrecks.has(item.id)) return
+    const damage = foamContact(p, item, activeEdge(item), crossingTime)
+    if (damage) {
+      p.wrecks.set(item.id, damage)
       p.stun = 0.465
       p.damage = 0.631
-      p.v = Math.max(11, p.v * 0.718)
-      p.shove = (item.z < p.lane ? 1 : -1) * 18.54
+      p.v = Math.max(7.77, p.v * 0.718)
+      p.shove = damage.side * 18.54
       p.burst = 0
-      on('impact', p, { mark: item })
+      on('impact', p, { mark: item, damage })
     } else if (offset < item.width * 0.5 + 1.03) {
       if (p.air && p.lift > 0.79) p.airTarget = true
       on('clear', p, { mark: item, above: p.lift > 0.79 })
@@ -407,6 +412,7 @@ export function stepRider(p, dt, control = {}, on = noEvent) {
   p.damage = Math.max(0, p.damage - dt)
   p.burst = Math.max(0, p.burst - dt)
   if (p.d >= total) return
+  while (p.next?.type === 'hurdle' && p.wrecks.has(p.next.id)) p.next = nextMark(p.next.at)
   pedal(p, dt, control)
   turn(p, dt, control, on)
   const from = p.d
@@ -414,9 +420,9 @@ export function stepRider(p, dt, control = {}, on = noEvent) {
   p.d += step
   p.odometer += Math.hypot(step, p.lateral * dt)
   vertical(p, dt, control, on)
-  while (p.next && p.next.at <= p.d) {
+  while (p.next && activeEdge(p.next) <= p.d) {
     const hit = p.next
-    cross(p, hit, on, p.clock - dt + (hit.at - from) / p.v)
+    cross(p, hit, on, p.clock - dt + clamp((activeEdge(hit) - from) / p.v, 0, dt))
     p.next = nextMark(hit.at)
   }
 }

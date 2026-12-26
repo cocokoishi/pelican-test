@@ -1,5 +1,6 @@
-import { T, PI, clamp, grid, attr, solid, metal, part, block, bar, group, wire, seed } from '../lib/space.js'
+import { T, PI, grid, attr, solid, metal, part, block, bar, group, wire, seed } from '../lib/space.js'
 import { flags } from './slalom.js'
+import { obstruction } from './hurdles.js'
 import { batch } from '../lib/batch.js'
 import { illustrated, type } from '../lib/lettering.js'
 import { track } from '../coast/track.js'
@@ -296,25 +297,6 @@ function panel(root, piece, m, isRamp) {
   }
   batch(root)
 }
-function obstacle(root, piece, m) {
-  const w = piece.width
-  const left = group(root, 'Safety foam')
-  block(left, 'Base', m.red, 0, 0.095, 0, 0.41, 0.196, w)
-  block(left, 'Body', m.red, 0, 0.343, 0, 0.26, 0.393, w - 0.064)
-  block(left, 'Reflector', m.white, 0, 0.599, 0, 0.282, 0.143, w - 0.012)
-  const sign = part(left, 'Hazard stripe', new T.PlaneGeometry(w - 0.086, 0.462), m.nose, -0.155, 0.406, 0)
-  sign.rotation.y = -PI * 0.5
-  for (let i = 0; i < 7; i++) {
-    const z = (i / 6 - 0.5) * w * 0.912
-    block(left, 'Infill', m.red, 0, 0.671, z, 0.193, 0.064, 0.196)
-  }
-  for (const hand of [-1, 1]) {
-    bar(left, 'Beacon', m.black, [0, 0.631, hand * w * 0.416], [0, 0.754, hand * w * 0.416], 0.06)
-    bar(left, 'Alert', m.ruby, [0, 0.754, hand * w * 0.416], [0, 0.869, hand * w * 0.416], 0.046)
-  }
-  batch(left)
-  return left
-}
 function gantry(root, m) {
   for (const hand of [-1, 1]) {
     const side = hand * 5.071
@@ -345,7 +327,7 @@ function make(parent, item, m) {
   else {
     root.quaternion.copy(anchor.angle)
     if (item.type === 'line') gantry(root, m)
-    else if (item.type === 'hurdle') movable = obstacle(root, item, m)
+    else if (item.type === 'hurdle') movable = obstruction(root, item, m)
     else masts = m.posts.mount(root, item)
   }
   if (item.cut) abutments(root, item, m)
@@ -389,11 +371,7 @@ export function markers(parent) {
     mat.posts.follow(s, active)
     host.position.copy(origin).negate()
     for (const { item, movable } of active.values()) {
-      if (!movable) continue
-      const h = clamp(s.clock - s.hitTime, 0, 1.47)
-      const u = s.hitId === item.id ? h : 0
-      movable.position.set(u * 11.1, Math.max(0, u * (4.59 - 4.905 * u)), (item.z > 0 ? -1 : 1) * u * 8.61)
-      movable.rotation.set(u * 4.55, u * 2.26, u * 4.7)
+      if (movable) movable.pose(s.wrecks?.get(item.id), s.clock)
     }
   }
   return { host, update, active }
