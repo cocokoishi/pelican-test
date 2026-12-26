@@ -1,3 +1,4 @@
+import { keepsake } from './folio/book.js'
 import { cinema } from './encounters/cinema.js'
 import { fallback } from './encounters/gallery.js'
 import { encounterAt } from './encounters/schedule.js'
@@ -32,7 +33,11 @@ function start(renderer) {
   const theater = cinema({ renderer, scene, camera, pose, landscape }, trip, () => {
     invalidated = true
   })
+  const book = keepsake(renderer, trip, () => {
+    invalidated = true
+  })
   const options = {
+    book,
     cinema: theater,
     paused: matchMedia('(prefers-reduced-motion: reduce)').matches,
     speed: 1,
@@ -75,6 +80,13 @@ function start(renderer) {
     if (hud.open && document.querySelector('dialog .printActions')) {
       // Keep the exact pose and lighting of the exposed frame while a high-resolution copy is prepared.
       sound.tick(0, false, false)
+      requestAnimationFrame(draw)
+      return
+    }
+    if (book.active) {
+      sound.tick(0, false, false)
+      book.draw(dt, invalidated)
+      invalidated = false
       requestAnimationFrame(draw)
       return
     }

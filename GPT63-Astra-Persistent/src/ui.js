@@ -56,8 +56,9 @@ export function ui(trip, options, sound) {
    <p>骑行自动前进，原速全程 3 小时 12 分。每骑完一段，就能在手记里读到送出的信。看到空中邮差时，趁它飞过按铃，收集同行邮戳。</p>
    <p>纸飞机飞来时，按 P 与旅伴合影。点击左下角地图查看进度。你也可以自由试骑任意路段，试骑时主线里程和邮戳保持不变。</p>
    <p>每段邮路有三次奇遇。按 K 可以看有声电影，点播单场或翻看剧照。放映电影时按空格暂停，左右键换场。想要起飞，按 G 打开飞邮挑战，亲自操控或连飞 24 站。两种玩法都保留主线里程。</p>
+   <p>按 N 打开立体纪念册。左右翻页，看看投递回信、金色邮戳和合影。可以导出当前跨页或全册 PDF。</p>
    <h3>沿途操作</h3>
-   <p>拖动环视 · 滚轮或双指缩放 · 双击复位<br>K 奇遇 · G 飞邮挑战 · 空格 暂停 · C 换镜头 · S 变速 · B 车铃<br>J 手记 · P 拍照 · L 光线 · M 环境音 · F 全屏 · H 隐藏界面</p>
+   <p>拖动环视 · 滚轮或双指缩放 · 双击复位<br>K 奇遇 · G 飞邮挑战 · 空格 暂停 · C 换镜头 · S 变速 · B 车铃<br>J 手记 · N 纪念册 · P 拍照 · L 光线 · M 环境音 · F 全屏 · H 隐藏界面</p>
    <p>${trip.writable ? '进度保存在当前浏览器，关闭页面后下次可接着骑。' : '浏览器存储不可用或空间不足，请下载存档备份进度。'}</p>
    <p>换设备前可下载存档。导入会合并飞行纪录、邮戳和合影，保留更远的里程与已有照片。</p>
    <nav><button data-action="export">下载存档</button><button data-action="import">导入存档</button></nav><p id="fileStatus" role="status"></p>
@@ -108,7 +109,7 @@ export function ui(trip, options, sound) {
       n = Math.floor(trip.progress / LEG)
     open(
       '旅行手记',
-      `<nav><button class="active" data-action="atlas">路线</button><button data-action="stories">奇遇</button><button data-action="letters">明信片 · ${n}</button><button data-action="badges">邮戳</button><button data-action="paint">装扮</button><button data-action="album">合影</button><button data-action="guide">指南</button><button data-action="poster">海报</button>
+      `<nav><button class="active" data-action="atlas">路线</button><button data-action="stories">奇遇</button><button data-action="folio">纪念册</button><button data-action="letters">明信片 · ${n}</button><button data-action="badges">邮戳</button><button data-action="paint">装扮</button><button data-action="album">合影</button><button data-action="guide">指南</button><button data-action="poster">海报</button>
    ${s.preview ? '<button class="accent" data-action="back">回到主线</button>' : ''}</nav>
    <p>主线 ${(trip.progress / 1000).toFixed(2)} / 69.12 km　同行邮戳 ${trip.count} / 192</p>
    <p>点选路段可以试骑，试骑不影响主线进度。</p>` +
@@ -131,7 +132,7 @@ export function ui(trip, options, sound) {
     const n = Math.floor(trip.progress / LEG)
     open(
       '送出的明信片',
-      `<nav><button data-action="atlas">路线</button><button class="active">明信片 · ${n}</button><button data-action="badges">邮戳</button><button data-action="paint">装扮</button><button data-action="album">合影</button><button data-action="guide">指南</button></nav>` +
+      `<nav><button data-action="atlas">路线</button><button class="active">明信片 · ${n}</button><button data-action="folio" data-from="letters">纪念册</button><button data-action="badges">邮戳</button><button data-action="paint">装扮</button><button data-action="album">合影</button><button data-action="guide">指南</button></nav>` +
         (!n ? '<p>第一封信还在路上。骑完晴湾灯塔这一段，它就会出现在这里。</p>' : '') +
         routes
           .slice(0, n)
@@ -203,14 +204,18 @@ export function ui(trip, options, sound) {
   function finish() {
     open(
       '欢迎回家，派洛！',
-      `<article class="post"><strong>69.12 KM　·　24 封信全部送达</strong><p>${routes.at(-1).letter}</p>一路收获了 ${trip.count} 枚同行邮戳。</article><h3>重温这趟旅行</h3><nav><button class="accent" data-action="letters">读信</button><button data-action="atlas">自由骑行</button><button data-action="poster">保存海报</button></nav>`,
+      `<article class="post"><strong>69.12 KM　·　24 封信全部送达</strong><p>${routes.at(-1).letter}</p>一路收获了 ${trip.count} 枚同行邮戳。</article><h3>重温这趟旅行</h3><nav><button class="accent" data-action="folio" data-from="finish">翻开纪念册</button><button data-action="letters">读信</button><button data-action="atlas">自由骑行</button><button data-action="poster">保存海报</button></nav>`,
     )
   }
   content.addEventListener('click', (e) => {
     const btn = e.target.closest('button')
     if (!btn) return
     const a = btn.dataset.action
-    if (a === 'delivery') {
+    if (a === 'folio') {
+      options.book.open(
+        btn.dataset.from === 'letters' ? letters : btn.dataset.from === 'finish' ? finish : atlas,
+      )
+    } else if (a === 'delivery') {
       beforeDelivery = options.paused
       trip.visit(+btn.dataset.i, true)
       options.resetView()
@@ -337,6 +342,10 @@ export function ui(trip, options, sound) {
     )
       return
     const key = e.key.toLowerCase()
+    if (key === 'n') {
+      options.book.open()
+      return
+    }
     if (key === 'escape' && trip.state().show) {
       theater.stop()
       setPlay()

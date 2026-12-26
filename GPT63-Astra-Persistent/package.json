@@ -21,7 +21,8 @@
     "storyfilm": "node scripts/story-film.mjs",
     "cinema": "node scripts/check-cinema.mjs",
     "print": "node scripts/check-print.mjs",
-    "assemble": "node scripts/assemble.mjs"
+    "assemble": "node scripts/assemble.mjs",
+    "folio": "node scripts/check-folio.mjs"
   },
   "dependencies": {
     "three": "0.180.0"

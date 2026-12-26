@@ -1,0 +1,157 @@
+body.reading :is(header, footer, #event, #toast, #arrived, #cover, #storyFade) {
+  display: none !important;
+}
+#folio {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  --folio-dark: #0a2a39e6;
+  color: #fff9e9;
+}
+#folio button,
+#folio select {
+  color: inherit;
+  border: none;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 750;
+}
+#leafArea {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+}
+#leafArea:active {
+  cursor: grabbing;
+}
+#folioBar,
+#folioBar div,
+#folioFoot {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+#folioBar {
+  position: absolute;
+  top: max(15px, env(safe-area-inset-top));
+  left: var(--gap);
+  right: var(--gap);
+  justify-content: space-between;
+}
+#folioBar button,
+#folioFoot,
+#folioMessage {
+  border-radius: 45px;
+  background: var(--folio-dark);
+  box-shadow: 0 3px 12px #07182c3d;
+  border: 1px solid #ffffff38;
+}
+#folioBar button {
+  height: 44px;
+  gap: 7px;
+  padding: 0 17px;
+}
+#folioBar b {
+  font:
+    31px Ride,
+    sans-serif;
+  color: #fff9df;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+#folioBar #folioPDF {
+  color: #103349;
+  background: #ffcf65;
+}
+#folioFoot {
+  position: absolute;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 5px;
+  padding: 4px;
+}
+#folioFoot button {
+  border-radius: 24px;
+  width: 42px;
+  height: 42px;
+  background: #ffffff1c;
+}
+#folioFoot button:disabled {
+  opacity: 0.26;
+  cursor: default;
+}
+#folio button svg {
+  width: 19px;
+}
+#leafNext svg {
+  transform: rotate(180deg);
+}
+#folioFoot select {
+  background: var(--folio-dark);
+  border-radius: 24px;
+  color: #fffbea;
+  height: 42px;
+  padding: 0 12px;
+}
+#folioMessage {
+  position: absolute;
+  top: calc(50% + min(32vh, 45vw));
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 14px;
+  font-weight: 700;
+  padding: 11px 20px;
+  pointer-events: none;
+  width: max-content;
+  max-width: 85vw;
+}
+#folioLive {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (max-width: 700px) {
+  #folioBar b {
+    display: none;
+  }
+  #folioBar button {
+    height: 40px;
+    padding: 0 12px;
+  }
+  #folioPhoto span {
+    display: none;
+  }
+  #folioBar div {
+    gap: 5px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #folioBar {
+    top: 5px;
+  }
+  #folioBar button {
+    height: 31px;
+    font-size: 12px;
+  }
+  #folioBar b {
+    display: none;
+  }
+  #folioFoot {
+    bottom: 5px;
+  }
+  #folioFoot button,
+  #folioFoot select {
+    height: 31px;
+    font-size: 12px;
+  }
+  #folioMessage {
+    font-size: 11px;
+    padding: 6px 10px;
+  }
+}
