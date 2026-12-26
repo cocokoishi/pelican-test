@@ -5,7 +5,9 @@ import { scan } from '../lib/scan.js'
 import { terrainContact } from '../coast/terrain.js'
 import { grove } from '../coast/instances.js'
 import { coveAt } from '../race/lines.js'
-import { routeAt } from '../race/course.js'
+import { routeAt, routes } from '../race/course.js'
+import { landform } from '../coast/headlands.js'
+import { clearing } from './highcountry.js'
 
 // Trunks, branches and leaf clusters share a bending field. The samples
 // at the roots are held fixed. Small branches respond to a second gust.
@@ -136,7 +138,7 @@ function palette(uniforms) {
         alphaToCoverage: true,
         forceSinglePass: true,
       }),
-      uniforms,
+      type === 'fir' ? { ...uniforms, orchard: { value: 0 }, russet: { value: 0 } } : uniforms,
       true,
     )
     const depth = sway(
@@ -230,6 +232,7 @@ const groveTypes = [
   ['island', 'shrub'],
 ]
 function tree(add, rng, sp, s, d, side, size, angle, tint, fruit = false) {
+  if (clearing(s, d, side, 1.776) || coveAt(s)) return
   const base = terrainContact(s, d, side)
   if (base.y < 0.714) return
   const xyz = [angle * 0.411, TAU * rng(), angle]
@@ -283,6 +286,29 @@ function wildwood(add, start) {
     const color = C(0xffffff).multiplyScalar(0.477 + 0.632 * r())
     tree(add, r, type, s, d, 1, height / species[type].height, signed(r) * 0.084, color)
   }
+  // The wooded peninsula rises on the left as well as the right.
+  // Preserve prospects across the working harbours and the waterfalls.
+  if (![4, 5, 6].includes(route.region) || landform(start + 16).shelf < 0.707) return
+  const depth = route.kind === 'sakura' ? 6 : Math.floor(count * (0.418 + 0.342 * r()))
+  for (let i = 0; i < depth; i++) {
+    const s = start + 32 * r()
+    if (landform(s).shelf < 0.734 || coveAt(s)) continue
+    const setback = 7.331 + 49.271 * r()
+    const type =
+      route.kind === 'sakura'
+        ? i % 3
+          ? 'shrub'
+          : 'jacaranda'
+        : route.kind === 'maple'
+          ? r() < 0.269
+            ? 'fir'
+            : 'jacaranda'
+          : 'fir'
+    const shape = species[type]
+    const color = C(0xebf2df).multiplyScalar(0.657 + 0.479 * r())
+    const h = type === 'fir' ? 11.27 + 10.44 * r() : type === 'shrub' ? 3.1 + 3.01 * r() : 7.81 + 8.42 * r()
+    tree(add, r, type, s, setback, -1, h / shape.height, signed(r) * 0.087, color)
+  }
 }
 const clampDensity = (x) => smooth(0.08, 0.812, x) * 0.867
 export function forest(parent) {
@@ -307,8 +333,11 @@ export function forest(parent) {
     uniforms.woodTime.value = s.clock % 4096
     uniforms.forestWind.value = cfg.wind || 1
     uniforms.rime.value = cfg.ice || 0
-    uniforms.orchard.value = cfg.route.kind === 'sakura' ? 1 : 0
-    uniforms.russet.value = cfg.route.kind === 'maple' ? 1 : 0
+    const other = routes[cfg.route.i + 1] || cfg.route
+    const fade = cfg.change || 0
+    const season = (kind) => (cfg.route.kind === kind ? 1 - fade : 0) + (other.kind === kind ? fade : 0)
+    uniforms.orchard.value = season('sakura')
+    uniforms.russet.value = season('maple')
     bank.show(camera, height, pose.origin)
   }
   return { place, bank }

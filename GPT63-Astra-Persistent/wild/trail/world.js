@@ -27,6 +27,7 @@ import { balloons } from '../venues/balloons.js'
 import { harvest } from '../venues/harvest.js'
 import { canyon, throat } from '../venues/sandstone.js'
 import { scrub } from '../venues/scrub.js'
+import { campsite } from '../venues/campsite.js'
 import { harbour } from '../venues/harbour.js'
 import { regatta } from '../venues/regatta.js'
 import { gulls } from '../venues/gulls.js'
@@ -100,6 +101,7 @@ export async function world(canvas, state, progress = () => {}, fault = console.
   const fields = harvest(scene)
   const gorge = canyon(scene)
   const succulents = scrub(scene)
+  const tents = campsite(scene)
   const wind = mills(scene)
   const skyRides = balloons(scene)
   const lights = new Map(lightSites.map((site) => [site, [site]]))
@@ -165,7 +167,7 @@ export async function world(canvas, state, progress = () => {}, fault = console.
     const reefs = banks.place(s.d, bank, config, camera, h, islands)
     plants.place(s.d, bank, config, camera, h, t)
     woods.place(s, bank, config, camera, h)
-    for (const feature of [fields, wind, skyRides, gorge, succulents]) {
+    for (const feature of [fields, wind, skyRides, gorge, succulents, tents]) {
       feature.update(s, bank, camera, h)
       if (feature !== skyRides && feature.bank && !shadowBanks.includes(feature.bank))
         shadowBanks.push(feature.bank)

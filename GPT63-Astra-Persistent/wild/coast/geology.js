@@ -8,6 +8,7 @@ import { sectionLength } from './asphalt.js'
 import { landform } from './headlands.js'
 import { reservedWater } from '../venues/survey.js'
 import { shippingLane } from '../venues/regatta.js'
+import { clearing } from '../venues/highcountry.js'
 
 const names = [
   'coastal_cliff_01',
@@ -184,7 +185,7 @@ function fragments(add, s0, zone) {
   }
 }
 function berm(add, s0, zone) {
-  if (zone === 2) return
+  if (zone === 2 || clearing(s0 + 22,12,1,31)) return
   const rng = seed(82 + s0 * 319)
   for (let j = 0; j < 3; j++) {
     const s = s0 + sectionLength * rng()
