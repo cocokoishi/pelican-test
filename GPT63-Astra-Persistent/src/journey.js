@@ -1,3 +1,4 @@
+import { reelStart, reelLength } from './encounters/schedule.js'
 import { unpack } from './flight/recording.js'
 import { MAX_SCORE, course } from './flight/course.js'
 import { routes, LEG, SPEED, total, moment } from './routes.js'
@@ -58,7 +59,8 @@ export function journey() {
   } catch {
     canSave = false
   }
-  let replayReturn = null
+  let replayReturn = null,
+    screening = null
   let progress = bounded(saved.distance, total),
     preview = null,
     retry = null
@@ -129,12 +131,57 @@ export function journey() {
             perfect: Math.abs(offset) <= radius,
             golden: gold.has(id),
           }
-    return { ...at, d, event, finished: d >= total, preview: preview !== null, retry: retry !== null }
+    const show = screening
+      ? {
+          number: screening.number,
+          count: screening.count,
+          start: screening.start,
+          seconds: (d - reelStart(at.route.i)) / SPEED,
+        }
+      : null
+    return { ...at, d, event, show, finished: d >= total, preview: preview !== null, retry: retry !== null }
+  }
+  function stopShow() {
+    if (!screening) return false
+    const last = screening.saved
+    screening = null
+    preview = last.preview
+    retry = last.retry
+    replayReturn = last.replayReturn
+    return true
+  }
+  function startShow(i, all = false) {
+    if (!Number.isInteger(i) || i < 0 || i >= routes.length) return false
+    stopShow()
+    screening = {
+      start: i,
+      number: 1,
+      count: all ? routes.length : 1,
+      saved: { preview, retry, replayReturn },
+    }
+    retry = replayReturn = null
+    preview = reelStart(i)
+    return true
   }
   function advance(dt) {
     const prev = state(),
       step = SPEED * dt
-    if (retry !== null) {
+    if (screening) {
+      let offset = preview - reelStart(prev.route.i) + step
+      while (offset >= reelLength - 1e-8) {
+        offset = Math.max(0, offset - reelLength)
+        if (screening.number >= screening.count) {
+          const ended = {
+            i: (screening.start + screening.number - 1) % routes.length,
+            count: screening.count,
+          }
+          stopShow()
+          return { ...state(), showEnded: ended }
+        }
+        screening.number++
+      }
+      preview = reelStart((screening.start + screening.number - 1) % routes.length) + offset
+    } else if (retry !== null) {
       const center = position(retry)
       preview = center - 54 + ((preview - center + 54 + step) % 108)
     } else if (preview !== null) {
@@ -166,6 +213,8 @@ export function journey() {
   }
   return {
     state,
+    startShow,
+    stopShow,
     advance,
     save,
     ring,
@@ -231,7 +280,7 @@ export function journey() {
       obj.portraits.forEach((src, i) => {
         if (src && !portraits[i]) storeShot(i, src)
       })
-      replayReturn = retry = preview = null
+      screening = replayReturn = retry = preview = null
       save()
       return true
     },
@@ -241,6 +290,7 @@ export function journey() {
       return true
     },
     visit(i, replay = false) {
+      stopShow()
       if (replay) replayReturn ??= { preview, retry }
       else replayReturn = null
       retry = null
@@ -248,6 +298,7 @@ export function journey() {
     },
     retry(id) {
       if (!valid(id) || progress < position(id) - 55) return
+      stopShow()
       replayReturn = null
       retry = id
       preview = position(id) - 54

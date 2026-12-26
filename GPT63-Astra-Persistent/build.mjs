@@ -23,7 +23,14 @@ const page = template
       Buffer.from(icon).toString('base64') +
       '"></head>',
   )
-  .replace('</style>', () => readFileSync('src/flight/flight.css', 'utf8') + '\n</style>')
+  .replace(
+    '</style>',
+    () =>
+      readFileSync('src/flight/flight.css', 'utf8') +
+      '\n' +
+      readFileSync('src/encounters/gallery.css', 'utf8') +
+      '\n</style>',
+  )
   .replace('COVERDATA', base64('src/cover.webp'))
   .replace('FONTDATA', base64('node_modules/@fontsource/nunito/files/nunito-latin-900-italic.woff2'))
   .replace(

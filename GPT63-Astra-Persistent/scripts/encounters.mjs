@@ -56,7 +56,11 @@ try {
     const urls = []
     for (let i = 0; i < times.length; i++) {
       const file = 'checks/album/' + i + '.webp'
-      if (!process.env.RESUME_SHOTS || !existsSync(file)) {
+      if (
+        !process.env.RESUME_SHOTS ||
+        !existsSync(file) ||
+        process.env.RETAKE?.split(',').includes(String(i))
+      ) {
         const data = await page.evaluate((args) => window.capture(args), [i, times[i], 1440, 864, 0, true])
         if (!data || data.length < 8000) throw Error('Missing story ' + i)
         writeFileSync(file + '.tmp', Buffer.from(data, 'base64'))

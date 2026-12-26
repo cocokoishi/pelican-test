@@ -21,6 +21,8 @@ export function particles(
 ) {
   const item = new T.Object3D(),
     draw = new T.InstancedMesh(geometry, material, count)
+  // An unpopulated InstancedMesh otherwise draws full-size particles at the wheel hub.
+  draw.count = 0
   draw.frustumCulled = false
   for (let i = 0; i < count; i++) draw.setColorAt(i, new T.Color(palette[i % palette.length]))
   root.add(draw)

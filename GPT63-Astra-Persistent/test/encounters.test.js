@@ -114,3 +114,72 @@ test('Indexed scenery preserves positions, normals and winding for mixed paper p
   }
   assert.equal(expanded.attributes.color.count, expanded.attributes.position.count)
 })
+
+import { journey } from '../src/journey.js'
+test('One scene and the full 13:36 screening both resume the exact original ride, trial or stamp retry', () => {
+  const values = new Map()
+  globalThis.localStorage = { getItem: (k) => values.get(k), setItem: (k, v) => values.set(k, v) }
+  const trip = journey()
+  trip.advance(1200)
+  const before = trip.state()
+  const save = trip.exportSave()
+  assert.equal(trip.startShow(-1), false)
+  assert.equal(trip.startShow(24), false)
+  assert.equal(trip.startShow(15), true)
+  assert.equal(trip.state().show.seconds, 0)
+  trip.advance(17)
+  assert.equal(trip.state().route.i, 15)
+  assert.equal(trip.ring(), false)
+  assert.deepEqual(trip.advance(17).showEnded, { i: 15, count: 1 })
+  assert.deepEqual(trip.state(), before)
+  trip.visit(14)
+  trip.advance(44.31)
+  const trial = trip.state()
+  trip.startShow(20, true)
+  const seen = []
+  for (let i = 0; i < 24; i++) {
+    const s = trip.state()
+    assert.equal(s.show.number, i + 1)
+    assert.equal(s.route.i, (20 + i) % 24)
+    seen.push(encounterAt(s).id)
+    for (let j = 0; j < 204; j++) trip.advance(1 / 6)
+  }
+  assert.equal(new Set(seen).size, 24)
+  assert.deepEqual(trip.state(), trial)
+  assert.equal(trip.exportSave(), save)
+  trip.retry(4)
+  trip.advance(6.45)
+  const stamp = trip.state()
+  trip.startShow(3, true)
+  trip.advance(38)
+  trip.startShow(7)
+  trip.advance(4)
+  assert.ok(trip.stopShow())
+  assert.deepEqual(trip.state(), stamp)
+  trip.startShow(4)
+  trip.visit(1)
+  assert.equal(trip.state().show, null)
+  assert.equal(trip.state().route.i, 1)
+  assert.equal(trip.exportSave(), save)
+})
+
+test('Only active dolphins leave spray and all their splash particles stay beyond the curb', () => {
+  const scene = new T.Scene()
+  const draw = encounters(scene)
+  const camera = new T.PerspectiveCamera()
+  camera.position.set(4, 3, 14)
+  camera.aspect = 1.6
+  for (const act of [0, 2, 1, 0]) {
+    draw({ encounter: { id: 0, t: 14.7, act } }, camera)
+    let emitters = 0
+    scene.traverseVisible((m) => {
+      if (!m.isInstancedMesh || m.count === 0) return
+      emitters++
+      for (let i = 0; i < m.count; i++) {
+        const a = m.instanceMatrix.array.subarray(16 * i, 16 * (i + 1))
+        if (a[0] > 0.000001) assert.ok(a[14] < -2.6)
+      }
+    })
+    assert.equal(emitters, 2 * (4 + act))
+  }
+})

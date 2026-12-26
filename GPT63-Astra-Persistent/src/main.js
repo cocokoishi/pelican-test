@@ -1,3 +1,4 @@
+import { fallback } from './encounters/gallery.js'
 import { encounterAt } from './encounters/schedule.js'
 import { mailFraming } from './delivery.js'
 import { flightDeck } from './flight/controller.js'
@@ -18,9 +19,7 @@ const context = canvas.getContext('webgl2', {
 if (context) {
   start(new T.WebGLRenderer({ canvas, context, antialias: true }))
 } else {
-  cover.querySelector('span').textContent =
-    '当前浏览器无法启动 WebGL 2。请启用硬件加速后重新打开，或观看附带的预览短片。'
-  document.body.classList.add('unavailable')
+  fallback(cover)
 }
 function start(renderer) {
   const { scene, camera, pose, landscape } = createScene(renderer)
@@ -86,11 +85,12 @@ function start(renderer) {
     }
     invalidated = false
     const s = moving ? trip.advance(dt * options.speed) : old
-    if (s.replayed !== undefined) hud.returnLetter(s.replayed)
+    if (s.showEnded) hud.endShow(s.showEnded)
+    else if (s.replayed !== undefined) hud.returnLetter(s.replayed)
     else if (s.finished && !old.finished) {
       options.paused = true
       hud.finish()
-    } else if (old.route !== s.route) hud.arrived(old.route, s.route)
+    } else if (!s.show && old.route !== s.route) hud.arrived(old.route, s.route)
     const t = s.d / 6,
       phase = (-s.d / 0.8) * 0.5 - 0.9
     nod = Math.max(0, nod - dt * 1.7)

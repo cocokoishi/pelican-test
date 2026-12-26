@@ -16,7 +16,9 @@
     "aircards": "node scripts/air-cards.mjs",
     "mail": "node scripts/check-mail.mjs",
     "encounters": "node scripts/encounters.mjs",
-    "album": "node scripts/encounters.mjs --album"
+    "album": "node scripts/encounters.mjs --album",
+    "stories": "node scripts/check-stories.mjs",
+    "storyfilm": "node scripts/story-film.mjs"
   },
   "dependencies": {
     "three": "0.180.0"

@@ -138,10 +138,12 @@ export function dolphins(root) {
   const pod = Array.from({ length: 6 }, (_, j) => {
     const body = swimmer(root, false, [0x239dba, 0x2876b1, 0x358bbb][j % 3])
     body.g.scale.setScalar(j === 0 ? 1.08 : 0.62 + 0.262 * phase(j * 0.667))
-    return { ...body, splash: spray(root, 66), wake: spray(root, 41) }
+    const water = group(root)
+    return { ...body, water, splash: spray(water, 66), wake: spray(water, 41) }
   })
   return (t, act) => {
-    pod.forEach(({ g, swing, splash, wake }, j) => {
+    pod.forEach(({ g, swing, splash, wake, water }, j) => {
+      water.visible = j < 4 + act
       if (j >= 4 + act) {
         g.visible = false
         return

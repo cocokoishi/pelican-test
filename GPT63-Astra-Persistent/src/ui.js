@@ -1,4 +1,5 @@
-import { stories } from './encounters/schedule.js'
+import { gallery } from './encounters/gallery.js'
+import { duration, stories } from './encounters/schedule.js'
 import { passport } from './passport.js'
 import { pilots } from './pilots.js'
 import cards from './atlas.json' with { type: 'json' }
@@ -45,6 +46,7 @@ export function ui(trip, options, sound) {
     if (!dialog.open) dialog.showModal()
     dialog.scrollTop = 0
   }
+  const theater = gallery(open, trip, options)
   function guide() {
     open(
       '鹈鹕环岛邮记',
@@ -53,8 +55,9 @@ export function ui(trip, options, sound) {
    <h3>一趟 69.12 公里的旅行</h3>
    <p>骑行自动前进，原速全程 3 小时 12 分。每骑完一段，就能在手记里读到送出的信。看到空中邮差时，趁它飞过按铃，收集同行邮戳。</p>
    <p>纸飞机飞来时，按 P 与旅伴合影。点击左下角地图查看进度。你也可以自由试骑任意路段，试骑时主线里程和邮戳保持不变。</p>
+   <p>每段邮路有三次奇遇。按 K 可以点播放映或翻看剧照。想要起飞，按 G 打开飞邮挑战，亲自操控或连飞 24 站。两种玩法都保留主线里程。</p>
    <h3>沿途操作</h3>
-   <p>拖动环视 · 滚轮或双指缩放 · 双击复位<br>G 飞邮挑战 · 空格 暂停 · C 换镜头 · S 变速 · B 车铃<br>J 手记 · P 拍照 · L 光线 · M 环境音 · F 全屏 · H 隐藏界面</p>
+   <p>拖动环视 · 滚轮或双指缩放 · 双击复位<br>K 奇遇 · G 飞邮挑战 · 空格 暂停 · C 换镜头 · S 变速 · B 车铃<br>J 手记 · P 拍照 · L 光线 · M 环境音 · F 全屏 · H 隐藏界面</p>
    <p>${trip.writable ? '进度保存在当前浏览器，关闭页面后下次可接着骑。' : '浏览器存储不可用或空间不足，请下载存档备份进度。'}</p>
    <p>换设备前可下载存档。导入会合并飞行纪录、邮戳和合影，保留更远的里程与已有照片。</p>
    <nav><button data-action="export">下载存档</button><button data-action="import">导入存档</button></nav><p id="fileStatus" role="status"></p>
@@ -105,7 +108,7 @@ export function ui(trip, options, sound) {
       n = Math.floor(trip.progress / LEG)
     open(
       '旅行手记',
-      `<nav><button class="active" data-action="atlas">路线</button><button data-action="letters">明信片 · ${n}</button><button data-action="badges">邮戳</button><button data-action="paint">装扮</button><button data-action="album">合影</button><button data-action="guide">指南</button><button data-action="poster">海报</button>
+      `<nav><button class="active" data-action="atlas">路线</button><button data-action="stories">奇遇</button><button data-action="letters">明信片 · ${n}</button><button data-action="badges">邮戳</button><button data-action="paint">装扮</button><button data-action="album">合影</button><button data-action="guide">指南</button><button data-action="poster">海报</button>
    ${s.preview ? '<button class="accent" data-action="back">回到主线</button>' : ''}</nav>
    <p>主线 ${(trip.progress / 1000).toFixed(2)} / 69.12 km　同行邮戳 ${trip.count} / 192</p>
    <p>点选路段可以试骑，试骑不影响主线进度。</p>` +
@@ -238,6 +241,7 @@ export function ui(trip, options, sound) {
     } else
       ({
         atlas,
+        stories: () => theater.show(),
         guide,
         letters,
         badges,
@@ -268,6 +272,7 @@ export function ui(trip, options, sound) {
   const lights = ['随行光线', '晴昼', '落日', '月夜']
   const actions = {
     logo: guide,
+    theater: () => theater.show(),
     route: atlas,
     close: () => dialog.close(),
     sound: () => {
@@ -331,6 +336,11 @@ export function ui(trip, options, sound) {
     )
       return
     const key = e.key.toLowerCase()
+    if (key === 'escape' && trip.state().show) {
+      theater.stop()
+      setPlay()
+      return
+    }
     if (key === 'h') {
       document.body.classList.toggle('clean')
       $('header').hidden = !$('header').hidden
@@ -344,6 +354,7 @@ export function ui(trip, options, sound) {
       b: 'bell',
       p: 'photo',
       j: 'route',
+      k: 'theater',
       m: 'sound',
       l: 'light',
       f: 'full',
@@ -355,14 +366,25 @@ export function ui(trip, options, sound) {
   })
   let prev = ''
   function draw(s) {
-    const label = (s.retry ? '补收 · ' : s.preview ? '试骑 · ' : '') + s.route.name
-    const value = num(s.route.i + 1) + ' / 24　' + (s.local / 1000).toFixed(2) + ' km'
+    theater.shade(s.show)
+    const label = s.show
+      ? '奇遇 · ' + stories[s.route.i].name
+      : (s.retry ? '补收 · ' : s.preview ? '试骑 · ' : '') + s.route.name
+    const value = s.show
+      ? num(s.show.number) +
+        ' / ' +
+        num(s.show.count) +
+        '　0:' +
+        num(Math.floor(s.show.seconds)) +
+        ' / 0:' +
+        duration
+      : num(s.route.i + 1) + ' / 24　' + (s.local / 1000).toFixed(2) + ' km'
     const active = s.event && (!s.preview || s.retry)
     $('#photo').classList.toggle('timed', !!s.inFrame)
     const photoTip =
       s.inFrame && !trip.portraits[s.route.i] ? pilots[s.route.region][1] + '来了 · 拍照收集合影' : ''
     const msg =
-      (s.encounter && s.encounter.t < 4.6 && '沿途奇遇 · ' + stories[s.encounter.id].name) ||
+      (!s.show && s.encounter && s.encounter.t < 4.6 && '沿途奇遇 · ' + stories[s.encounter.id].name) ||
       photoTip ||
       (active && !s.event.golden
         ? s.event.name + ' · 按铃收集金戳'
@@ -381,7 +403,10 @@ export function ui(trip, options, sound) {
     $('#event').textContent = msg
     $('#route strong').textContent = label
     $('#route small').textContent = value
-    $('#route span').style.setProperty('--progress', s.ratio * 100 + '%')
+    $('#route span').style.setProperty(
+      '--progress',
+      (s.show ? s.show.seconds / duration : s.ratio) * 100 + '%',
+    )
     setPlay()
   }
   let arrivalTimer
@@ -403,6 +428,7 @@ export function ui(trip, options, sound) {
   return {
     draw,
     show: open,
+    endShow: theater.finish,
     returnLetter(i) {
       options.paused = beforeDelivery
       letters()
