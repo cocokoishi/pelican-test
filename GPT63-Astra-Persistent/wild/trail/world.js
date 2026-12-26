@@ -32,6 +32,7 @@ import { cascades } from '../venues/falls.js'
 import { easternRidge } from '../venues/eastern.js'
 import { observatories } from '../venues/observatory.js'
 import { teaGardens } from '../venues/tea.js'
+import { glaciers } from '../venues/glaciers.js'
 import { harbour } from '../venues/harbour.js'
 import { regatta } from '../venues/regatta.js'
 import { gulls } from '../venues/gulls.js'
@@ -91,6 +92,7 @@ export async function world(canvas, state, progress = () => {}, fault = console.
   const birds = gulls(scene)
   const oceanLife = breach(scene)
   const flotilla = regatta(scene, water)
+  const iceShelf = glaciers(scene, water)
   const port = harbour(scene, water)
   const crossing = overpass(scene)
   const locomotive = expressLine(scene)
@@ -175,7 +177,18 @@ export async function world(canvas, state, progress = () => {}, fault = console.
     const reefs = banks.place(s.d, bank, config, camera, h, islands)
     plants.place(s.d, bank, config, camera, h, t)
     woods.place(s, bank, config, camera, h)
-    for (const feature of [fields, wind, skyRides, gorge, succulents, tents, torrents, summits, scopes, tea]) {
+    for (const feature of [
+      fields,
+      wind,
+      skyRides,
+      gorge,
+      succulents,
+      tents,
+      torrents,
+      summits,
+      scopes,
+      tea,
+    ]) {
       const live = feature.update(s, bank, camera, h, sun.current)
       if (feature === torrents) config.cascade = live
       if (feature !== skyRides && feature.bank && !shadowBanks.includes(feature.bank))
@@ -184,6 +197,7 @@ export async function world(canvas, state, progress = () => {}, fault = console.
     tower.update(t, camera, bank, config.dark, lamp)
     water.uniforms.upwelling.value.copy(oceanLife.update(s, bank, config.dark))
     flotilla.update(s, bank, config, camera, h)
+    iceShelf.update(s, bank, camera, h, config)
     port.update(s, bank, config, camera, h)
     birds.update(s, bank, camera)
     const bridge = crossing.update(s, bank, camera, h)
@@ -195,7 +209,7 @@ export async function world(canvas, state, progress = () => {}, fault = console.
     if (oceanLife.pool.visible) config.whale = { age: oceanLife.water.z, index: oceanLife.active.split }
     water.move(t, bank, config, reefs, tower.echo)
     sun.center(0, 0.896 + lift, 0)
-    sun.advance(t)
+    sun.advance(t, config)
     shade.update(s, bank, sun.current, shadowBanks, shadowSets)
     const pressure = clamp(s.boost * 0.783 + s.flash * 0.33 + 0.314 * smooth(0.05, 0.741, s.burst))
     const exposure = s.since < 0.44 ? smooth(0, 0.44, s.since) : 1

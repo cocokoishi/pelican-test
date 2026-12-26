@@ -38,6 +38,7 @@ const shader = await build({
  import {easternRidge} from './wild/venues/eastern.js'
  import {observatories} from './wild/venues/observatory.js'
  import {teaGardens} from './wild/venues/tea.js'
+ import {glaciers} from './wild/venues/glaciers.js'
  import {weather} from './wild/effects/weather.js'
  import {warmScan} from './wild/lib/scan.js'
  window.check=async function(media){
@@ -124,6 +125,7 @@ const shader = await build({
  const mountains=easternRidge(study)
  const scopes=observatories(study)
  const tea=teaGardens(study)
+ const glacier=glaciers(study,water)
  const gust=weather(study)
  const course=markers(study)
  function district(d) {
@@ -144,6 +146,8 @@ const shader = await build({
    for(const [id,wind] of Object.entries(gust.fields))if(wind.mesh.visible)crossed.push(id)
    train.update(s,p,trainState,season.dark)
    const banks=[crossing.bank]
+   glacier.update(s,p,view,480,season)
+   if(glacier.bank?.root.visible)banks.push(glacier.bank)
    for(const site of [grain,mill,silk,succulent,redStone,tents,streams,mountains,scopes,tea]) {
      site.update(s,p,view,480)
      if(site.bank?.root.visible)banks.push(site.bank)
@@ -165,6 +169,7 @@ const shader = await build({
  district(15*LEG+41)
  district(16*LEG+68)
  district(17*LEG+63)
+ district(19*LEG+174)
  survey.dispose()
  const info={crossed:[...new Set(crossed)],parts:[...new Set(parts)],mid,bright,issues:problems,programs:renderer.info.programs.length,error:gl.getError()}
  shade.dispose()
@@ -189,7 +194,7 @@ try {
   })
   await page.addScriptTag({ content: shader.outputFiles[0].text })
   const media = assetTable('wild/assets', (k) =>
-    /^(land\/(rock_01|rocky_terrain_02|coast_sand_01|coast_land_rocks_01|grass_ground|swell|asphalt_02|worn_asphalt)|masonry\/|desert\/|ride\/linen)/.test(
+    /^(land\/(rock_01|rocky_terrain_02|coast_sand_01|coast_land_rocks_01|grass_ground|swell|asphalt_02|worn_asphalt)|masonry\/|frost\/|desert\/|ride\/linen)/.test(
       k,
     ),
   )
@@ -234,6 +239,10 @@ try {
     'escarpment',
   ])
     assert.ok(stats.crossed.includes(id), id + ' was missing')
+  assert.ok(
+    stats.crossed.some((k) => k.startsWith('glacier')),
+    'Drift ice was missing',
+  )
   assert.ok(stats.bright > 124 && stats.mid < stats.bright * 0.63)
 } finally {
   await browser.close()

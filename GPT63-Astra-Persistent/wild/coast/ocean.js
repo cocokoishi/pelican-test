@@ -79,6 +79,7 @@ const waveField = `
  }
 `
 const waterField = `
+ #define OCEAN_SKY 1
  ${skyGLSL}
  uniform vec3 deepWater;
  uniform vec3 shoalWater;
@@ -92,6 +93,8 @@ const waterField = `
  uniform vec4 wakes[5];
  uniform vec3 sailInk[5];
  uniform int wakeCount;
+ uniform vec4 iceSpots[8];
+ uniform int iceCount;
  uniform vec4 waterQuays[4];
  uniform vec4 quayAxis[4];
  uniform int quayCount;
@@ -131,6 +134,24 @@ const waterField = `
    vec2 p=seaPoint.xz;
    float bed=-dot(landSide,p)-13.77;
    for(int i=0;i<10;i++)bed=min(bed,reefDistance(shelves[i],p));
+   float iceReflection=.0,iceShadow=.0,iceRim=1.;
+   for(int j=0;j<8;j++){
+     if(j>=iceCount)break;
+     vec4 berg=iceSpots[j];
+     vec2 path=berg.xy-p;
+     float border=length(path)-berg.z;
+     bed=min(bed,border);
+     iceShadow=max(iceShadow,1.-smoothstep(.1,berg.z*.411+1.6,border));
+     float mass=dot(path,reflected.xz)/max(.06,dot(reflected.xz,reflected.xz));
+     if(mass<.0||mass>291.)continue;
+     float y=clamp((elevation+mass*reflected.y)/max(.01,berg.w),.0,2.);
+     float distanceToRay=length(path-mass*reflected.xz);
+     float width=berg.z*(1.-y*.191+.247*b.x);
+     float projection=1.-smoothstep(width*.71,width*1.187,distanceToRay);
+     projection*=1.-smoothstep(.73,1.256,y+.124*c.x);
+     if(projection>iceReflection)iceRim=smoothstep(.171,.882,y);
+     iceReflection=max(iceReflection,projection);
+   }
    // Wet footprints of the harbour walls. Keep the reflected lamps
    // anchored in their own local frame when the road turns a corner.
    vec3 lamps=vec3(0.);
@@ -227,6 +248,9 @@ const waterField = `
    float forwardLens=pow(max(0.,dot(ray,solarDir)),8.);
    water+=vec3(.018,.114,.117)*forwardLens*(.49+crest)*scattered;
    vec3 reflection=min(skyRadiance(reflected),vec3(4.71));
+   vec3 subglacial=mix(vec3(.04,.223,.296),vec3(.558,.698,.766),iceRim);
+   reflection=mix(reflection,subglacial*scattered*(.724+.276*sunSide),.88*iceReflection);
+   water*=1.-.277*iceShadow;
    reflection=mix(reflection,mirrorInk*(.463+.614*sunSide)*scattered,onWater*.813);
    float glint=max(0.,1.-dot(reflected,solarDir));
    float blur=1.+12.*smoothstep(49.,321.,d);
@@ -286,6 +310,8 @@ export function ocean(parent, daylight) {
     lampRefl: { value: new T.Vector4(1000, 1000, 1, 0) },
     wakes: { value: Array.from({ length: 5 }, () => new T.Vector4(0, 0, 1, 0)) },
     wakeCount: { value: 0 },
+    iceSpots: { value: Array.from({ length: 8 }, () => new T.Vector4(0, 0, 1, 1)) },
+    iceCount: { value: 0 },
     waterQuays: { value: Array.from({ length: 4 }, () => new T.Vector4()) },
     quayAxis: { value: Array.from({ length: 4 }, () => new T.Vector4()) },
     quayCount: { value: 0 },

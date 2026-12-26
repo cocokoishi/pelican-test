@@ -7,7 +7,10 @@ import { coveAt } from '../race/lines.js'
 import { sectionLength } from './asphalt.js'
 
 const skins = ['rocky_terrain_02', 'coast_sand_01', 'coast_land_rocks_01', 'grass_ground']
-export const terrainAssets = skins.flatMap((name) => materialPair('land/' + name))
+export const terrainAssets = [
+  ...skins.flatMap((name) => materialPair('land/' + name)),
+  ...materialPair('frost/snow_02'),
+]
 
 function rawHeight(s, outward, side, altitude) {
   const v = outward
@@ -65,7 +68,10 @@ function terrainSurface() {
   const rock = packedMaps('land/coast_land_rocks_01')
   const grit = packedMaps('land/coast_sand_01')
   const grass = packedMaps('land/grass_ground')
+  const snow = packedMaps('frost/snow_02')
   const uniforms = {
+    snowLayer: { value: snow.map },
+    snowLayerN: { value: snow.normalMap },
     plates: { value: rock.map },
     platesN: { value: rock.normalMap },
     shingle: { value: grit.map },
@@ -102,7 +108,7 @@ function terrainSurface() {
     shader.fragmentShader =
       varying +
       `
-    uniform sampler2D plates,platesN,shingle,shingleN,lawn,lawnN,loamNoise;
+    uniform sampler2D plates,platesN,shingle,shingleN,lawn,lawnN,loamNoise,snowLayer,snowLayerN;
     uniform float winter,dried,rain;
 ` +
       shader.fragmentShader
@@ -136,7 +142,13 @@ function terrainSurface() {
        tone*=mix(1.,.67,rain)*(.824+.327*ridge);
        tone*=mix(vec3(1.),vec3(1.72,.811,.386),dried);
        float chalk=clamp(winter*(.411+1.16*reach.w+.21*detailNoise.b-.28*bank),.0,.92);
-       diffuseColor.rgb=mix(tone,vec3(.585,.677,.717)*(.821+.26*ridge),chalk);
+       vec2 driftUV=soilCoord*vec2(.25,.313)+.036*reach.xy;
+       vec3 crystals=vec3(.58,.674,.739);
+       if(winter>.004){
+         vec3 flakes=texture2D(snowLayer,driftUV).rgb;
+         crystals=mix(crystals,flakes*vec3(.913,.974,1.041),.744);
+       }
+       diffuseColor.rgb=mix(tone,crystals*(.791+.319*ridge),chalk);
        float land=vPatch.x;
        float coverage=land*smoothstep(.59,3.21,border)*(1.-smoothstep(81.,104.,border));
        float stems=.347+.379*sin(soilCoord.y*6.711+.341*reach.b+.232*soilCoord.x);
@@ -153,6 +165,7 @@ function terrainSurface() {
        detail=mix(detail,texture2D(lawnN,pathUV).rgb,meadow*.697);
        detail=mix(detail,texture2D(platesN,outcropUV).rgb,rock);
        detail=mix(detail,texture2D(shingleN,sandUV).rgb,beach*.671);
+       if(winter>.004)detail=mix(detail,texture2D(snowLayerN,driftUV).rgb,chalk*.93);
       `,
         )
         .replace(

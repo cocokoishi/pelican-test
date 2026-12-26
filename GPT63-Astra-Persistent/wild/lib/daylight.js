@@ -1,5 +1,14 @@
 import { T, V, C, sin, cos, group, rad, lerp } from './space.js'
 import { imageMap, decode, unpin } from './stock.js'
+import {
+  nightCode,
+  nightUniforms,
+  nightOver,
+  useMoon,
+  moonFiles,
+  lunarElevation,
+  lunarAzimuth,
+} from './celestial.js'
 
 // Sky coordinates are measured on the original HDR panoramas. Source
 // exposures are calibrated to the median radiance of the visible sky.
@@ -34,7 +43,19 @@ const setups = {
     1,
   ],
   dusk: ['qwantani_dawn', 0.5968018, 8.217, -0.155, 0xffcca3, 1.04, 0xa4c2e5, 0.78, 0xaeb9ca, 0.0051, 1.12],
-  stars: ['qwantani_night', 0.5579834, 50.317, 1.1, 0xb4d5ff, 0.49, 0x769bc8, 0.32, 0x39536b, 0.0027, 1.53],
+  stars: [
+    'qwantani_night',
+    0.5579834,
+    lunarElevation / rad,
+    lunarAzimuth,
+    0xb4d5ff,
+    0.49,
+    0x769bc8,
+    0.32,
+    0x39536b,
+    0.0027,
+    1.53,
+  ],
 }
 export function daylightSpec(id) {
   const [file, center, degrees, angle, tone, strength, zenith, sky, fog, density, exposure] = setups[id]
@@ -73,6 +94,7 @@ uniform float nightTime;
 uniform float skyGain;
 uniform float cloudDrift;
 uniform vec3 horizonAir;
+${nightCode}
 vec3 openSky(vec3 hdr,float height,vec3 style) {
   // Decode and colour each plate separately. A night exposure cannot
   // lend its extreme highlight lift to the daylight plate while fading.
@@ -83,8 +105,12 @@ vec3 openSky(vec3 hdr,float height,vec3 style) {
   color*=mix(1.,.76,smoothstep(.15,.74,height));
   float l=dot(color,vec3(.24,.68,.08));
   color=mix(vec3(l),color,1.16);
-  vec3 midnight=vec3(.019,.044,.087)*(.25+.77*exp(-height*3.74))+
-    vec3(.026,.046,.082)*color + color*max(0.,l-.39)*2.06;
+  // Compress the baked Milky Way's highlights before accumulating
+  // the new moon and the much fainter green emission. The plate is
+  // calibrated to remove incident light, not to add a second sun.
+  vec3 silver=max(vec3(.0),color)/(1.+.74*l);
+  vec3 midnight=vec3(.016,.041,.072)*(.187+.734*exp(-height*4.01))+
+    vec3(.019,.031,.071)*silver+vec3(.016,.024,.028)*silver*smoothstep(.376,1.58,l);
   return mix(max(vec3(.002),color),midnight,style.x);
 }
 vec3 skyRadiance(vec3 ray) {
@@ -105,6 +131,8 @@ vec3 skyRadiance(vec3 ray) {
   float edge=max(.00018,.65*fwidth(r));
   vec3 solar=solarColor*(1.-smoothstep(.00474-edge,.00474+edge,r))*74.;
   sky+=solarFlux*(haloLight+solar);
+  float pixel=max(.00001,length(fwidth(ray))*.669);
+  sky=heavens(ray,sky,azi,pixel);
   float farMist=1.-smoothstep(.003,.086,height);
   float clearLight=smoothstep(.038,.179,r);
   return mix(sky,horizonAir,.692*farMist*clearLight);
@@ -147,6 +175,7 @@ function dome(uniforms, env) {
 }
 export function skyUniforms() {
   return {
+    ...nightUniforms(),
     radiance: { value: null },
     solarDir: { value: V() },
     solarColor: { value: C(0xffffff) },
@@ -229,6 +258,7 @@ function illuminate(uniforms, a, b, t) {
   uniforms.lightStyle.value.copy(a.style)
   uniforms.nextStyle.value.copy(b.style)
   uniforms.nightTime.value = lerp(a.style.x, b.style.x, t)
+  uniforms.lunarLight.value = uniforms.nightTime.value
   uniforms.skyGain.value = lerp(a.style.z, b.style.z, t)
   uniforms.skyChange.value = t
   return active
@@ -379,6 +409,12 @@ export function daylight(renderer, scene) {
   async function set(id = 'surf') {
     const stamp = ++ticket
     preparation++
+    if (!sky.lunarAtlas.value) {
+      await Promise.all(moonFiles.map(decode))
+      if (stamp !== ticket) return current
+      useMoon(sky)
+      useMoon(sampling)
+    }
     if (source?.spec.id === id) {
       apply(0)
       return current
@@ -420,7 +456,8 @@ export function daylight(renderer, scene) {
     if (!arrival || arrival.spec.id !== target) apply(0)
     else apply(k)
   }
-  function advance(t) {
+  function advance(t, look) {
+    nightOver(sky, t, look)
     sky.cloudDrift.value = sin(0.007 * t) * 0.019
   }
   return {

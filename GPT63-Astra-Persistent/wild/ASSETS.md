@@ -125,3 +125,13 @@ npm run canyon -- fin horn
 ```
 
 第一条命令重建四个模型。第二条命令只重建两个可穿行的拱门。常规构建直接使用成品。
+
+## 月面
+
+月面的颜色和高程来自 [NASA Scientific Visualization Studio · CGI Moon Kit](https://science.nasa.gov/svs/cgi-moon-kit/)。可视化制作 Ernie Wright (USRA)，科学顾问 Noah Petro (NASA/GSFC)。颜色来自 Lunar Reconnaissance Orbiter 的 LROC WAC 数据，高程来自 LOLA。两张 JPEG 原文件为 [lroc_color_2k.jpg](https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a004700/a004720/lroc_color_2k.jpg) 和 [ldem_3_8bit.jpg](https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a004700/a004720/ldem_3_8bit.jpg)。
+
+游戏按视线与球面的交点取样，根据局部坡度、月相和光照方向绘制月面。视直径和月相切换按赛道画面调整。极光和星点由程序绘制。天文景象用于游戏表现。
+
+## 峡湾冻土
+
+积雪与浮冰表面的颗粒来自 Rob Tuytel 的 [Snow 02](https://polyhaven.com/a/snow_02)，使用 [Poly Haven CC0 许可](https://polyhaven.com/license)。打包时将 1K 的颜色、切线空间法线和粗糙度贴图合并为两张 WebP。海上漂移的五种冰体由本项目程序建模。

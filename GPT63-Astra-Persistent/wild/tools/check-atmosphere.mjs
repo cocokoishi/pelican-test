@@ -60,6 +60,23 @@ const source = await build({
      frame('return')
      await sun.set('shore')
      frame('day')
+     await sun.set('stars')
+     ball.visible=false
+     view.position.set(0,0,0)
+     view.fov=3.67
+     view.lookAt(sun.sky.lunarAxis.value)
+     view.updateProjectionMatrix()
+     sun.sky.phaseAngle.value=.22
+     frame('full')
+     sun.sky.phaseAngle.value=2.29
+     frame('crescent')
+     view.fov=36
+     view.updateProjectionMatrix()
+     sun.advance(4327.813,{route:{i:20},change:0})
+     sun.sky.polar.value=0
+     frame('clear sky')
+     sun.sky.polar.value=1
+     frame('aurora')
      renderer.dispose()
      return info
    }
@@ -77,12 +94,17 @@ try {
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text().slice(-1050))
   })
-  const sources = assetTable('wild/assets', (key) => /^sky\/(qwantani_night|table_mountain_2)/.test(key))
+  const sources = assetTable('wild/assets', (key) =>
+    /^(sky\/(qwantani_night|table_mountain_2)|astronomy\/)/.test(key),
+  )
   await page.addScriptTag({ content: source.outputFiles[0].text })
   const samples = await page.evaluate((media) => window.study(media), sources)
   console.log('Shader diagnostics', errors)
   console.table(samples)
   assert.deepEqual(errors, [])
+  assert.ok(samples[9].light < 154 && samples[11].light < 136)
+  assert.ok(samples[9].metal > samples[10].metal + 26)
+  assert.ok(samples[12].light + samples[12].metal > samples[11].light + samples[11].metal + 0.7)
   assert.ok(samples.every((m) => m.err === 0))
   for (const [i, j] of [
     [0, 1],
