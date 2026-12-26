@@ -1,19 +1,25 @@
-import {T} from './shape.js'
+import { T } from './shape.js'
 // Long broken bands of reflected light with a finer sparkle below the sun.
-export function waves(scene){
- const uniforms={
-  t:{value:0},base:{value:new T.Color()},tint:{value:new T.Color()},fog:{value:scene.fog.color},night:{value:0}
- }
- const sheet=new T.Mesh(new T.PlaneGeometry(230,230),new T.ShaderMaterial({
-  uniforms,
-  vertexShader:`
+export function waves(scene) {
+  const uniforms = {
+    t: { value: 0 },
+    base: { value: new T.Color() },
+    tint: { value: new T.Color() },
+    fog: { value: scene.fog.color },
+    night: { value: 0 },
+  }
+  const sheet = new T.Mesh(
+    new T.PlaneGeometry(230, 230),
+    new T.ShaderMaterial({
+      uniforms,
+      vertexShader: `
   varying vec3 point;
   void main(){
    vec4 p=modelMatrix*vec4(position,1.);
    point=p.xyz;
    gl_Position=projectionMatrix*viewMatrix*p;
   }`,
-  fragmentShader:`
+      fragmentShader: `
   varying vec3 point;
   uniform float t,night;
   uniform vec3 base,tint,fog;
@@ -49,16 +55,17 @@ export function waves(scene){
    c=mix(c,fog,1.-exp(-.000314*dist*dist));
    gl_FragColor=vec4(c,1.);
    #include <colorspace_fragment>
-  }`
- }))
- sheet.rotation.x=-Math.PI/2
- sheet.position.y=-1.136
- scene.add(sheet)
- return (s,t,sky,night)=>{
-  sheet.visible=![2,3,5].includes(s.route.region)
-  uniforms.base.value.set(s.region.water)
-  uniforms.tint.value.copy(sky.color).multiplyScalar(1.02-.413*night)
-  uniforms.night.value=night
-  uniforms.t.value=t
- }
+  }`,
+    }),
+  )
+  sheet.rotation.x = -Math.PI / 2
+  sheet.position.y = -1.136
+  scene.add(sheet)
+  return (s, t, sky, night) => {
+    sheet.visible = ![2, 3, 5].includes(s.route.region)
+    uniforms.base.value.set(s.region.water)
+    uniforms.tint.value.copy(sky.color).multiplyScalar(1.02 - 0.413 * night)
+    uniforms.night.value = night
+    uniforms.t.value = t
+  }
 }

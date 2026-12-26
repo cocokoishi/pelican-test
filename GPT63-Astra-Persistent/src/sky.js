@@ -1,13 +1,16 @@
-import {T} from './shape.js'
-const C=c=>new T.Color(c)
-const times=[0,0,.2, 0,.1,.78, 0,.25,.84, .05,.2,.84, 0,.36,.21, .16,.58,1.55, 0,.36,2, 2,1.83,.7]
-const skyVert=`
+import { T } from './shape.js'
+const C = (c) => new T.Color(c)
+const times = [
+  0, 0, 0.2, 0, 0.1, 0.78, 0, 0.25, 0.84, 0.05, 0.2, 0.84, 0, 0.36, 0.21, 0.16, 0.58, 1.55, 0, 0.36, 2, 2,
+  1.83, 0.7,
+]
+const skyVert = `
 varying vec3 ray;
 void main(){
  ray=position;
  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
 }`
-const skyFrag=`
+const skyFrag = `
 uniform vec3 top,bottom;
 uniform float night,daylight,t,aurora;
 varying vec3 ray;
@@ -40,27 +43,47 @@ void main(){
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
 }`
-export function atmosphere(scene,sun,sky,rim){
- const uniforms={top:{value:C(0)},bottom:{value:C(0)},night:{value:0},daylight:{value:0},t:{value:0},aurora:{value:0}}
- const dome=new T.Mesh(new T.SphereGeometry(144,48,24),new T.ShaderMaterial({
-  side:T.BackSide,depthWrite:false,uniforms,vertexShader:skyVert,fragmentShader:skyFrag
- }))
- scene.add(dome)
- return (s,camera,light,t)=>{
-  dome.position.copy(camera.position)
-  const phase=light?light-1:Math.min(2,Math.max(0,times[s.route.i]+.34*Math.sin(s.ratio*Math.PI*2)))
-  const a=Math.min(1,phase),b=Math.max(0,phase-1)
-  const gradient=(dst,day,dusk,night)=>dst.set(day).lerp(C(dusk),a).lerp(C(night),b)
-  gradient(uniforms.top.value,s.region.sky,0x827bdb,0x0a1645)
-  gradient(uniforms.bottom.value,s.region.haze,0xffac60,0x345a9e)
-  uniforms.t.value=t;uniforms.night.value=b;uniforms.daylight.value=1-a;uniforms.aurora.value=s.route.kind==='aurora'?b:0
-  gradient(scene.fog.color,0xc2edf7,0xffc097,0x293867)
-  gradient(sun.color,0xffecd1,0xffb064,0xc8e5ff)
-  gradient(rim.color,0xfff9cf,0xff9852,0x6cfbff)
-  gradient(sky.color,0xe4faff,0xffd2e5,0x9aaff2)
-  gradient(sky.groundColor,0xffe1db,0xe1979b,0x8c7cb8)
-  sun.intensity=2.12-.31*a-.12*b
-  rim.intensity=1.21+1.18*a
-  return b
- }
+export function atmosphere(scene, sun, sky, rim) {
+  const uniforms = {
+    top: { value: C(0) },
+    bottom: { value: C(0) },
+    night: { value: 0 },
+    daylight: { value: 0 },
+    t: { value: 0 },
+    aurora: { value: 0 },
+  }
+  const dome = new T.Mesh(
+    new T.SphereGeometry(144, 48, 24),
+    new T.ShaderMaterial({
+      side: T.BackSide,
+      depthWrite: false,
+      uniforms,
+      vertexShader: skyVert,
+      fragmentShader: skyFrag,
+    }),
+  )
+  scene.add(dome)
+  return (s, camera, light, t) => {
+    dome.position.copy(camera.position)
+    const phase = light
+      ? light - 1
+      : Math.min(2, Math.max(0, times[s.route.i] + 0.34 * Math.sin(s.ratio * Math.PI * 2)))
+    const a = Math.min(1, phase),
+      b = Math.max(0, phase - 1)
+    const gradient = (dst, day, dusk, night) => dst.set(day).lerp(C(dusk), a).lerp(C(night), b)
+    gradient(uniforms.top.value, s.region.sky, 0x827bdb, 0x0a1645)
+    gradient(uniforms.bottom.value, s.region.haze, 0xffac60, 0x345a9e)
+    uniforms.t.value = t
+    uniforms.night.value = b
+    uniforms.daylight.value = 1 - a
+    uniforms.aurora.value = s.route.kind === 'aurora' ? b : 0
+    gradient(scene.fog.color, 0xc2edf7, 0xffc097, 0x293867)
+    gradient(sun.color, 0xffecd1, 0xffb064, 0xc8e5ff)
+    gradient(rim.color, 0xfff9cf, 0xff9852, 0x6cfbff)
+    gradient(sky.color, 0xe4faff, 0xffd2e5, 0x9aaff2)
+    gradient(sky.groundColor, 0xffe1db, 0xe1979b, 0x8c7cb8)
+    sun.intensity = 2.12 - 0.31 * a - 0.12 * b
+    rim.intensity = 1.21 + 1.18 * a
+    return b
+  }
 }

@@ -1,9 +1,12 @@
 // Regenerate the route cards by photographing the actual 3D scenery.
-import {build} from 'esbuild'
-import {chromium} from 'playwright-core'
-import {writeFileSync} from 'node:fs'
-import {routes} from '../src/routes.js'
-const bundle=await build({stdin:{resolveDir:process.cwd(),contents:`
+import { build } from 'esbuild'
+import { chromium } from 'playwright-core'
+import { writeFileSync } from 'node:fs'
+import { routes } from '../src/routes.js'
+const bundle = await build({
+  stdin: {
+    resolveDir: process.cwd(),
+    contents: `
 import {T} from './src/shape.js'
 import {coast} from './src/coast.js'
 import {LEG,moment} from './src/routes.js'
@@ -24,18 +27,30 @@ window.renderCard=i=>{
  renderer.render(scene,camera)
  return renderer.domElement.toDataURL('image/webp',.85)
 }
-`},bundle:true,write:false})
-const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/chromium',args:['--enable-unsafe-swiftshader']})
-try{
- const page=await browser.newPage()
- page.on('pageerror',e=>console.error(e))
- page.on('console',e=>{if(e.type()==='error')console.error(e.text())})
- await page.addScriptTag({content:bundle.outputFiles[0].text})
- const cards=[]
- for(const r of routes){
-  const data=await page.evaluate(i=>window.renderCard(i),r.i)
-  if(data.length<1600)throw new Error('Render failed')
-  console.log(r.name,data.length);cards.push(data)
- }
- writeFileSync('src/atlas.json',JSON.stringify(cards,null,1)+'\n')
-}finally{await browser.close()}
+`,
+  },
+  bundle: true,
+  write: false,
+})
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_BIN || '/usr/bin/chromium',
+  args: ['--enable-unsafe-swiftshader'],
+})
+try {
+  const page = await browser.newPage()
+  page.on('pageerror', (e) => console.error(e))
+  page.on('console', (e) => {
+    if (e.type() === 'error') console.error(e.text())
+  })
+  await page.addScriptTag({ content: bundle.outputFiles[0].text })
+  const cards = []
+  for (const r of routes) {
+    const data = await page.evaluate((i) => window.renderCard(i), r.i)
+    if (data.length < 1600) throw new Error('Render failed')
+    console.log(r.name, data.length)
+    cards.push(data)
+  }
+  writeFileSync('src/atlas.json', JSON.stringify(cards, null, 1) + '\n')
+} finally {
+  await browser.close()
+}

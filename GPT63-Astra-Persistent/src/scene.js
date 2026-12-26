@@ -1,36 +1,47 @@
-import {parade} from './parade.js'
-import {visitors} from './pilots.js'
-import {wardrobe} from './colors.js'
-import {coast} from './coast.js'
-import {T,group} from './shape.js'
-import {bicycle} from './bike.js'
-import {pelican} from './bird.js'
-export function createScene(renderer){
-const scene=new T.Scene(),camera=new T.PerspectiveCamera(30,1,.1,220)
-renderer.shadowMap.enabled=true
-renderer.shadowMap.type=T.PCFSoftShadowMap
-scene.background=new T.Color(0x87dff8)
-const sun=new T.DirectionalLight(0xffecd0,2.16)
-sun.position.set(5,8,4)
-sun.castShadow=true;sun.shadow.mapSize.set(2048,2048)
-Object.assign(sun.shadow.camera,{left:-4,right:4,top:6,bottom:-3,near:.5,far:20})
-sun.shadow.normalBias=.009;sun.shadow.bias=-.00016;sun.shadow.intensity=.76
-const sky=new T.HemisphereLight(0xe4faff,0xffdfda,1.63)
-const rim=new T.DirectionalLight(0xfff1c5,1.44);rim.position.set(-4,4,-5)
-scene.add(sun,sky,rim)
-const rider=group(scene)
-const ride=bicycle(rider),pedal=pelican(rider),wear=wardrobe(rider)
-const world=coast(scene,sun,sky,rim),fly=visitors(scene),celebrate=parade(scene)
+import { parade } from './parade.js'
+import { visitors } from './pilots.js'
+import { wardrobe } from './colors.js'
+import { coast } from './coast.js'
+import { T, group } from './shape.js'
+import { bicycle } from './bike.js'
+import { pelican } from './bird.js'
+export function createScene(renderer) {
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(30, 1, 0.1, 220)
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = T.PCFSoftShadowMap
+  scene.background = new T.Color(0x87dff8)
+  const sun = new T.DirectionalLight(0xffecd0, 2.16)
+  sun.position.set(5, 8, 4)
+  sun.castShadow = true
+  sun.shadow.mapSize.set(2048, 2048)
+  Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 6, bottom: -3, near: 0.5, far: 20 })
+  sun.shadow.normalBias = 0.009
+  sun.shadow.bias = -0.00016
+  sun.shadow.intensity = 0.76
+  const sky = new T.HemisphereLight(0xe4faff, 0xffdfda, 1.63)
+  const rim = new T.DirectionalLight(0xfff1c5, 1.44)
+  rim.position.set(-4, 4, -5)
+  scene.add(sun, sky, rim)
+  const rider = group(scene)
+  const ride = bicycle(rider),
+    pedal = pelican(rider),
+    wear = wardrobe(rider)
+  const world = coast(scene, sun, sky, rim),
+    fly = visitors(scene),
+    celebrate = parade(scene)
 
- function pose(s,t,phase,outfit,nod){
-  rider.rotation.x=.014*Math.sin(t*3.75)+.032*Math.sin(s.d*.0062)
-  wear(outfit);ride(s.d,phase);pedal(t,phase,nod)
- }
- function landscape(s,t,light){
-  const night=world(s.d,t,camera,s,light)
-  celebrate(s,t)
-  const inFrame=fly(s,t,camera)
-  return {night,inFrame}
- }
- return {scene,camera,pose,landscape}
+  function pose(s, t, phase, outfit, nod) {
+    rider.rotation.x = 0.014 * Math.sin(t * 3.75) + 0.032 * Math.sin(s.d * 0.0062)
+    wear(outfit)
+    ride(s.d, phase)
+    pedal(t, phase, nod)
+  }
+  function landscape(s, t, light) {
+    const night = world(s.d, t, camera, s, light)
+    celebrate(s, t)
+    const inFrame = fly(s, t, camera)
+    return { night, inFrame }
+  }
+  return { scene, camera, pose, landscape }
 }
