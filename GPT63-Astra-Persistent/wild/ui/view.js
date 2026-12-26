@@ -1,5 +1,6 @@
 import { clamp, smooth } from '../lib/space.js'
 import { digits, total, splitLength } from '../race/course.js'
+import { insidePlate } from '../race/fork.js'
 import { canTrick, canPreload } from '../race/motion.js'
 import { listControls, timecode, gap, shortScore } from './guide.js'
 import { controls } from './input.js'
@@ -330,6 +331,7 @@ export function view({ game, book, sound, canvas, mark }) {
     rewardEnd = s.clock + (bad ? 1.036 : 1.42)
     let what = message[type]
     if (type === 'trick') what = (details.count > 1 ? '双重' : '') + (details.dir ? '侧滚' : '后空翻')
+    else if (type === 'pad' && details.level) what = '贴地冲刺'
     else if (type === 'corner' && details.perfect) what = '完美压弯'
     else if (type === 'pass') {
       if (details.count === 3) what = '连超三辆'
@@ -407,6 +409,12 @@ export function view({ game, book, sound, canvas, mark }) {
     } else if (warning) {
       tag = '路障'
       detail = jump + '跳过'
+    } else if (next?.alternate && remains < 68 && remains > 28 && !s.air) {
+      tag = '双线'
+      detail = next.alternate.z < next.z ? '左冲刺 · 右起跳' : '左起跳 · 右冲刺'
+    } else if (atRamp && insidePlate(next, s.lane)) {
+      tag = '冲刺带'
+      detail = '保持路线'
     } else if (atRamp && s.pump > 0.3) {
       tag = '蓄力'
       detail = '保持路线'

@@ -1,3 +1,4 @@
+import { sidePlate } from './fork.js'
 import { clamp, seed } from '../lib/space.js'
 import { splitLength, splits, routeAt, total, splitAt } from './course.js'
 
@@ -172,6 +173,12 @@ export function sprint(index) {
     ramp.z = 0
     ramp.width = 9.784
     ramp.cut = Math.min(ramp.id === 1 ? 30 : 28 + (index % 5), entries[i + 1].at - ramp.at - 6.94)
+  }
+  for (let i = 0; i < entries.length - 1; i++) {
+    const mark = entries[i]
+    if (mark.type !== 'ramp' || mark.cut || mark.id % 5 === 2) continue
+    const pad = sidePlate(mark, entries[i + 1])
+    if (pad) mark.alternate = pad
   }
   if (slots.size > 9) slots.delete(slots.keys().next().value)
   slots.set(index, entries)

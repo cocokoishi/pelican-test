@@ -164,7 +164,7 @@ export function race(book, notice = () => {}) {
       case 'pad':
         s.flash = 1
         s.thrust = 1
-        reward('pad', 250, 29, data)
+        reward('pad', data.level && data.perfect ? 375 : 250, data.level ? 22 : 29, data)
         break
       case 'touch': {
         const value = Math.ceil(data.meters * 2.7) * (data.flips + 1)

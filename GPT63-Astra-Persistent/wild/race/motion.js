@@ -3,6 +3,7 @@ import { groundLevel, curvature, bank } from '../coast/track.js'
 import { rampAt, timingWindow, verge, nextMark, breakwater } from './lines.js'
 import { total } from './course.js'
 import { roadSpeed, cornerState, traceCurve } from './bends.js'
+import { insidePlate, railGuide } from './fork.js'
 import { activeEdge, foamContact } from './foam.js'
 
 export const gravity = 9.81
@@ -53,6 +54,9 @@ export function racer(id, d, z = 0) {
     landed: 8,
     landing: 0,
     pump: 0,
+    lowLines: 0,
+    bypassed: -1,
+    highLines: 0,
     spin: null,
     flips: 0,
     tricks: 0,
@@ -232,6 +236,7 @@ function turn(p, dt, control, on) {
   p.lateral += dt * (impulse + p.shove)
   p.shove *= Math.exp(-14 * dt)
   p.lane = clamp(p.lane + p.lateral * dt, -verge, verge)
+  railGuide(p, before, on)
   const against = Math.abs(p.lane) >= verge - 0.001
   if (against && p.lateral * p.lane > 0) {
     if (!p.rail && Math.abs(p.lateral) > 3.73) {
@@ -346,6 +351,10 @@ function cross(p, item, on, crossingTime) {
   const hit = passes(item, p.lane, p.lift, p.air)
   const offset = Math.abs(item.z - p.lane)
   const variant = item.type
+  if (variant === 'air' && p.bypassed === item.id) {
+    p.bypassed = -1
+    if (!hit) return
+  }
   if (variant === 'line') {
     p.lastLine = item.at
     p.lineTime = crossingTime
@@ -370,6 +379,16 @@ function cross(p, item, on, crossingTime) {
     return
   }
   if (variant === 'ramp') {
+    if (insidePlate(item, p.lane) && !p.air && p.lift < 0.21) {
+      p.pump = 0
+      p.lowLines++
+      p.bypassed = item.alternate.airGate
+      const perfect = Math.abs(p.lane - item.alternate.z) < 0.197 * item.alternate.width
+      p.burst = Math.max(p.burst, perfect ? 1.461 : 1.129)
+      p.v = Math.min(ceiling, p.v + (perfect ? 3.393 : 2.62))
+      on('pad', p, { mark: item.alternate, perfect, level: true })
+      return
+    }
     if (item.cut) {
       p.crossing = breakwater(item)
       p.airTarget = true
@@ -380,6 +399,7 @@ function cross(p, item, on, crossingTime) {
       }
     }
     if (hit && (!p.air || p.lift <= item.rise + 0.137)) {
+      if (item.alternate) p.highLines++
       const pumped = p.pump > 0.5
       const perfect = p.pump > 1.1
       p.pitch = Math.atan(rampSlopeAtLip(item))

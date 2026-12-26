@@ -395,8 +395,10 @@ function make(parent, item, m) {
   root.position.copy(anchor.locate(item.z))
   let movable = null,
     masts = null
-  if (['ramp', 'pad'].includes(item.type)) panel(root, item, m, item.type === 'ramp')
-  else {
+  if (['ramp', 'pad'].includes(item.type)) {
+    if (item.alternate) panel(root, item.alternate, m, false)
+    panel(root, item, m, item.type === 'ramp')
+  } else {
     root.quaternion.copy(anchor.angle)
     if (item.type === 'line') gantry(root, m, item)
     else if (item.type === 'hurdle') movable = obstruction(root, item, m)

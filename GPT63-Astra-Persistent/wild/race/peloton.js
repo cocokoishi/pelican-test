@@ -18,7 +18,8 @@ export function pack(d) {
     p.breakaways = 0
     p.plan = null
     p.moveAt = 0
-    p.windup = 0
+    p.windup = false
+    p.lowRoad = false
     p.hop = false
     p.stunt = false
     p.crossed = false
@@ -57,30 +58,36 @@ function think(p, leader, all, dt) {
     const pick = sin(next.id * 4.37 + p.id * 36.501)
     p.hop = next.type === 'hurdle' && (jumper ? pick > -0.843 : pick > 0.67)
     p.moveAt = clamp(0.59 * p.v + 2.718 * pick, 11, 24)
-    p.windup = next.type === 'ramp' && pick > (jumper ? -0.57 : 0.62)
+    p.lowRoad =
+      !!next.alternate && !jumper && (finisher ? home < 276 || pick > -0.116 : p.energy < 29 || pick > 0.427)
+    p.windup = !p.lowRoad && next.type === 'ramp' && pick > (jumper ? -0.57 : 0.62)
   }
   const desired =
-    next?.type === 'hurdle' && !p.hop
-      ? next.z >= 0
-        ? -2.57
-        : 2.57
-      : next?.type === 'line'
-        ? p.id - 1.6
-        : (next?.z ?? 0)
+    p.lowRoad && next?.alternate
+      ? next.alternate.z
+      : next?.type === 'hurdle' && !p.hop
+        ? next.z >= 0
+          ? -2.57
+          : 2.57
+        : next?.type === 'line'
+          ? p.id - 1.6
+          : (next?.z ?? 0)
   const tow = leader.d - p.d
   const natural = slip ?? lanes[p.id] * 0.786 + 0.455 * wind
   const markChance = 0.5 + 0.5 * sin((next?.id ?? 0) * 33.356 + p.id * 71.521)
   const confidence = 0.79 + (0.182 * p.id) / 3
   const goFor = next?.type !== 'gate' || markChance < confidence
-  const aimWeight = attackLane
-    ? 0.104
-    : slip != null && distance > 38
-      ? 0.291
-      : finisher
-        ? 0.821
-        : jumper
-          ? 0.841
-          : 0.742
+  const aimWeight = p.lowRoad
+    ? 0.937
+    : attackLane
+      ? 0.104
+      : slip != null && distance > 38
+        ? 0.291
+        : finisher
+          ? 0.821
+          : jumper
+            ? 0.841
+            : 0.742
   let goal = lerp(natural, goFor ? desired : natural, approach * aimWeight)
   const bend = p.corner.bend
   if (bend && !p.corner.spent && !p.air && !attackLane && slip == null) {
