@@ -15,6 +15,7 @@ import {
   shell,
   attr,
 } from '../lib/space.js'
+import { strokeEffort, strokePhase, rotationBeat } from './stroke.js'
 import { contactPatch } from '../cycle/fit.js'
 import { nap, Vanes } from './plumage.js'
 
@@ -342,9 +343,9 @@ function wing(parent, m, s) {
   const reverse = shoulder.quaternion.clone()
   const contact = V()
   return (t, spread, bank, effort, turn, braking) => {
-    const effortLevel = 0.128 + 0.872 * smooth(-0.661, 0.294, sin(t * 0.884 + 0.681))
-    const phase = 7.24 * t + 0.41 * sin(t * 0.57) + s * 0.019
-    const beat = effortLevel * (sin(phase) + 0.137 * sin(2 * phase - 0.671))
+    const effortLevel = strokeEffort(t)
+    const phase = strokePhase(t, s)
+    const beat = effortLevel * rotationBeat(phase)
     const flex = effortLevel * sin(phase - 1.429)
     const g = smooth(0, 1, spread)
     shoulder.rotation.y = s * (g * 1.524 + 0.0095 * sin(t * 1.613 + s * 0.33) * (1 - g))

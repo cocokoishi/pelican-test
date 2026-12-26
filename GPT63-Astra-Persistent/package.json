@@ -6,6 +6,7 @@
     "build": "node build.mjs",
     "test": "node --test wild/test/*.test.js",
     "controls": "node wild/tools/check-desk.mjs",
+    "foley": "node wild/tools/check-foley.mjs",
     "sound": "node wild/tools/check-score.mjs",
     "balance": "node wild/tools/peloton-check.mjs",
     "endurance": "node wild/tools/ride-through.mjs",

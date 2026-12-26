@@ -19,6 +19,7 @@ import {
 } from '../lib/space.js'
 import { illustrated, type } from '../lib/lettering.js'
 import { batch } from '../lib/batch.js'
+import { birdTime } from '../animal/stroke.js'
 import { courier } from '../trail/rider.js'
 import { reflected } from '../coast/reflection.js'
 import { roadPose } from '../coast/track.js'
@@ -320,7 +321,7 @@ export function entrants(parent) {
       const phase = crankAngle(p.driveDistance)
       const signals = cues(p, config, s.all)
       ride.update(p, phase, signals.lamps, distance)
-      fly(s.clock + 0.337 * p.id, phase, signals, distance)
+      fly(birdTime(s.clock, p.id), phase, signals, distance)
     }
     positionRider(hero.root, s, ground, ground.origin)
     hero.animate(s.clock, s.odometer, cues(s, config, s.all))

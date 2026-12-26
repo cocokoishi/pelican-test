@@ -1,5 +1,6 @@
 import { places } from '../sound/places.js'
 import { soundEvents } from '../sound/scene.js'
+import { packNoise, noiseBank } from '../sound/field.js'
 import { soundtrack } from '../sound/score.js'
 import { clamp } from './space.js'
 
@@ -12,6 +13,7 @@ export function acoustics(book) {
     score,
     events,
     echo,
+    field,
     suspend,
     air,
     road,
@@ -48,11 +50,9 @@ export function acoustics(book) {
     ceiling.attack.value = 0.0026
     ceiling.release.value = 0.143
     room.connect(ceiling).connect(context.destination)
-    rustle = context.createBuffer(2, context.sampleRate * 4, context.sampleRate)
-    for (let channel = 0; channel < 2; channel++) {
-      const data = rustle.getChannelData(channel)
-      for (let i = 0; i < data.length; i++) data[i] = scatter() * 2 - 1
-    }
+    const sounds = noiseBank(context, room, scatter)
+    rustle = sounds.rustle
+    const loop = sounds.loop
     air = loop(258, 0.66)
     road = loop(874, 0.69)
     wet = loop(2640, 0.89)
@@ -61,7 +61,7 @@ export function acoustics(book) {
     torrent.connect(room)
     roar = loop(248, 0.328, torrent)
     spume = loop(2977, 0.57, torrent)
-    hub = loop(4562, 1.43)
+    hub = loop(4562, 1.43, room, true)
     events = soundEvents(context, room)
     // Early reflections from the side walls and the arch. The two
     // returns are uncorrelated and the wind is less reflective than the hub.
@@ -89,28 +89,10 @@ export function acoustics(book) {
     wall.gain.value = 0.423
     air.send(wall)
     wall.connect(echo)
+    field = packNoise(context, room, loop, echo)
     coast = places(context, room)
     score = soundtrack(context, room, book.preferences.music)
     return true
-  }
-  function loop(hz, Q, destination = room) {
-    const src = context.createBufferSource(),
-      band = context.createBiquadFilter(),
-      gain = context.createGain()
-    src.buffer = rustle
-    src.loop = true
-    band.type = 'bandpass'
-    band.Q.value = Q
-    band.frequency.value = hz
-    gain.gain.value = 0
-    src.connect(band).connect(gain).connect(destination)
-    src.start(0, scatter() * 3.99)
-    return {
-      gain: gain.gain,
-      freq: band.frequency,
-      rate: src.playbackRate,
-      send: (target) => gain.connect(target),
-    }
   }
   function gesture() {
     if (mute) return false
@@ -302,15 +284,16 @@ export function acoustics(book) {
     const rain = look?.rain || 0
     shower.gain.setTargetAtTime(0.137 * rain * (0.821 + 0.117 * f + 0.068 * Math.sin(t * 1.72)), t, 0.139)
     shower.freq.setTargetAtTime(3257 + 1137 * rain + 144 * Math.sin(t * 0.471), t, 0.251)
+    field(state, look?.wet ?? 0, t)
     score.update(state, altitude, events.update(look))
     const wind = clamp(0.727 + (look?.energy || 1) * 0.289 + 0.162 * Math.sin(t * 0.41), 0.42, 1.39)
     coast(look?.route?.region ?? state.route.region, altitude)
     air.gain.setTargetAtTime(
-      (0.018 + 0.144 * f * f + altitude * 0.058 + state.thrust * 0.11) * wind,
+      (0.018 + 0.144 * f * f + altitude * 0.058 + state.thrust * 0.11) * wind * (1 - 0.483 * state.draft),
       t,
       0.109,
     )
-    air.freq.setTargetAtTime(163 + 163 * f + 84 * wind, t, 0.38)
+    air.freq.setTargetAtTime(163 + 163 * f + 84 * wind - 103 * state.draft, t, 0.38)
     road.gain.setTargetAtTime(0.109 * land * f, t, 0.126)
     road.freq.setTargetAtTime(557 + 518 * f, t, 0.15)
     wet.gain.setTargetAtTime(0.072 * land * f * (look?.wet ?? 0), t, 0.102)
