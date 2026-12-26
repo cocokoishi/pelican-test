@@ -30,6 +30,8 @@ const shader = await build({
  import {harvest} from './wild/venues/harvest.js'
  import {mills,millSites} from './wild/venues/mills.js'
  import {balloons} from './wild/venues/balloons.js'
+ import {markers} from './wild/race/markers.js'
+ import {scrub} from './wild/venues/scrub.js'
  window.check=async function(media){
  installAssets(media)
  await warmTextures(Object.keys(media))
@@ -106,10 +108,15 @@ const shader = await build({
  const grain=harvest(study)
  const mill=mills(study)
  const silk=balloons(study)
+ const succulent=scrub(study)
+ const course=markers(study)
  function district(d) {
    const p=roadPose(d)
    const season=locationAt(d)
-   const s={clock:13.63,d,v:31}
+   const s={clock:13.63,d,v:31,lane:0,flight:0,lift:0,hitTime:-9}
+   s.all=[s]
+   course.update(s,p.origin)
+   for(const {masts} of course.active.values())if(masts)crossed.push('flex')
    view.position.set(-4,5,0)
    view.lookAt(track(d+64).locate(0,7).sub(p.origin))
    view.updateMatrixWorld(true)
@@ -117,11 +124,11 @@ const shader = await build({
    const trainState=crossing.update(s,p,view,480)
    train.update(s,p,trainState,season.dark)
    const banks=[crossing.bank]
-   for(const site of [grain,mill,silk]) {
+   for(const site of [grain,mill,silk,succulent]) {
      site.update(s,p,view,480)
      if(site.bank?.root.visible)banks.push(site.bank)
    }
-   survey.update(s,p,air.current,banks,[ground.root])
+   survey.update(s,p,air.current,banks,[ground.root,course.host])
    for(const bank of banks)for(const node of bank.root.children)
      if(node.visible)crossed.push(node.name.split('/')[0])
    if(train.frame.visible)crossed.push('engine')
@@ -131,6 +138,7 @@ const shader = await build({
  const wind=millSites(350).find(x=>x.type==='grist')
  district(wind.s-75)
  district(8*LEG+41)
+ district(9*LEG+214)
  survey.dispose()
  const info={crossed:[...new Set(crossed)],parts:[...new Set(parts)],mid,bright,issues:problems,programs:renderer.info.programs.length,error:gl.getError()}
  shade.dispose()
@@ -166,7 +174,7 @@ try {
   assert.equal(stats.error, 0)
   for (const id of ['roof', 'wall', 'glass', 'flags', 'lantern', 'walk'])
     assert.ok(stats.parts.includes(id), id + ' was missing')
-  for (const id of ['engine', 'arcade', 'stoneBed', 'wall', 'vanes', 'grain', 'aerostat'])
+  for (const id of ['engine', 'arcade', 'stoneBed', 'wall', 'vanes', 'grain', 'aerostat', 'flex', 'agave'])
     assert.ok(stats.crossed.includes(id), id + ' was missing')
   assert.ok(stats.bright > 124 && stats.mid < stats.bright * 0.63)
 } finally {
