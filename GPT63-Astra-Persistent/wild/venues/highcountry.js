@@ -13,11 +13,18 @@ const program = {
   maple: ['forest', 'camp', 'forest', 'falls', 'forest', 'forest', 'forest'],
   tent: ['camp', 'forest', 'camp', 'camp', 'forest', 'falls', 'forest', 'camp', 'forest'],
   falls: ['falls', 'forest', 'falls', 'forest', 'camp', 'falls', 'forest'],
+  sakura: ['gate', 'forest', 'forest', 'pagoda', 'forest', 'gate', 'forest', 'forest', 'forest'],
+  pagoda: ['pagoda', 'forest', 'gate', 'forest', 'forest', 'pagoda', 'forest', 'forest'],
+  dome: ['scope', 'forest', 'forest', 'forest', 'gate', 'forest', 'forest', 'forest', 'forest'],
+  aurora: ['forest', 'scope', 'forest', 'forest', 'forest', 'forest', 'forest', 'forest'],
 }
 const specs = {
   // Half width, half depth and preferred setback from the shoulder.
   camp: [9.717, 4.147, 8.483],
   falls: [17.111, 9.627, 13.316],
+  gate: [6.921, 6.034, 8.361],
+  pagoda: [9.017, 10.362, 16.819],
+  scope: [10.96, 10.96, 19.171],
 }
 const cache = new Map()
 function stake(index, kind) {
@@ -27,7 +34,8 @@ function stake(index, kind) {
   const scale = kind === 'falls' ? 0.763 + 0.544 * r() : 0.882 + 0.231 * r()
   const roadBase = index * frontage
   const first = roadBase + 109 + 97 * r()
-  const trial = kind === 'falls' ? 1 : -1
+  const trial =
+    kind === 'falls' || (kind === 'scope' && index % 2) || (kind === 'pagoda' && index % 3 === 2) ? 1 : -1
   for (let i = 0; i < 11; i++) {
     const side = i < 8 ? trial : -trial
     const at = i === 0 ? first : roadBase + 42 + r() * (frontage - 84)
@@ -55,6 +63,9 @@ function stake(index, kind) {
       base.y = top + 0.424
     } else if (kind === 'falls') {
       base.y = terrainContact(at, distance - 0.71 * depth * scale, side).y + 1.024
+    } else {
+      base.y = top + (kind === 'gate' ? 0.271 : 1.196)
+      if (top - bottom > 9.1 && i < 10) continue
     }
     const reach = width * scale
     return {
