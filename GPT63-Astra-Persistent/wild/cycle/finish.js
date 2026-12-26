@@ -2,7 +2,10 @@ import { T, metal, solid } from '../lib/space.js'
 import { mottled } from '../lib/grain.js'
 import { imageMap } from '../lib/stock.js'
 
-export const rideTextures = ['albedo', 'nor_gl', 'rough'].map((id) => 'ride/leather-' + id + '.jpg')
+const linen = 'ride/linen-normal.jpg'
+export const rideTextures = ['albedo', 'nor_gl', 'rough']
+  .map((id) => 'ride/leather-' + id + '.jpg')
+  .concat(linen)
 
 function lacquer(label, colour, gloss = 0.181) {
   const base = new T.MeshPhysicalMaterial({
@@ -91,6 +94,8 @@ export function hide(color = 0xffd6ad, repeat = [0.901, 0.462], rough = 0.831) {
 export function waxedCloth(color) {
   const m = solid(color, 0.812, { side: T.DoubleSide })
   m.name = 'Waxed canvas'
+  m.normalMap = imageMap(linen, [1, 1])
+  m.normalScale = new T.Vector2(0.383, -0.383)
   return mottled(
     m,
     'waxed',
@@ -128,7 +133,7 @@ export function workshop() {
     hide: hide(0xffd6ab),
     harness: hide(0xc79077, [0.64, 0.143], 0.918),
     barTape: hide(0xffc996, [0.34, 0.251], 0.836),
-    canvas: waxedCloth(0x81704e),
+    canvas: waxedCloth(0xa88b54),
     thread: solid(0xcbac78, 0.921),
     maroon: solid(0x662519, 0.848),
     white: solid(0xe5e0ce, 0.744),

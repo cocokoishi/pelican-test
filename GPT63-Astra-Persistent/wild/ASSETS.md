@@ -33,3 +33,5 @@ g++ -std=c++17 -O3 wild/tools/bake-sky.cpp -ljpeg -o /tmp/bake-sky
 ## 皮革
 
 车座、车把和邮包皮带使用 Rob Tuytel 制作的 [Brown Leather](https://polyhaven.com/a/brown_leather) 原始 1K 漫反射、法线和粗糙度贴图，采用 CC0 授权。车漆磨损、金属氧化、棉布纹路及邮路徽记由本项目生成。
+
+帆布的法线来自 [Rough Linen](https://polyhaven.com/a/rough_linen)，摄影为 colormass，处理为 Rico Cilliers。纹理来自 Poly Haven，采用 CC0 授权。

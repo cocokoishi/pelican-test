@@ -47,8 +47,9 @@ function mantleTint(t, v) {
   c.multiplyScalar(0.715 + 0.27 * smooth(-0.9, 0.68, cos(TAU * v)))
   return c
 }
-function coverts(parent, m, s) {
-  const rng = seed(619 + (s > 0 ? 20 : 0))
+function coverts(parent, m, s, dorsal = false) {
+  const direction = dorsal ? -1 : 1
+  const rng = seed(619 + (s > 0 ? 20 : 0) + (dorsal ? 17 : 0))
   const blades = new Vanes(),
     plumes = new Vanes()
   // The leading edge has short down. Behind it the coverts fall into
@@ -70,9 +71,9 @@ function coverts(parent, m, s) {
       tint.multiplyScalar(0.931 + 0.132 * rng())
       const twist = 0.012 * signed(rng)
       const measure = (t, z) => {
-        const a = z * s,
+        const a = z * s * direction,
           arc = sin(Math.PI * t)
-        const v = drop + span * t + a * (0.015 + 0.0014 * row) + twist * arc
+        const v = direction * (drop + span * t + a * (0.015 + 0.0014 * row) + twist * arc)
         const station = clamp(lerp(start, tip, t) + a * width + twist * arc, 0.009, 0.977)
         const p = mantle(station, v, s)
         const normal = wingNormal(station, v, s)
@@ -104,8 +105,8 @@ function coverts(parent, m, s) {
       }
     }
   }
-  blades.finish(parent, 'Lesser, median and greater coverts', m.covert)
-  plumes.finish(parent, 'Free barbs and down', m.tufts, false)
+  blades.finish(parent, dorsal ? 'Dorsal coverts' : 'Lesser, median and greater coverts', m.covert)
+  plumes.finish(parent, dorsal ? 'Dorsal barbs' : 'Free barbs and down', m.tufts, false)
 }
 function flightFeathers(parent, m, s) {
   const outer = new Vanes(),
@@ -162,6 +163,34 @@ function flightFeathers(parent, m, s) {
       turn: -s * 0.12,
     })
   }
+  const inner = new Vanes()
+  for (let j = 0; j < 22; j++) {
+    const u = j / 21
+    const root = V(0.041 - 0.554 * u, 1.168 - 0.113 * u, s * (0.157 + 0.009 * sin(u * 14)))
+    const tip = V(
+      -0.087 - 0.625 * u + 0.009 * signed(rng),
+      0.957 - 0.077 * u + 0.017 * signed(rng),
+      s * (0.133 + 0.028 * u),
+    )
+    const shade = C(0x51483f).lerp(C(0x252726), 0.61 * rng())
+    inner.feather({
+      root,
+      tip,
+      normal: V(-0.109, 0.181, -s),
+      width: 0.079 + 0.016 * rng(),
+      arch: 0.038 + 0.017 * rng(),
+      turn: 0.124 * s,
+      base: 0.581,
+      n: 14,
+      m: 6,
+      camber: 0.139,
+      color: (t, v) =>
+        C(0xfff6e7)
+          .lerp(shade, smooth(0.384, 0.767, t))
+          .multiplyScalar(0.94 + 0.065 * abs(v)),
+    })
+  }
+  inner.finish(parent, 'Trailing remiges', m.primary)
   outer.finish(parent, 'Primaries · dark trailing edge', m.primary)
   secondary.finish(parent, 'Secondaries and tertials', m.covert)
 }
@@ -172,6 +201,12 @@ function flightFeathers(parent, m, s) {
 function articulation(mesh, s) {
   const g = mesh.geometry
   const p = g.attributes.position
+  const sourceNormal = g.attributes.normal
+  const outNormal = new Float32Array(p.count * 3),
+    flexNormal = new Float32Array(p.count * 3)
+  const basis = V(),
+    target = V(),
+    flexTarget = V()
   const reach = new Float32Array(p.count * 3),
     flex = new Float32Array(p.count * 3)
   for (let i = 0; i < p.count; i++) {
@@ -182,7 +217,7 @@ function articulation(mesh, s) {
     const u = smooth(0, 0.17, span)
     const center = 1.125 + 0.054 * sin(span * 4.4) - 0.197 * span
     let y1 = 1.16 + (y - center) * 1.579 - 0.1 * span - 0.036 * sin(span * 7)
-    const z1 = 0.174 + 0.651 * (z - 0.197) - 0.157 * sin(span * 3.55)
+    let z1 = 0.174 + 0.651 * (z - 0.197) - 0.157 * sin(span * 3.55)
     let x1 = 0.108 - 1.311 * span - 0.079 * span * span
     const tip = g.attributes.uv.getY(i)
     if (mesh.name.startsWith('Primaries')) {
@@ -190,15 +225,34 @@ function articulation(mesh, s) {
       x1 -= (0.198 + 0.108 * sin(index * 3.6) - 0.092 * index) * tip * tip
       y1 += (0.182 - 0.497 * index) * tip * tip
     } else if (mesh.name.startsWith('Secondaries')) {
-      y1 -= (0.121 + 0.027 * sin(span * 3.14)) * tip
+      y1 -= (0.163 + 0.03 * sin(span * 3.14)) * tip
+    } else if (mesh.name.startsWith('Trailing')) {
+      const index = Math.floor(i / (15 * 7)) / 21
+      y1 -= tip * (0.276 - 0.046 * index)
+      x1 += tip * (0.042 - 0.143 * index)
+      z1 -= tip * 0.0177
     }
     reach[3 * i] = x1 - x
     reach[3 * i + 1] = lerp(y, y1, 0.632 + 0.368 * u) - y
     reach[3 * i + 2] = (z1 - z) * s
-    flex[3 * i + 1] = -0.023 * span * span
-    flex[3 * i + 2] = s * 0.264 * span * span
+    flex[3 * i + 1] = -0.052 * span * span
+    flex[3 * i + 2] = s * 0.236 * span * span
+    // Inverse-transpose of the spread's local Jacobian. The moving wing
+    // therefore shades like the curved airfoil even during a bank.
+    const xx = (1.311 + 0.158 * span) / 1.04
+    const yx = (1.579 * (0.2376 * cos(4.4 * span) - 0.197) + 0.1 + 0.252 * cos(7 * span)) / 1.04
+    const zx = (s * 0.55735 * cos(3.55 * span)) / 1.04
+    basis.fromBufferAttribute(sourceNormal, i)
+    const ny = basis.y / 1.579,
+      nz = basis.z / 0.651
+    const nx = (basis.x - yx * ny - zx * nz) / xx
+    target.set(nx, ny, nz).normalize()
+    flexTarget.set(nx + (span * (s * 0.472 * nz - 0.104 * ny)) / 1.04 / xx, ny, nz).normalize()
+    flexTarget.sub(target).toArray(flexNormal, 3 * i)
+    target.sub(basis).toArray(outNormal, 3 * i)
   }
   g.morphAttributes.position = [attr(reach), attr(flex)]
+  g.morphAttributes.normal = [attr(outNormal), attr(flexNormal)]
   g.morphTargetsRelative = true
   mesh.updateMorphTargets()
 }
@@ -210,6 +264,7 @@ function wing(parent, m, s) {
   const surface = (t, v) => mantle(t, v, s)
   shell(arm, 'Scapular contour', surface, m.breast, mantleTint, 69, 54, s > 0)
   coverts(arm, m, s)
+  coverts(arm, m, s, true)
   flightFeathers(arm, m, s)
   nap(arm, surface, m, {
     name: 'Scapular filaments',
@@ -234,12 +289,14 @@ function wing(parent, m, s) {
     articulation(mesh, s)
   })
   return (t, spread, bank, effort) => {
-    const beat = sin(6.68 * t) + 0.15 * sin(13.36 * t - 0.59)
-    const flex = sin(6.68 * t - 0.91)
+    const effortLevel = 0.128 + 0.872 * smooth(-0.661, 0.294, sin(t * 0.884 + 0.681))
+    const phase = 7.24 * t + 0.41 * sin(t * 0.57) + s * 0.019
+    const beat = effortLevel * (sin(phase) + 0.137 * sin(2 * phase - 0.671))
+    const flex = effortLevel * sin(phase - 1.429)
     const g = smooth(0, 1, spread)
     shoulder.rotation.y = s * (g * 1.524 + 0.0095 * sin(t * 1.613 + s * 0.33) * (1 - g))
     shoulder.rotation.z = g * (-1.362 + 0.046 * sin(t * 4)) - 0.009 * cos(3.76 * t) * effort * (1 - g)
-    shoulder.rotation.x = -s * g * (0.18 + 0.222 * beat) + bank * 0.13
+    shoulder.rotation.x = -s * g * (0.167 + 0.347 * beat) + bank * 0.13
     for (const mesh of meshes) {
       mesh.morphTargetInfluences[0] = g
       mesh.morphTargetInfluences[1] = g * flex

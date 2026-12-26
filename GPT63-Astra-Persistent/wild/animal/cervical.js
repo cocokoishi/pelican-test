@@ -1,3 +1,4 @@
+import { bindPlumage } from './skin.js'
 import { T, V, abs, cos, sin, sqrt, clamp, lerp, spline, smooth, bell } from '../lib/space.js'
 import { crestRows, skullJoint } from './head.js'
 
@@ -92,37 +93,13 @@ export function cervicalRig(root) {
     [fixed, neck, upper],
     [new T.Matrix4(), new T.Matrix4(), upper.matrix.clone().invert()],
   )
-  for (const src of root.children.slice()) {
-    if (!src.isMesh) continue
-    const g = src.geometry,
-      pos = g.attributes.position
-    g.computeBoundingBox()
-    if (g.boundingBox.max.y < 1.11) continue
-    const weight = new Float32Array(pos.count * 4)
-    const joint = new Uint8Array(pos.count * 4)
-    for (let i = 0; i < pos.count; i++) {
-      const y = pos.getY(i)
-      const sway = smooth(1.11, 1.605, y)
-      const head = smooth(1.488, 1.649, y)
-      joint[i * 4 + 1] = 1
-      joint[i * 4 + 2] = 2
-      weight[i * 4] = 1 - sway
-      weight[i * 4 + 1] = sway * (1 - head)
-      weight[i * 4 + 2] = sway * head
-    }
-    g.setAttribute('skinIndex', new T.BufferAttribute(joint, 4))
-    g.setAttribute('skinWeight', new T.BufferAttribute(weight, 4))
-    const dst = new T.SkinnedMesh(g, src.material)
-    dst.name = src.name
-    dst.castShadow = src.castShadow
-    dst.receiveShadow = src.receiveShadow
-    g.computeBoundingSphere()
-    dst.boundingSphere = g.boundingSphere.clone()
-    dst.boundingSphere.radius += 0.135
-    dst.bind(bones, new T.Matrix4())
-    root.remove(src)
-    root.add(dst)
-  }
+  bindPlumage(root, bones, 1.11, (y, x, weights, at) => {
+    const sway = smooth(1.11, 1.605, y)
+    const head = smooth(1.488, 1.649, y)
+    weights[at] = 1 - sway
+    weights[at + 1] = sway * (1 - head)
+    weights[at + 2] = sway * head
+  })
   return (hinge) => {
     neck.position.copy(hinge.position).sub(headBase)
     upper.position.copy(hinge.position)

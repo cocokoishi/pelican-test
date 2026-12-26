@@ -173,7 +173,7 @@ export function machineScrew(
         1.42 * R,
         0.187 * R,
         0.091 * R,
-        position[0] * 73 - 0.891,
+        root.position.x * 73 - 0.891,
       )
     }
   }

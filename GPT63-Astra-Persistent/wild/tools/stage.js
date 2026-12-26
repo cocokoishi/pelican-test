@@ -1,3 +1,5 @@
+import { courier } from '../trail/rider.js'
+import { bicycle } from '../cycle/bicycle.js'
 import { drive } from '../cycle/drive.js'
 import { crankAngle } from '../cycle/fit.js'
 import { wheel, axleHardware } from '../cycle/wheels.js'
@@ -111,6 +113,14 @@ window.study = async (s, images) => {
       const bird = makeHead(stage, biological())
       bird.hinge.position.set(0, 0.5, 0)
       motion = (t, a, s) => bird.pose(t, s.nod || 0, s.lookAround || 0, s.incline ?? -0.176)
+    } else if (subject === 'team' || subject === 'cycle') {
+      const model = subject === 'cycle' ? bicycle(stage) : courier(stage)
+      floor(stage, 0x564d43)
+      motion = (t, a, s) => {
+        const settings = { ...s, look: s.lookAround, lamps: s.lamps ?? (s.light === 'stars' ? 1 : 0.056) }
+        if (subject === 'cycle') model.ride(s.distance || 0, settings)
+        else model.animate(t, s.distance || 0, settings)
+      }
     } else if (subject === 'drive') {
       const m = workshop()
       const shafts = drive(stage, m)

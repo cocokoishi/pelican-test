@@ -1,3 +1,4 @@
+import { bindPlumage } from './skin.js'
 import {
   T,
   V,
@@ -18,6 +19,7 @@ import {
   grid,
   shell,
   upright,
+  spline,
   lengthwise,
   metal,
   wire,
@@ -40,9 +42,9 @@ export function legFrame(angle, s, torso) {
   const pedal = spindle(angle, s)
   const pitch = pedalPitch(angle, s)
   const foot = heel.clone().applyAxisAngle(axisZ, pitch).add(pedal)
-  const hip = V(-0.236, 0.935, s * 0.139)
+  const hip = V(-0.236, 0.935, s * 0.108)
   const twist = -0.824 + 0.145 * cycle - 0.022 * s * cos(angle)
-  const knee = V(cos(twist), sin(twist), s * 0.087)
+  const knee = V(cos(twist), sin(twist), s * 0.218)
     .setLength(femur)
     .add(hip)
   if (torso) {
@@ -159,28 +161,7 @@ function footBone(parent, m, side) {
   return bone
 }
 
-function feathers(bone, m, profile, count, name, s) {
-  const white = (p) =>
-    C(0xfef4e6)
-      .lerp(C(0xc5a791), 0.693 * smooth(0.189, 0.079, p.y))
-      .multiplyScalar(0.932 - 0.18 * smooth(0.032, -0.042, p.x))
-  shell(bone, name, profile, m.breast, (u, v, p) => white(p), 51, 39, false)
-  nap(bone, profile, m, {
-    name: name + ' · down',
-    count,
-    reverse: true,
-    interval: [0.045, 0.91],
-    seed: 313 + count + s,
-    length: 0.032,
-    width: 0.00492,
-    lift: 0.00437,
-    guard: 2,
-    depth: 0.0019,
-    color: white,
-    direction: (p, n, t, v, du) => du.negate().add(V(-0.35, -0.131, 0.205 * sin(TAU * v + t))),
-  })
-}
-function calf(parent, m, s) {
+function calf(parent, m) {
   const bone = group(parent, 'Tibiotarsus')
   const skin = upright(
     [
@@ -222,35 +203,76 @@ function calf(parent, m, s) {
     35,
     false,
   )
-  const profile = upright([
-    [0.054, 0.009, 0.012, 0.018],
-    [0.076, 0.009, 0.034, 0.035],
-    [0.101, 0.009, 0.044, 0.042],
-    [0.137, 0.013, 0.052, 0.052],
-    [0.178, 0.017, 0.061, 0.054],
-    [0.219, 0.016, 0.071, 0.059],
-    [0.262, 0.012, 0.08, 0.061],
-    [0.297, 0.003, 0.078, 0.059],
-    [0.329, -0.002, 0.063, 0.049],
-    [0.356, -0.014, 0.032, 0.031],
-    [0.366, -0.019, 0.006, 0.014],
-  ])
-  feathers(bone, m, profile, 1660, 'Tibial cover', s)
   return bone
 }
+
+// One feathered sleeve continues across the knee. The profile is measured
+// in its flexed bind pose. The femur sits mostly within the flank.
 function thigh(parent, m, s) {
-  const bone = group(parent, 'Femur')
-  const skin = upright([
-    [-0.055, -0.002, 0.008, 0.01],
-    [-0.028, -0.002, 0.053, 0.04],
-    [0.004, 0, 0.074, 0.058],
-    [0.055, 0.002, 0.082, 0.069],
-    [0.131, 0.005, 0.099, 0.071],
-    [0.184, 0.003, 0.083, 0.066],
-    [0.207, 0, 0.025, 0.02],
+  const hip = group(parent, 'Leg cover')
+  const sections = spline([
+    [-0.158, -0.195, -0.686, 0.008, 0.011],
+    [-0.145, -0.177, -0.684, 0.031, 0.033],
+    [-0.128, -0.153, -0.671, 0.043, 0.042],
+    [-0.108, -0.125, -0.652, 0.051, 0.048],
+    [-0.087, -0.099, -0.621, 0.058, 0.053],
+    [-0.064, -0.069, -0.538, 0.064, 0.057],
+    [-0.046, -0.039, -0.379, 0.068, 0.061],
+    [-0.034, -0.014, -0.161, 0.069, 0.062],
+    [-0.033, 0.018, 0.12, 0.071, 0.064],
+    [-0.042, 0.047, 0.446, 0.078, 0.067],
+    [-0.064, 0.082, 0.641, 0.083, 0.069],
+    [-0.092, 0.115, 0.725, 0.08, 0.062],
+    [-0.124, 0.146, 0.734, 0.063, 0.057],
+    [-0.143, 0.167, 0.743, 0.014, 0.019],
   ])
-  feathers(bone, m, skin, 790, 'Feathered thigh', s)
-  return bone
+  const surface = (u, v) => {
+    const [x, y, a, r, w] = sections(u),
+      q = TAU * v
+    const depth = cos(q) * r
+    return V(x + cos(a) * depth, y + sin(a) * depth, w * sin(q))
+  }
+  const warm = (p, t, v) => {
+    const inside = smooth(0.39, -0.7, s * sin(TAU * v))
+    const c = C(0xfdf4e3).lerp(C(0xba9f8f), 0.632 * smooth(0.357, 0.026, t))
+    return c.multiplyScalar(0.881 + 0.087 * smooth(-0.057, 0.051, p.x) - 0.174 * inside)
+  }
+  shell(hip, 'Thigh and calf contour', surface, m.breast, (t, v, p) => warm(p, t, v), 79, 47, false)
+  nap(hip, surface, m, {
+    name: 'Leg fringes',
+    seed: 381 + s,
+    reverse: true,
+    count: 3210,
+    interval: [0.044, 0.933],
+    guard: 2,
+    depth: 0.0012,
+    length: 0.033,
+    width: 0.00471,
+    lift: 0.00413,
+    color: warm,
+    direction: (p, n, t, v, du) => du.negate().add(V(-0.519, -0.231, 0.131 * sin(v * TAU + t))),
+  })
+  const lower = new T.Bone(),
+    upper = new T.Bone()
+  lower.name = 'Feathered ankle'
+  upper.name = 'Hip'
+  hip.add(lower, upper)
+  const bones = new T.Skeleton(
+    [lower, upper],
+    [new T.Matrix4().makeRotationZ(0.686), new T.Matrix4().makeRotationZ(-0.734)],
+  )
+  bindPlumage(hip, bones, -1, (y, x, weights, k) => {
+    const mid = smooth(-0.105, 0.081, y + 0.044 * x)
+    weights[k] = 1 - mid
+    weights[k + 1] = mid
+  })
+  const bend = (knee, end, shank) => {
+    hip.position.copy(knee)
+    lower.quaternion.copy(shank.quaternion)
+    place(upper, knee, end)
+    upper.position.set(0, 0, 0)
+  }
+  return { hip, bend }
 }
 
 // Offsets in the plane of the pedal. The small medial hallux is webbed
@@ -399,17 +421,17 @@ export function legs(parent, m) {
   const skin = { ...m, fringe: new T.MeshStandardMaterial({ color: 0xc8895d, roughness: 0.57 }) }
   const groupL = group(parent, 'Pedalling')
   const pair = [-1, 1].map((s) => {
-    const hip = thigh(groupL, m, s)
-    const thighbone = calf(groupL, m, s)
+    const { hip, bend } = thigh(groupL, m, s)
+    const thighbone = calf(groupL, m)
     const bone = footBone(groupL, m, s)
     const foot = makeFoot(groupL, skin, s)
-    return { s, hip, thighbone, bone, foot }
+    return { s, hip, bend, thighbone, bone, foot }
   })
   function step(phase, torso) {
     for (const b of pair) {
       const frame = legFrame(phase, b.s, torso)
-      place(b.hip, frame.knee, frame.hip)
       place(b.thighbone, frame.hock, frame.knee)
+      b.bend(frame.knee, frame.hip, b.thighbone)
       place(b.bone, frame.foot, frame.hock)
       b.foot.position.copy(frame.pedal)
       b.foot.rotation.z = frame.pitch
