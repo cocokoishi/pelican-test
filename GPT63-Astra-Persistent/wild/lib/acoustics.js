@@ -1,4 +1,4 @@
-import { places } from '../../src/sound/places.js'
+import { places } from '../sound/places.js'
 import { clamp } from './space.js'
 
 // Field ambience comes from eight original recordings in the bundle.
@@ -9,7 +9,7 @@ export function acoustics(book) {
     room,
     air,
     road,
-    paper,
+    coast,
     hub,
     rustle,
     wet
@@ -41,7 +41,7 @@ export function acoustics(book) {
     road = loop(874, 0.69)
     wet = loop(2640, 0.89)
     hub = loop(4562, 1.43)
-    paper = places(context)
+    coast = places(context)
     return true
   }
   function loop(hz, Q) {
@@ -72,7 +72,7 @@ export function acoustics(book) {
     if (!context || open === value) return
     open = value
     room.gain.setTargetAtTime(value ? 0.818 : 0, context.currentTime, 0.043)
-    if (!value) paper(null)
+    if (!value) coast(null)
   }
   function partial(hz, volume, length, dt = 0) {
     if (!open) return
@@ -118,39 +118,79 @@ export function acoustics(book) {
       for (const [frequency, level, time] of modes) partial(frequency, (t ? 0.792 : 1) * level, time, t)
     }
   }
+  function passBy(from, to, hz, tail, volume, length) {
+    const at = context.currentTime
+    const src = context.createBufferSource(),
+      filter = context.createBiquadFilter()
+    const panner = context.createStereoPanner(),
+      fade = context.createGain()
+    src.buffer = rustle
+    filter.type = 'bandpass'
+    filter.frequency.setValueAtTime(hz, at)
+    filter.frequency.exponentialRampToValueAtTime(tail, at + length)
+    filter.Q.value = 0.786
+    panner.pan.setValueAtTime(from, at)
+    panner.pan.linearRampToValueAtTime(to, at + length)
+    fade.gain.setValueAtTime(0.0001, at)
+    fade.gain.exponentialRampToValueAtTime(volume, at + length * 0.217)
+    fade.gain.exponentialRampToValueAtTime(0.0001, at + length)
+    src.connect(filter).connect(panner).connect(fade).connect(room)
+    src.start(at, scatter() * (3.91 - length))
+    src.stop(at + length)
+  }
   function effect(type, extra = {}) {
     if (mute || !open) return
     switch (type) {
-      case 'start':
+      case 'line':
       case 'bell':
         bell()
         break
-      case 'send':
-        contact(2253, 0.074, 0.418, 0, 0.077)
-        contact(3357, 0.06, 0.327, 0.367, 0.074)
-        contact(2977, 0.048, 0.216, 0.832, 0.048)
+      case 'boost':
+      case 'pad':
+        passBy(-0.73, 0.74, 395, 2783, 0.226, 0.724)
+        contact(137, 0.38, 0.461, 0.021, 0.043)
+        partial(121, 0.052, 0.319)
+        if (type === 'pad') partial(1452, 0.019, 0.428, 0.029)
         break
-      case 'delivered':
-        partial(611, 0.036, 0.192)
-        partial(1237, 0.019, 0.211)
-        contact(1429, 0.183, 0.149, 0, 0.0025, 1.24)
-        contact(429, 0.249, 0.196, 0.067, 0.00187)
-        if (extra.timed) bell()
+      case 'lift':
+        contact(873, 0.103, 0.186, 0, 0.031)
+        passBy(0.52, -0.32, 1182, 232, 0.211, 0.77)
         break
-      case 'wait':
-        partial(1421, 0.027, 0.514)
-        contact(368, 0.083, 0.091)
+      case 'spin':
+        passBy(extra.dir || -0.94, -(extra.dir || -0.94), 491, 1859, 0.169, 0.686)
         break
-      case 'page':
-        contact(1922, 0.046, 0.206, 0, 0.042)
+      case 'trick':
+        contact(2277, 0.156, 0.163, 0, 0.019)
+        partial(2154, 0.027, 0.614)
+        break
+      case 'touch':
+        contact(136, 0.511, 0.351, 0, 0.005)
+        contact(838, 0.251, 0.296, 0.015, 0.004)
+        partial(81, 0.083, 0.309)
+        contact(1907, 0.138, 0.173, 0.089, 0.011)
+        break
+      case 'impact':
+        contact(301, 0.49, 0.631, 0, 0.004)
+        contact(1231, 0.27, 0.416, 0.026, 0.012)
+        partial(192, 0.076, 0.496)
+        break
+      case 'air':
+      case 'gate':
+        partial(extra.perfect ? 1593 : 1214, 0.042, 0.592)
+        contact(3122, 0.062, 0.067)
+        passBy(-0.48, 0.611, 1710, 440, 0.138, 0.466)
+        break
+      case 'pass':
+      case 'skim':
+      case 'vault':
+        passBy(0.742, -0.412, 1267, 219, 0.175, 0.438)
         break
       case 'shutter':
         contact(1831, 0.152, 0.087, 0, 0.002)
         contact(1258, 0.135, 0.096, 0.099, 0.003)
         break
-      case 'gate':
-        partial(1261, 0.042, 0.741)
-        contact(3122, 0.063, 0.067)
+      case 'restart':
+        rattle = 0
         break
     }
   }
@@ -163,11 +203,15 @@ export function acoustics(book) {
     if (t - lastTick < 0.034) return
     lastTick = t
     const v = Math.max(0, state.v),
-      f = clamp(v / 11.6),
+      f = clamp(v / 40.5),
       land = 1 - altitude
     const wind = clamp(0.727 + (look?.energy || 1) * 0.289 + 0.162 * Math.sin(t * 0.41), 0.42, 1.39)
-    paper(look?.route?.region ?? state.route.region, altitude)
-    air.gain.setTargetAtTime((0.018 + 0.139 * f * f + altitude * 0.074) * wind, t, 0.109)
+    coast(look?.route?.region ?? state.route.region, altitude)
+    air.gain.setTargetAtTime(
+      (0.018 + 0.144 * f * f + altitude * 0.058 + state.thrust * 0.11) * wind,
+      t,
+      0.109,
+    )
     air.freq.setTargetAtTime(163 + 163 * f + 84 * wind, t, 0.38)
     road.gain.setTargetAtTime(0.109 * land * f, t, 0.126)
     road.freq.setTargetAtTime(557 + 518 * f, t, 0.15)
@@ -175,7 +219,7 @@ export function acoustics(book) {
     hub.gain.setTargetAtTime(0.021 * land * f, t, 0.104)
     hub.rate.setTargetAtTime(0.53 + f, t, 0.094)
     if (land > 0.8 && v > 0.22 && state.odometer > rattle) {
-      rattle = state.odometer + 0.723 + scatter() * 0.167
+      rattle = state.odometer + 1.405 + scatter() * 0.167
       contact(4782 + scatter() * 842, 0.009 + 0.017 * f, 0.035, 0, 0.0014)
       partial(866 + scatter() * 41, 0.00341, 0.024, 0.003)
     }

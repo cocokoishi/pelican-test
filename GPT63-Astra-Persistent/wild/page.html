@@ -3,116 +3,97 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover">
-  <meta name="theme-color" content="#152124">
-  <meta name="description" content="鹈鹕邮差和七十二号自行车的环岛旅行。穿过八片海岸，把一百九十二封信送进红邮筒。">
-  <title>潮汐邮路 · 鹈鹕邮差</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect rx='6' width='32' height='32' fill='%23204141'/%3E%3Cpath fill='none' stroke='%23f9e6bd' stroke-width='2' d='M5 8h22v16H5zM5 8l11 9L27 8'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#0e171b">
+  <meta name="description" content="鹈鹕破风。开场就骑，冲下海岸，跃过路障，展翼飞过对手。单文件离线 3D 竞速。">
+  <title>鹈鹕破风 · BREAKWATER</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect rx='6' width='32' height='32' fill='%23101e24'/%3E%3Cpath d='M6 22l8-7-3-7h6l4 7-9 7h-6zM15 22l8-7-3-7h4l4 7-9 7z' fill='%23ffcd38'/%3E%3C/svg%3E">
   <style>/* TYPE */ /* APP */</style>
 </head>
-<body data-state="opening" data-loading>
-  <main id="frame">
-    <canvas id="coast" aria-label="沿海岸骑自行车的白鹈鹕，拖动可环视，滚轮或双指缩放"></canvas>
-    <div id="print" aria-hidden="true"></div>
-    <div id="shade" aria-hidden="true"></div>
-    <header id="mast">
-      <section id="brand">
-        <span class="crest" data-icon="wing"></span>
-        <div><b>鹈鹕邮差</b><span>邮班 № 072</span></div>
-      </section>
-      <button id="destination" data-act="chart" aria-label="查看下一站和环岛邮路" hidden>
-        <span id="leg"></span>
-        <div class="address"><i data-icon="envelope"></i><strong id="where"></strong><span id="range"></span></div>
-        <div class="route-progress"><span id="markers"></span><span id="sent"></span></div>
-      </button>
-      <nav aria-label="邮路选项">
-        <button data-act="chart" title="邮路图 (J)" aria-label="邮路图"><i data-icon="map"></i><span>邮路图</span></button>
-        <button data-act="book" title="回信册 (N)" aria-label="回信册"><i data-icon="book"></i><span>回信册</span><b id="badge" hidden></b></button>
-        <button data-act="help" title="玩法与操作 (?)" aria-label="怎么玩"><i data-icon="help"></i><span>怎么玩</span></button>
-        <button id="volume" data-act="audio" aria-label="切换声音" title="声音 (M)"><i data-icon="sound"></i></button>
-        <button id="expand" data-act="full" aria-label="全屏" title="切换全屏 (F)"><i data-icon="full"></i></button>
-      </nav>
-    </header>
-    <section id="start" aria-labelledby="title" aria-describedby="instruction">
-      <h1 id="title">潮汐邮路</h1>
-      <p class="assignment"><i data-icon="envelope"></i><span id="initialTarget">第一封信送往晴湾灯塔</span></p>
-      <p id="instruction">出发后自动骑行。到红色邮筒旁，<br>按空格或点「投递」送出信件。</p>
-      <div class="options">
-        <button data-act="start" class="primary" id="play"><span id="playLabel">开始送信</span><i data-icon="arrow"></i></button>
-        <button data-act="scenic" class="scenic" title="自动骑行和投递"><i data-icon="play"></i>自动观景</button>
+<body data-mode="loading">
+ <main id="screen">
+  <canvas id="coast" aria-label="鹈鹕骑自行车竞速。左右键转向，按住上键冲刺，空格起跳展翼，空中再按一次翻转。"></canvas>
+  <div id="print" aria-hidden="true"></div>
+  <div id="edges" aria-hidden="true"></div>
+  <div id="load" role="status">
+    <div id="banner"><b>鹈鹕破风</b><span>BREAKWATER</span></div>
+    <div class="welcome">冲过前面的跳台，超越三名对手</div>
+    <div class="rail"><div id="loaded"></div></div>
+    <div class="warm"><span id="preparing">正在装入赛道</span><span id="amount">0%</span></div>
+  </div>
+  <section id="hud" aria-label="比赛进行中" hidden>
+    <div id="board">
+      <div class="place"><b id="position">4</b><span>/ 4</span></div>
+      <div class="district"><div><b id="venue">破浪灯塔</b><span id="order">01</span></div><span id="distance">1,600 m</span><span id="line"> 计时线</span></div>
+      <div id="ruler"><b id="bar"></b><i></i><i></i><i></i></div>
+    </div>
+    <div id="actions">
+      <div id="tally"><div><span id="multiplier">× 1</span><b id="points">0</b></div><span id="chain">连击</span></div>
+      <div id="quick">
+        <button data-act="mute" title="打开声音 (M)" aria-label="打开声音"><i data-icon="muted"></i></button>
+        <button data-act="pause" title="暂停和操作说明 (Esc)" aria-label="暂停和操作说明"><i data-icon="pause"></i></button>
       </div>
-      <div id="loader" role="status">
-        <div class="rule"><div id="bar"></div></div>
-        <div class="load-info"><span id="loadingText">装入离线邮路</span><span id="amount">0%</span></div>
+    </div>
+    <div id="rpm">
+      <div id="velocity"><b id="speed">80</b><span>km/h</span></div>
+      <div class="tank"><em id="energy"></em></div>
+      <span id="charge">冲刺能量</span><span id="level">100</span>
+    </div>
+    <div id="views">
+      <button data-act="camera" title="切换视角 (C)" aria-label="切换视角"><i data-icon="lens"></i><span>视角</span></button>
+      <button data-act="full" title="全屏 (F)" aria-label="切换全屏"><i data-icon="full"></i></button>
+    </div>
+    <div id="reward" hidden><b id="stunt"></b><span id="plus"></span></div>
+    <div id="aero" hidden><i data-icon="wing"></i><span id="flightMetres"></span></div>
+    <div id="target" hidden><b id="cue"></b><span id="hint"></span></div>
+    <section id="split" hidden><strong id="place"></strong><span id="splitScore"></span></section>
+  </section>
+  <div id="pad" aria-label="骑行操控">
+    <div id="steering">
+      <button data-key="left" aria-label="向左"><i data-icon="left"></i></button>
+      <button data-key="right" aria-label="向右"><i data-icon="right"></i></button>
+      <span>转向</span>
+    </div>
+    <button data-key="boost" id="turbo" aria-label="按住冲刺"><kbd>W</kbd><i data-icon="accelerate"></i><b>按住冲刺</b></button>
+    <button data-key="jump" id="jump" aria-label="空格起跳，按住展翼"><kbd>空格</kbd><i data-icon="wing"></i><b id="jumpText">起跳展翼</b></button>
+    <button data-key="brake" id="brake" aria-label="刹车或俯冲"><kbd>S</kbd><i data-icon="brake"></i><b id="brakeText">刹车</b></button>
+  </div>
+  <div id="status" role="status" hidden></div>
+  <button id="reveal" hidden aria-label="恢复仪表" data-act="hide"><i data-icon="reveal"></i></button>
+  <section id="stop" hidden>
+    <div class="stop-card">
+      <div class="numberplate"><i data-icon="wing"></i><span>072</span><span id="stageName">破浪灯塔</span></div>
+      <h1 id="title">比赛暂停</h1>
+      <div id="distanceRun"></div>
+      <div class="play-row">
+        <button data-act="resume" class="main-action"><i data-icon="play"></i><b id="resume">继续骑行</b></button>
+        <button data-act="retry" id="retry"><i data-icon="undo"></i>重跑本段</button>
       </div>
-    </section>
-    <section id="trip" hidden aria-label="投递">
-      <button id="postMark" data-act="deliver" title="投递" aria-label="投递到红色邮筒" hidden><i data-icon="envelope"></i></button>
-      <div id="ribbon" hidden>
-        <strong id="prompt"></strong>
-        <button data-act="deliver" class="primary" id="dispatch"><i data-icon="envelope"></i><span id="verb">投递</span><kbd>空格</kbd></button>
-        <div id="timing" hidden><div id="gold"></div><div id="needle"></div></div>
+      <div id="explain">
+        <p>抢在其他鹈鹕前面冲过计时线。沿金色箭头加速，穿过旗门、超车和做特技都能补充冲刺能量。</p>
+        <dl>
+          <div><dt>← → / A D</dt><dd>转向</dd></div>
+          <div><dt>↑ / W</dt><dd>按住冲刺</dd></div>
+          <div><dt>空格</dt><dd>起跳 · 按住展翼</dd></div>
+          <div><dt>空中再按</dt><dd>后空翻 · 转向时侧滚</dd></div>
+          <div><dt>↓ / S</dt><dd>刹车 · 俯冲</dd></div>
+          <div><dt>Q / C</dt><dd>回头 · 切换镜头</dd></div>
+          <div><dt>B / M</dt><dd>车铃 · 声音</dd></div>
+          <div><dt>H / P</dt><dd>隐藏仪表 · 存照片</dd></div>
+        </dl>
+        <p id="checkpoint"></p>
       </div>
-      <div id="cruise">
-        <div id="tempo"><span id="speed">0.0</span> <span>km/h</span></div>
-        <button data-act="auto" id="switch" title="切换自动投递 (T)" aria-pressed="false"><i data-icon="automatic"></i><span id="autoLabel">自动投递</span></button>
+      <div class="stop-tools">
+        <button data-act="mute" aria-label="音效"><i data-icon="sound"></i><span id="sound">声音</span></button>
+        <button data-act="photo" aria-label="存照片"><i data-icon="photo"></i>存照片</button>
+        <button data-act="full" aria-label="全屏"><i data-icon="full"></i>全屏</button>
+        <button data-act="new" id="reset">回到起点</button>
       </div>
-      <div id="touch" aria-label="控制车速">
-        <button data-hold="brake" aria-label="按住刹车"><i data-icon="brake"></i><span>刹车</span></button>
-        <button data-hold="fast" aria-label="按住加速"><i data-icon="accelerate"></i><span>加速</span></button>
-      </div>
-      <div id="lesson" hidden></div>
-      <div id="tools" aria-label="骑行控制">
-        <button data-act="bell" title="车铃 (B)" aria-label="车铃"><i data-icon="bell"></i><span>车铃</span></button>
-        <button data-act="camera" title="切换镜头 (C)" aria-label="切换镜头"><i data-icon="lens"></i><span>镜头</span></button>
-        <button data-act="photo" title="拍照 (P)" aria-label="拍照"><i data-icon="photo"></i><span>拍照</span></button>
-        <button data-act="pause" title="暂停 (Esc)" aria-label="暂停"><i data-icon="pause"></i><span>暂停</span></button>
-      </div>
-    </section>
-    <section id="desk" hidden>
-      <div><small>第 072 号邮班</small><h2 id="headline">暂停骑行</h2><p id="summary"></p></div>
-      <div class="options">
-        <button class="primary" data-act="resume"><i data-icon="play"></i><span id="resumeLabel">继续骑行</span></button>
-        <button data-act="chart"><i data-icon="map"></i>邮路图</button>
-        <button data-act="book"><i data-icon="book"></i>回信册</button>
-        <button id="pausePhoto" data-act="photo"><i data-icon="photo"></i>拍照</button>
-      </div>
-    </section>
-    <section id="viewfinder" aria-label="照相机" hidden>
-      <div id="thirds" hidden></div>
-      <div id="photoTop">
-        <button data-act="photo"><i data-icon="back"></i>返回</button>
-        <span id="format">照片</span>
-        <button class="primary" data-act="shutter"><i data-icon="photo"></i><span id="shutterLabel">保存照片</span></button>
-      </div>
-      <div id="photoSettings">
-        <p>拖动环视 · 滚轮或双指缩放 · 右键拖动平移</p>
-        <div class="photoBar">
-          <label><span>对焦 <output id="focusVal">自动</output></span><input type="range" id="focus" min="0" max="1000" value="0" step="1"></label>
-          <label><span>虚化 <output id="dofVal">自动</output></span><input type="range" id="aperture" min="-1" max="100" value="-1" step="1"></label>
-          <label><span>曝光 <output id="gainVal">0 EV</output></span><input type="range" id="ev" min="-2" max="2" value="0" step=".05"></label>
-          <div>
-            <button data-act="camera" title="切换镜头 (C)" aria-label="切换镜头"><i data-icon="lens"></i></button>
-            <button data-act="grid" id="grid" title="构图线" aria-label="构图线"><i data-icon="grid"></i></button>
-            <button data-act="reset-photo" title="恢复初始镜头" aria-label="复位"><i data-icon="undo"></i></button>
-          </div>
-        </div>
-      </div>
-    </section>
-    <aside id="receipt" hidden>
-      <div id="postage"></div>
-      <div><strong id="signed"></strong><button data-act="read" id="openLetter">读回信<i data-icon="arrow"></i></button></div>
-    </aside>
-    <button id="reveal" hidden title="显示界面 (H)" aria-label="显示界面" data-act="hide"><i data-icon="reveal"></i></button>
-    <div id="toast" role="status" aria-live="polite" hidden></div>
-    <div id="error" role="alert" hidden><h2>暂时无法出发</h2><p id="reason"></p><button class="primary" data-act="reload">重新载入</button></div>
-    <noscript>请允许此页面运行 JavaScript，用开启了硬件加速的浏览器打开。</noscript>
-  </main>
-  <dialog id="paper" aria-labelledby="sectionTitle">
-    <header><h2 id="sectionTitle"></h2><span id="counter"></span><button data-act="close" title="关闭 (Esc)" aria-label="关闭"><i data-icon="close"></i></button></header>
-    <div id="contents"></div>
-  </dialog>
-  <input type="file" id="backup" accept=".json,application/json" hidden>
-  <script id="media" type="application/json">__ASSETS__</script>
-  <script>/* BUNDLE */</script>
+    </div>
+  </section>
+  <div id="failure" role="alert" hidden><h2>赛道未能启动</h2><p id="error"></p><button class="main-action" data-act="reload">重新载入</button></div>
+  <noscript>请在允许 JavaScript 并开启了硬件加速的浏览器中打开此文件。</noscript>
+ </main>
+ <script id="media" type="application/json">__ASSETS__</script>
+ <script>/* BUNDLE */</script>
 </body>
 </html>

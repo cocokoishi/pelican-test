@@ -1,17 +1,17 @@
-import { ride } from '../trail/ride.js'
-import { browserJournal } from '../trail/journal.js'
+import { race } from '../race/run.js'
+import { localArchive } from '../race/archive.js'
 import { acoustics } from '../lib/acoustics.js'
 import { view } from './view.js'
 export function client() {
-  const book = browserJournal()
+  const book = localArchive()
   const sound = acoustics(book)
   let dirty = true
   const mark = () => {
     dirty = true
   }
-  const game = ride(book, (type, s, extra) => ui.event(type, s, extra))
-  const ui = view({ game, book, sound, mark })
+  const game = race(book, (type, state, detail) => ui.event(type, state, detail))
   const canvas = document.getElementById('coast')
+  const ui = view({ game, book, sound, canvas, mark })
   let stage
   const ready = (world) => {
     stage = world
@@ -28,21 +28,20 @@ export function client() {
   }
   function update(dt) {
     if (ui.failed || !stage || document.hidden) return
-    const stalled = ui.freeze
-    if (!stalled) game.update(dt, ui.controls())
-    if (!stalled || dirty) {
+    const keys = ui.getControls()
+    if (!ui.frozen) game.update(dt, keys)
+    if (!ui.frozen || dirty) {
       dirty = false
-      const shot = stage.draw(game.state, ui.options)
-      ui.paint(shot)
-      sound.tick(game.state, !ui.freeze && game.state.phase !== 'opening', shot?.config)
+      const shot = stage.draw(game.state)
+      ui.paint()
+      sound.tick(game.state, !ui.frozen, shot?.config, ui.airborne)
     }
   }
   window.addEventListener('resize', fit)
   window.addEventListener('pageshow', fit)
   canvas.addEventListener('webglcontextlost', (event) => {
     event.preventDefault()
-    game.persist()
-    ui.fail(Error('图形上下文已中断。重新载入后将从最近的进度继续。'))
+    ui.fail(Error('图形上下文已中断。重新载入后将从上一条计时线继续。'))
   })
   return { book, game, ui, canvas, ready, fit, update }
 }

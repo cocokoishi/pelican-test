@@ -80,8 +80,8 @@ g++ -std=c++17 -O3 wild/tools/bake-pbr.cpp -lwebp -ljpeg -o /tmp/bake-pbr
 
 ## 印刷和声音
 
-标题、信件和路牌使用 Noto Serif CJK SC 的粗体与常规体，界面使用 Noto Sans CJK SC 常规体。三套字体均为 [SIL Open Font License 1.1](FONT-LICENSE.txt) 子集，已经放入 `assets/type`。补充字符后，安装带 WOFF2 支持的 fonttools，在项目根目录运行 `node wild/tools/letterpress.mjs`。可用 `NOTO_DIR` 指定 TTC 文件所在的目录，用 `SUBSET` 指向 pyftsubset。
+标题、路牌和仪表使用 Noto Sans CJK SC 的粗体与常规体。两套字体均为 [SIL Open Font License 1.1](FONT-LICENSE.txt) 子集，已经放入 `assets/type`。补充字符后，安装带 WOFF2 支持的 fonttools，在项目根目录运行 `node wild/tools/letterpress.mjs`。可用 `NOTO_DIR` 指定 TTC 文件所在的目录，用 `SUBSET` 指向 pyftsubset。
 
-八段环境录音为本项目使用 Sound 生成的原创素材，按途经地区交叉淡入。车铃、轮胎、链轮、信纸和金属投信口的声响在浏览器中实时合成。
+八段环境录音为本项目使用 Sound 生成的原创素材，按途经地区交叉淡入。车铃、轮胎、链轮、空气和着地的声响在浏览器中实时合成。
 
-`assets/mount` 中的开场图直接取自本项目 WebGL 场景，只用于准备模型和着色器时的过渡。运行时的骑手、自行车、道路、海面和投递动作都由三维程序绘制。
+`assets/mount` 中的开场图直接取自本项目 WebGL 场景，只用于准备模型和着色器时的过渡。运行时的骑手、自行车、道路、海面和腾空动作都由三维程序绘制。

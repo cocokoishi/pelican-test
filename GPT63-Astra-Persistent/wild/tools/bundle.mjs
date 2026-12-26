@@ -4,11 +4,10 @@ import { assetTable } from './assets.mjs'
 
 const text = (file) => readFileSync(file, 'utf8')
 const escape = (code) => code.replaceAll('</script', '<\\/script')
-const cssFiles = ['page', 'paper']
+const cssFiles = ['page']
 const families = [
-  ['Astra Serif', 700, 'title'],
+  ['Astra Heavy', 700, 'heading'],
   ['Astra Sans', 400, 'interface'],
-  ['Astra Body', 400, 'letter'],
 ]
 const parts = (key) => /^(type|mount)\//.test(key)
 export async function bundle({ entry = 'wild/main.js', production = true } = {}) {

@@ -27,9 +27,8 @@ try {
   writeFileSync(text, Array.from(marks).sort().join(''))
   console.log(marks.size, 'characters')
   for (const [save, from] of [
-    ['title', 'SerifCJK-Bold'],
+    ['heading', 'SansCJK-Bold'],
     ['interface', 'SansCJK-Regular'],
-    ['letter', 'SerifCJK-Regular'],
   ]) {
     const out = 'wild/assets/type/' + save + '.woff2'
     const temp = join(stage, save + '.woff2')

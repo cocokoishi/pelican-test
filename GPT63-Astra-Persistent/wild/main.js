@@ -20,13 +20,13 @@ async function launch() {
   installAssets(JSON.parse(assets.textContent))
   assets.remove()
   await Promise.allSettled([
-    document.fonts.load('700 32px "Astra Serif"'),
+    document.fonts.load('700 32px "Astra Heavy"'),
     document.fonts.load('16px "Astra Sans"'),
   ])
   const scene = await world(canvas, game.state, ui.progress, ui.fail)
   if (ui.failed) return
   app.ready(scene)
-  window.addEventListener('visibilitychange', () => {
+  document.addEventListener('visibilitychange', () => {
     previous = 0
   })
   requestAnimationFrame(frame)

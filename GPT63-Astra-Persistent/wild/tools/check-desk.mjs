@@ -1,0 +1,166 @@
+import { strict as assert } from 'node:assert'
+import { writeFileSync, rmSync, mkdirSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { chromium } from 'playwright-core'
+import { bundle } from './bundle.mjs'
+
+const html = join(tmpdir(), 'breakwater-controls-' + process.pid + '.html')
+writeFileSync(html, await bundle({ entry: 'wild/tools/desk-stage.js', production: false }))
+const shots = process.env.UI_SNAP
+if (shots) mkdirSync(shots, { recursive: true })
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_BIN || '/usr/bin/chromium',
+  args: ['--disable-gpu', '--disable-dev-shm-usage', '--disable-background-timer-throttling'],
+})
+const errors = [],
+  overlaps = []
+try {
+  for (const mobile of [false, true]) {
+    const home = mobile ? [390, 844] : [1440, 900]
+    const page = await browser.newPage({
+      offline: true,
+      hasTouch: mobile,
+      viewport: { width: home[0], height: home[1] },
+    })
+    page.setDefaultTimeout(120000)
+    page.on('console', (e) => {
+      if (e.type() === 'error') errors.push(e.text().slice(0, 420))
+    })
+    page.on('request', (r) => {
+      if (!/^(data|blob|file):/.test(r.url())) errors.push(r.url())
+    })
+    page.on('pageerror', (e) => {
+      errors.push(e.message)
+      console.error(e.message.slice(0, 420))
+    })
+    const tick = (dt = 0) => page.evaluate((t) => window.testRace.tick(t), dt)
+    const start = () => page.evaluate(() => window.testRace.start())
+    const press = (key) => page.keyboard.press(key)
+    const click = (id) =>
+      page
+        .locator(id + ':visible')
+        .first()
+        .click()
+    const visible = (id) => page.locator(id).isVisible()
+    const sizes = mobile
+      ? [
+          [390, 844],
+          [360, 640],
+          [320, 568],
+          [412, 915],
+          [768, 1024],
+          [1024, 768],
+          [844, 390],
+          [667, 375],
+          [568, 320],
+        ]
+      : [
+          [1440, 900],
+          [1920, 1080],
+          [2560, 1440],
+          [1280, 720],
+          [1024, 768],
+          [768, 1024],
+          [800, 600],
+          [720, 533],
+          [1366, 552],
+        ]
+    async function survey(label, many = true) {
+      for (const [width, height] of many && !process.env.QUICK ? sizes : [home]) {
+        await page.setViewportSize({ width, height })
+        const alerts = await page.evaluate(() => window.testRace.layout())
+        if (alerts.length) overlaps.push([label, width, height, ...alerts])
+      }
+      await page.setViewportSize({ width: home[0], height: home[1] })
+      if (shots)
+        await page.screenshot({
+          path: join(shots, (mobile ? 'phone-' : 'wide-') + label + '.jpg'),
+          type: 'jpeg',
+          quality: 89,
+          animations: 'disabled',
+        })
+    }
+    await page.goto(pathToFileURL(html).href)
+    await page.evaluate(() => document.fonts.ready)
+    await survey('load')
+    let s = await start()
+    assert.equal(s.mode, 'run')
+    assert.equal(s.phase, 'run')
+    assert.ok(s.speed > 20)
+    assert.ok(!(await visible('#load')))
+    await survey('go')
+    s = await tick(2.69)
+    assert.ok(s.d > 60)
+    assert.ok(s.score > 0)
+    s = await tick(1.32)
+    assert.ok(s.air && s.flight > 0.68)
+    await survey('air')
+    if (mobile) await page.locator('#jump').tap()
+    else await press('Space')
+    s = await tick(0.15)
+    assert.ok(s.spin)
+    s = await tick(1.728)
+    assert.ok(s.tricks && s.score >= 900)
+    if (mobile) {
+      const rect = await page.locator('#turbo').boundingBox()
+      await page.mouse.move(rect.x + 15, rect.y + 15)
+      await page.mouse.down()
+    } else await page.keyboard.down('ArrowUp')
+    s = await tick(1.331)
+    assert.ok(s.boost && s.speed > 29)
+    if (mobile) await page.mouse.up()
+    else await page.keyboard.up('ArrowUp')
+    await page.keyboard.down('ArrowRight')
+    s = await tick(0.4)
+    await page.keyboard.up('ArrowRight')
+    assert.ok(s.lane > 1.02)
+    await press('c')
+    s = await tick(0.12)
+    assert.equal(s.lens, 1)
+    await press('h')
+    assert.equal(await visible('#quick'), false)
+    await press('h')
+    await click('[data-act=pause]')
+    let before = s.time
+    s = await tick(30)
+    assert.equal(before, s.time)
+    assert.ok(s.pause)
+    await survey('pause', false)
+    await click('#stop [data-act=mute]')
+    assert.equal((await tick()).muted, true)
+    const download = page.waitForEvent('download')
+    await click('[data-act=photo]')
+    assert.ok((await download).suggestedFilename().endsWith('.png'))
+    await click('[data-act=resume]')
+    s = await tick(0.34)
+    assert.ok(!s.pause)
+    await press('r')
+    s = await tick()
+    assert.equal(s.d, 0)
+    await press('Space')
+    assert.equal((await tick(0.2)).air, true)
+    s = await tick(70)
+    assert.equal(s.split, 1)
+    assert.ok(s.stored)
+    await page.reload()
+    s = await start()
+    assert.equal(s.d, 1600)
+    assert.ok(s.muted)
+    await press('Escape')
+    await click('#reset')
+    await click('#reset')
+    s = await tick()
+    assert.equal(s.d, 0)
+    assert.equal(s.mode, 'run')
+    console.log(mobile ? 'Touch' : 'Desktop', 'OK', s)
+    await page.close()
+  }
+  assert.deepEqual(errors, [])
+  assert.deepEqual(overlaps, [])
+} finally {
+  console.log('Errors', JSON.stringify(errors.slice(-5)), 'layout', JSON.stringify(overlaps.slice(0, 50)))
+  rmSync(html, { force: true })
+  await browser.close()
+}

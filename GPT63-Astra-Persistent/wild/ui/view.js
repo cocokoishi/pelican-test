@@ -1,612 +1,468 @@
-import { addresses, routes, perRoute, number, total } from '../trail/atlas.js'
-import { metersLeft, inRange, expressWindow, callRange, goldMin, goldMax } from '../trail/ride.js'
-import { seal } from './marks.js'
-import { engrave, setIcon } from './icons.js'
-import { paper } from './paper.js'
+import { clamp, smooth } from '../lib/space.js'
+import { digits, total, splitLength } from '../race/course.js'
+import { canTrick } from '../race/motion.js'
 import { controls } from './input.js'
-import { cameraDesk } from './viewfinder.js'
+import { setIcon, engrave } from './icons.js'
 
 const $ = (id) => document.getElementById(id)
-const hidden = (id, flag) => {
-  if ($(id).hidden !== !!flag) $(id).hidden = !!flag
-}
-const text = (id, value) => {
-  const el = $(id)
+const q = (s) => document.querySelectorAll(s)
+const text = (id, v) => {
+  const el = $(id),
+    value = String(v)
   if (el.textContent !== value) el.textContent = value
 }
-const distance = (left) => (left >= 1000 ? (left * 0.001).toFixed(2) + ' km' : Math.ceil(left) + ' m')
+const hide = (id, value) => {
+  if ($(id).hidden !== !!value) $(id).hidden = !!value
+}
+const fill = (id, k) => ($(id).style.transform = 'scaleX(' + clamp(k).toFixed(4) + ')')
+const format = new Intl.NumberFormat('en-US')
+const printable = (n) => format.format(Math.round(n))
 const body = document.body
-const count = (n, k) => n + ' / ' + k
-function saveCopy(url, name) {
+const message = {
+  pad: '冲刺带',
+  gate: '穿旗',
+  air: '飞越双旗',
+  pass: '超车',
+  slip: '尾流加速',
+  trick: '后空翻',
+  launch: '压台起飞',
+  touch: '稳稳落地',
+  skim: '贴边闪过',
+  vault: '腾空过障',
+  impact: '撞到路障',
+}
+function save(url, file) {
   const link = document.createElement('a')
-  link.download = name
+  link.download = file
   link.href = url
   document.body.appendChild(link)
   link.click()
   link.remove()
 }
-function timestamp() {
-  return new Date().toISOString().replaceAll(':', '-').slice(0, 19)
-}
-
-export function view({ game, book, sound, mark }) {
+export function view({ game, book, sound, canvas, mark }) {
   const s = game.state
+  const coarse = window.matchMedia('(pointer:coarse)')
   let stage = null,
-    queued = null,
-    busy = false,
-    bad = false
-  let timer = 0,
-    slip = -10,
-    note = -1,
-    begin = -99,
-    lesson = '',
-    lessonEnd = 0
-  let clean = false,
-    previous = '',
-    signature = '',
-    latestShot
-  const pane = paper(book, game, { travel, onChange: refresh })
-  const inputs = controls($('coast'), {
-    action,
-    key,
-    holdable: () => free() && s.phase === 'riding',
-    drag: (x, y, pan) => manual((rig) => rig.drag(x, y, pan)),
-    zoom: (factor) => manual((rig) => rig.zoom(factor)),
-    tap(x, y) {
-      if (!stage || pane.active || busy || photo.opened) return false
-      if (clean) {
-        show(true)
-        return true
-      }
-      if (
-        (s.phase === 'riding' || s.phase === 'waiting') &&
-        !s.paused &&
-        stage.touchesPost((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2)
-      ) {
-        action('deliver')
-        return true
-      }
-      return false
-    },
-  })
-  const photo = cameraDesk({
-    mark,
-    toast,
-    saveCopy,
-    stamp: timestamp,
-    change: () => {
-      show(true)
-      refresh()
-    },
-    snap: (o) => stage.capture(s, o),
-    sound: () => sound.effect('shutter'),
-  })
-  const full = !!document.fullscreenEnabled
-  hidden('expand', !full)
-  document.addEventListener('fullscreenchange', () =>
-    setIcon($('expand').firstElementChild, document.fullscreenElement ? 'restore' : 'full'),
-  )
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      inputs.clear()
-      game.persist()
-      sound.quiet()
-    }
-  })
-  window.addEventListener('pagehide', () => game.persist())
-  window.addEventListener('storage', () => {
-    book.sync()
-    refresh()
-  })
-  $('backup').addEventListener('change', async (e) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-    try {
-      if (file.size > 5 * 1024 * 1024) throw Error('文件过大')
-      book.importData(await file.text())
-      sound.refresh()
-      if (stage) {
-        game.restore()
-        game.toggleAuto(book.preferences.auto)
-        game.pause(true)
-        stage.rig.reset()
-      } else {
-        queued = { restore: true }
-      }
-      pane.status('已合并进度，当前共有 ' + book.sent.size + ' 封信送达。')
-      refresh()
-    } catch {
-      pane.status('无法识别这个文件。请选用邮路导出的 JSON 进度文件。')
-    }
-    e.target.value = ''
-  })
-  function free() {
-    return !!stage && !pane.active && !photo.opened && !s.paused && !bad && !busy
+    failed = false,
+    saving = false,
+    clean = false,
+    before = false,
+    earlyLeap = null
+  let status = 0,
+    rewardEnd = 0,
+    flagEnd = 0,
+    priority = 0,
+    priorityEnd = 0,
+    timeReset = 0
+  let cueKey = '',
+    slide = 0,
+    lastAudio = '',
+    interacted = false,
+    reverse = false
+  function toast(value, duration = 2100) {
+    clearTimeout(status)
+    text('status', value)
+    hide('status', !value)
+    if (value) status = setTimeout(() => hide('status', true), duration)
   }
-  function show(on) {
-    clean = !on
+  function cleanView(value) {
+    if (!stage || s.pause) return
+    clean = !!value
     body.toggleAttribute('data-clean', clean)
-    hidden('reveal', !clean)
+    hide('reveal', !clean)
+    if (value) toast('按 H 或点画面恢复仪表', 1270)
+    else toast('')
   }
-  function toast(msg, ms = 2300) {
-    clearTimeout(timer)
-    text('toast', msg)
-    hidden('toast', !msg)
-    if (msg) timer = setTimeout(() => hidden('toast', true), ms)
-  }
-  function teach(words, span) {
-    lesson = words
-    lessonEnd = s.clock + span
-    $('lesson').innerHTML = lesson
-  }
-  function tip() {
-    if (s.auto) teach('自动骑行和投递　随时可切回手动', 4)
-    else if (s.job) teach('自动骑行中　到红邮筒旁<b>按空格或点投递</b>', 6.8)
-    else teach('最后一站　沿路骑到终点', 5)
-  }
-  function updateStatus() {
-    const intro = s.phase === 'opening',
-      arrived = s.phase === 'arrived'
-    const paused = s.paused && !intro
-    const state = photo.opened ? 'photo' : paused ? 'paused' : s.phase
-    if (body.dataset.state !== state) body.dataset.state = state
-    if (intro || paused || arrived) show(true)
-    hidden('mast', photo.opened)
-    hidden('start', !intro || photo.opened)
-    hidden('brand', !intro && !paused && !arrived)
-    const main = !intro && !arrived && !paused && !photo.opened
-    hidden('trip', !main)
-    hidden('destination', !main)
-    hidden('desk', photo.opened || (!arrived && !paused))
-    if (intro) {
-      const name = s.job?.name
-      const resume = book.hasProgress && !book.complete
-      text(
-        'initialTarget',
-        book.complete
-          ? '环岛邮路已经全部送达'
-          : name
-            ? (resume ? '继续送往' : '第一封信送往') + name
-            : '回到环岛邮局',
-      )
-      text(
-        'playLabel',
-        queued?.automatic === false
-          ? '准备出发'
-          : book.complete
-            ? '重走邮路'
-            : resume
-              ? '继续送信'
-              : '开始送信',
-      )
-      if (queued?.leg != null) text('initialTarget', '将从' + routes[queued.leg].name + '出发')
-      body.toggleAttribute('data-queued', !!queued)
+  function audioLabel() {
+    const silent = sound.muted || !sound.ready
+    const label = silent ? '打开声音' : '关闭声音'
+    if (lastAudio === label) return
+    lastAudio = label
+    for (const button of q('[data-act=mute]')) {
+      setIcon(button.firstElementChild, silent ? 'muted' : 'sound')
+      button.title = label + ' (M)'
+      button.setAttribute('aria-label', label)
     }
-    if (paused || arrived) {
-      text('headline', arrived ? (book.complete ? '环岛投递完成' : '抵达终点') : '暂停骑行')
-      const info =
-        (arrived
-          ? '全程 ' + (total * 0.001).toFixed(2) + ' km'
-          : s.route.name + ' · ' + (s.d * 0.001).toFixed(2) + ' km') +
-        '　已投递 ' +
-        count(book.sent.size, addresses.length)
-      text('summary', info)
-      hidden('pausePhoto', arrived)
-      text('resumeLabel', arrived ? (book.complete ? '重走邮路' : '补送余信') : '继续骑行')
-    }
-    setIcon($('volume').firstElementChild, sound.muted ? 'muted' : 'sound')
-    $('volume').setAttribute('aria-pressed', String(!sound.muted))
-    $('volume').title = sound.muted ? '打开声音 (M)' : '关闭声音 (M)'
-    $('volume').setAttribute('aria-label', sound.muted ? '打开声音' : '关闭声音')
-    hidden('badge', !routes.some((r) => book.letterAvailable(r.i) && !book.opened.has(r.i)))
-    text('autoLabel', s.auto ? '自动投递中' : '自动投递')
-    $('switch').setAttribute('aria-pressed', String(s.auto))
-    const r = s.route
-    text('leg', number(r.i + 1) + ' / ' + routes.length + ' · ' + r.area.name)
-    text('where', s.job?.name || '邮路终点')
-    $('destination').setAttribute('aria-label', (s.job?.name || '邮路终点') + '，打开邮路图')
-    const letters = book.stampCount(r.i)
-    text('sent', count(letters, perRoute))
-    const keys = r.stops
-      .map((_, j) => {
-        const id = r.i * perRoute + j
-        const kind = book.express.has(id)
-          ? 'gold'
-          : book.sent.has(id)
-            ? 'completed'
-            : s.job?.id === id
-              ? 'next'
-              : ''
-        return '<span class="' + kind + '"></span>'
-      })
-      .join('')
-    if (keys !== signature) {
-      signature = keys
-      $('markers').innerHTML = keys
-    }
+    text('sound', silent ? '开声音' : '关声音')
   }
-  function refresh() {
-    inputs.clear()
-    if (!stage || s.paused || pane.active || photo.opened) sound.quiet()
-    updateStatus()
-    mark()
-  }
-  function ribbon(shot) {
-    const available = inRange(s) && !s.queued && !s.auto
-    const going = s.phase === 'mail' || s.queued || (inRange(s) && s.auto)
-    const stopped = s.phase === 'waiting'
-    const left = metersLeft(s)
-    const showReceipt = s.clock < slip
-    const hasEnvelope = !!s.job && !s.sealed && (available || going)
-    hidden('receipt', !showReceipt || hasEnvelope || s.paused || photo.opened || pane.active)
-    hidden('lesson', s.clock >= lessonEnd || hasEnvelope || showReceipt)
-    hidden('ribbon', !hasEnvelope)
-    hidden('postMark', true)
-    body.toggleAttribute('data-mail', hasEnvelope)
-    if (!hasEnvelope) return
-    const good = expressWindow(s)
-    $('ribbon').classList.toggle('lucky', available && good)
-    hidden('dispatch', !available)
-    hidden('timing', stopped || !available)
-    if (!available) {
-      text(
-        'prompt',
-        s.phase === 'mail'
-          ? '正在投递…'
-          : s.auto
-            ? '即将自动投递'
-            : s.timed
-              ? '已取得金印 · 等待入筒'
-              : '已按下投递 · 即将停车',
-      )
-      return
-    }
-    text(
-      'prompt',
-      stopped
-        ? '已到站，点投递或按空格'
-        : good
-          ? '现在投递可盖金印'
-          : '可投递 · 距邮筒 ' + Math.ceil(left) + ' 米',
-    )
-    $('needle').style.left = ((1 - left / callRange) * 100).toFixed(2) + '%'
-    const anchor = shot?.point
-    if (
-      !stopped &&
-      anchor &&
-      Math.abs(anchor.z) < 1 &&
-      Math.abs(anchor.x) < 0.9 &&
-      Math.abs(anchor.y) < 0.701 &&
-      left >= 1.7
-    ) {
-      const x = (0.5 + 0.5 * anchor.x) * innerWidth,
-        y = (0.5 - 0.5 * anchor.y) * innerHeight
-      if (y > 144 && x > 32 && x < innerWidth - 32) {
-        $('postMark').style.left = x.toFixed(1) + 'px'
-        $('postMark').style.top = y.toFixed(1) + 'px'
-        hidden('postMark', false)
-      }
-    }
-  }
-  function paint(shot) {
-    latestShot = shot
-    const key = [
-      s.phase,
-      s.job?.id,
-      s.auto,
-      s.paused,
-      s.route.i,
-      book.revision,
-      photo.opened,
-      pane.active,
-    ].join('/')
-    if (key !== previous) {
-      previous = key
-      updateStatus()
-    }
-    if (photo.opened || pane.active || s.paused || s.phase === 'opening' || s.phase === 'arrived') {
-      hidden('receipt', true)
-      return
-    }
-    text('speed', (s.v * 3.6).toFixed(1))
-    text('range', s.phase === 'waiting' ? '到站' : s.sealed ? '已送达' : distance(metersLeft(s)))
-    if (
-      s.last?.id === 0 &&
-      s.clock > begin + 11 &&
-      s.departure > 9.11 &&
-      s.departure < 16 &&
-      lesson.indexOf('加速') === -1
-    ) {
-      teach(
-        window.matchMedia('(pointer:coarse)').matches
-          ? '长按加速或刹车　拖动画面环视'
-          : '按住 W 加速 · S 刹车 · C 换镜头 · 拖动环视',
-        6.371,
-      )
-    }
-    ribbon(shot)
-  }
-  function manual(move) {
-    if (!stage || pane.active || s.phase === 'opening' || s.phase === 'arrived' || busy) return
-    if (s.paused && !photo.opened) return
-    move(stage.rig)
-    mark()
-  }
-  function lens(n) {
-    if (!stage || s.phase === 'opening' || s.phase === 'arrived') return
-    const name = n == null ? stage.rig.next() : n < 0 ? stage.rig.home() : stage.rig.preset(n)
-    toast(name, 1487)
-    mark()
-  }
-  function travel(leg, again = false) {
+  function engage() {
+    interacted = true
     sound.gesture()
+    audioLabel()
+  }
+  function leap(side) {
     if (!stage) {
-      queued = { leg, again }
-      updateStatus()
+      earlyLeap = side
       return
     }
-    game.go(leg, { restart: again })
-    startGuidance()
-  }
-  function startGuidance() {
-    stage.rig.reset()
-    begin = s.clock
-    slip = -10
-    show(true)
-    tip()
-    refresh()
-  }
-  function beginRide(automatic) {
-    sound.gesture()
-    if (!stage) {
-      queued = { automatic }
-      updateStatus()
-      progress(null)
+    if (s.phase === 'finish') {
+      action('resume')
       return
     }
-    if (game.start(automatic)) startGuidance()
+    if (!s.pause && !saving) game.leap(side)
   }
-  function event(type, state, extra) {
-    sound.effect(type, extra)
-    switch (type) {
-      case 'early':
-        if (s.job) toast('再骑 ' + distance(Math.max(0, metersLeft(s) - callRange)) + ' 就可以投递了')
-        else toast('本次邮路已送完，继续骑到终点')
-        break
-      case 'chapter':
-        toast(s.route.area.name + ' · ' + s.route.name, 3046)
-        break
-      case 'wait':
-        show(true)
-        toast('')
-        break
-      case 'queue':
-        toast('')
-        break
-      case 'automation':
-        toast(s.auto ? '已打开自动投递' : '现在由你手动投递')
-        lessonEnd = 0
-        break
-      case 'delivered': {
-        const { job, timed } = extra
-        note = job.letter ? job.route : -1
-        slip = s.clock + (note >= 0 ? 9.32 : 4.19)
-        hidden('openLetter', note < 0)
-        text('signed', job.name + ' · ' + (timed ? '金印送达' : '已送达'))
-        $('postage').innerHTML = seal(routes[job.route])
-        if (note >= 0) $('openLetter').firstChild.textContent = '读' + job.to + '的回信'
-        break
+  const input = controls(canvas, {
+    action,
+    engage,
+    leap,
+    clearMode() {
+      if (!clean) return false
+      cleanView(false)
+      return true
+    },
+    free: () => !s.pause && s.phase === 'run' && !saving && !failed,
+    moveCamera: (x, y) => {
+      if (stage) {
+        stage.rig.drag(x, y)
+        mark()
       }
-      case 'arrived':
-      case 'pause':
-        show(true)
-        refresh()
-        break
+    },
+    zoom: (factor) => {
+      if (stage) {
+        stage.rig.zoom(factor)
+        mark()
+      }
+    },
+  })
+  function overlay() {
+    const end = s.phase === 'finish'
+    const panel = s.pause || end
+    body.dataset.mode = panel ? (end ? 'finish' : 'paused') : 'run'
+    if (panel) {
+      clean = false
+      body.removeAttribute('data-clean')
+      hide('reveal', true)
+      input.empty()
+      sound.quiet()
+      text('stageName', s.route.area.name + ' / ' + s.route.name)
+      text('title', end ? '全程冲线' : '比赛暂停')
+      text('resume', end ? '再跑一场' : '继续骑行')
+      text(
+        'distanceRun',
+        (s.d * 0.001).toFixed(2) +
+          ' / ' +
+          (total * 0.001).toFixed(1) +
+          ' km　' +
+          printable(s.score) +
+          ' 分　' +
+          s.medals +
+          ' 次领跑冲线',
+      )
+      const storage = book.canSave ? '已过计时线会自动保存。' : '这次浏览器未开放自动保存。'
+      text(
+        'checkpoint',
+        end
+          ? '已完成全部 24 段赛道。最高连击 ' + Math.max(book.data.streak, s.peak) + '。'
+          : storage +
+              ' 本段最佳 ' +
+              (book.data.times[s.split] ? book.data.times[s.split].toFixed(2) + ' 秒' : '—'),
+      )
+      text('reset', '回到起点')
+      hide('retry', end)
+      hide('reset', end || book.at === 0)
     }
+    hide('stop', !panel)
+    hide('hud', panel)
+    hide('pad', panel)
     mark()
   }
-  function toggleFull() {
-    if (!full) return toast('浏览器不支持网页全屏')
-    const change = document.fullscreenElement
-      ? document.exitFullscreen()
-      : document.documentElement.requestFullscreen()
-    change?.catch(() => toast('当前浏览器未允许全屏'))
+  async function shutter() {
+    if (saving || !stage) return
+    saving = true
+    toast('正在保存照片…', 12000)
+    try {
+      const ratio = 3840 / Math.max(innerWidth, innerHeight)
+      const width = Math.round(ratio * innerWidth),
+        height = Math.round(ratio * innerHeight)
+      await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))
+      const image = stage.capture(s, { width, height })
+      save(image, '鹈鹕破风-' + s.route.name + '-' + Math.round(s.d) + 'm.png')
+      toast('照片已生成 · ' + width + ' × ' + height)
+      sound.effect('shutter')
+    } catch {
+      toast('照片保存失败，请确认浏览器允许下载。')
+    } finally {
+      saving = false
+      mark()
+    }
   }
-  function action(act) {
-    if (act === 'reload') {
+  function action(name) {
+    if (name === 'reload') {
       location.reload()
       return
     }
-    if (bad || busy) return
-    if (act === 'close') {
-      pane.close()
+    if (failed || saving) return
+    if (name === 'full') {
+      if (!document.fullscreenEnabled) return
+      const work = document.fullscreenElement
+        ? document.exitFullscreen()
+        : document.documentElement.requestFullscreen()
+      work?.catch(() => toast('浏览器未允许全屏显示'))
       return
     }
-    if (act === 'export') {
-      game.persist()
-      const link = URL.createObjectURL(new Blob([book.exportData()], { type: 'application/json' }))
-      saveCopy(link, '潮汐邮路-' + timestamp() + '.json')
-      setTimeout(() => URL.revokeObjectURL(link), 30000)
-      pane.status('进度文件已生成。')
+    if (name === 'mute') {
+      interacted = true
+      if (!sound.muted && !sound.ready) engage()
+      else sound.toggle()
+      if (s.pause) sound.quiet()
+      audioLabel()
+      toast(sound.muted ? '声音已关闭' : sound.ready ? '声音已打开' : '浏览器未允许声音')
       return
     }
-    if (act === 'import') {
-      $('backup').click()
-      return
-    }
-    if (pane.active) return
-    if (act === 'full') return toggleFull()
-    if (act === 'audio') {
-      const result = sound.toggle()
-      toast(result === null ? '浏览器未允许声音' : result ? '声音已打开' : '声音已关闭')
-      updateStatus()
-      return
-    }
-    if (act === 'start' || act === 'scenic') return beginRide(act === 'scenic')
-    if (act === 'chart' || act === 'book' || act === 'help' || act === 'read') {
-      if (photo.opened) return
-      if (act === 'read') slip = -10
-      sound.effect('page')
-      pane.open(act === 'read' ? 'book' : act, act === 'read' ? note : undefined)
-      return
-    }
-    if (!stage || s.phase === 'opening') return
-    if (act === 'resume') {
-      if (s.phase === 'arrived') beginRide(s.auto)
-      else game.pause(false)
-      return
-    }
-    if (act === 'camera') {
-      lens()
-      return
-    }
-    if (act === 'home') {
-      lens(-1)
-      return
-    }
-    if (act === 'hide') {
-      if ((!s.paused && s.phase !== 'arrived') || photo.opened) {
-        show(clean)
-        toast(clean ? '按 H 或点画面恢复界面' : '', 1641)
+    if (!stage) return
+    if (name === 'new') {
+      if (performance.now() > timeReset) {
+        timeReset = performance.now() + 3350
+        text('reset', '再点回起点')
+        setTimeout(() => {
+          if (performance.now() > timeReset) text('reset', '回到起点')
+        }, 3355)
+        return
       }
+      timeReset = 0
+      game.restart(true)
       return
     }
-    if (act === 'photo') {
-      if (s.phase === 'arrived') return
-      photo.toggle()
+    if (name === 'retry') {
+      game.restart()
       return
     }
-    if (photo.opened) {
-      if (act === 'reset-photo') {
-        stage.rig.reset()
-        photo.reset()
-      }
-      if (act === 'grid') photo.grid()
-      if (act === 'shutter') {
-        busy = true
-        photo.take(s).finally(() => {
-          busy = false
-        })
-      }
+    if (name === 'photo') {
+      shutter()
       return
     }
-    if (s.phase === 'arrived') return
-    if (act === 'pause') {
+    if (name === 'resume' && s.phase === 'finish') {
+      engage()
+      game.restart(true)
+      return
+    }
+    if (name === 'pause' || name === 'resume') {
+      if (name === 'resume' && !s.pause) return
+      if (s.pause) engage()
       game.pause()
       return
     }
-    if (s.paused) return
-    if (act === 'bell') {
-      sound.gesture()
-      game.bell()
+    if (s.pause || s.phase === 'finish') return
+    if (name === 'hide') {
+      cleanView(!clean)
+      return
     }
-    if (act === 'deliver') game.action()
-    if (act === 'auto') game.toggleAuto()
+    if (name === 'bell') {
+      engage()
+      game.bell()
+      return
+    }
+    if (name === 'camera') {
+      toast(stage.rig.next(), 1140)
+      mark()
+    }
+    if (name === 'home') {
+      stage.rig.home()
+      mark()
+    }
+  }
+  function celebrate(type, details) {
+    const bad = type === 'impact'
+    const gate = type === 'gate' && details.perfect
+    const power = bad
+      ? 4
+      : ['trick', 'launch', 'vault', 'pass'].includes(type)
+        ? 3
+        : gate || type === 'air'
+          ? 2
+          : 1
+    if (s.clock < priorityEnd && power < priority) return
+    if (!bad && !details.points) return
+    priority = power
+    priorityEnd = s.clock + 0.436
+    rewardEnd = s.clock + (bad ? 1.036 : 1.42)
+    let what = message[type]
+    if (type === 'trick') what = (details.count > 1 ? '双重' : '') + (details.dir ? '侧滚' : '后空翻')
+    else if (type === 'gate' && details.perfect) what = '完美穿旗'
+    else if (type === 'touch') what = '落地加速'
+    text('stunt', what)
+    text('plus', bad ? '' : '+' + printable(details.points))
+    $('reward').classList.toggle('bad', bad)
+    $('reward').classList.remove('hit')
+    hide('reward', false)
+    const seq = ++slide
+    requestAnimationFrame(() => {
+      if (seq === slide) $('reward').classList.add('hit')
+    })
+  }
+  function event(kind, state, extra) {
+    sound.effect(kind, extra)
+    if (message[kind]) celebrate(kind, extra)
+    if (kind === 'line') {
+      text('place', extra.rank === 1 ? '率先冲线' : '第 ' + extra.rank + ' 名冲线')
+      text('splitScore', extra.time.toFixed(2) + ' 秒　+' + printable(extra.points))
+      flagEnd = s.clock + 2.62
+    }
+    if (kind === 'coast') toast(s.route.area.name + ' · ' + s.route.name, 2341)
+    if (kind === 'finish' || kind === 'pause' || kind === 'restart') {
+      if (kind === 'restart') {
+        rewardEnd = flagEnd = priorityEnd = 0
+        cueKey = ''
+        input.empty()
+        stage.rig.reset()
+        toast('')
+      }
+      overlay()
+    }
     mark()
   }
-  function key(key, lower) {
-    if (pane.active) return pane.key(key)
-    if (key === 'Escape') {
-      if (clean) action('hide')
-      else if (photo.opened) action('photo')
-      else if (s.phase === 'opening' && queued) {
-        queued = null
-        updateStatus()
-        progress(null)
-      } else action('pause')
-      return true
+  function hint() {
+    const next = s.next
+    const remains = (next?.at ?? total) - s.d
+    const touch = coarse.matches || innerWidth <= 703
+    const boost = touch ? '按住冲刺' : '按住 W 冲刺'
+    const jump = touch ? '点起跳' : '按空格'
+    const roll = canTrick(s) && !s.flips && (s.vy > 0 || s.lift > 4.43)
+    const goal = next ? next.z - s.lane : 0
+    const atRamp = next?.type === 'ramp' && remains < 37 && !s.air
+    const warning =
+      next?.type === 'hurdle' && remains < 47 && Math.abs(goal) < next.width * 0.5 + 0.576 && !s.air
+    let tag = '',
+      detail = ''
+    if (s.since < 1.989) {
+      tag = '抢第一'
+      detail = boost + '超车'
+    } else if (warning) {
+      tag = '路障'
+      detail = jump + '跳过'
+    } else if (atRamp && s.pump > 0.3) {
+      tag = '蓄力'
+      detail = '保持路线'
+    } else if (atRamp && Math.abs(goal) <= next.width * 0.5) {
+      tag = '跳台'
+      detail = jump + '助跳'
+    } else if (s.air && roll && s.tricks < 3) {
+      tag = '空中'
+      detail = touch ? '再点一次翻转' : '再按空格翻转'
+    } else if (remains < 53 && next?.type === 'gate' && Math.abs(goal) > 0.934 && s.since < 36) {
+      tag = goal > 0 ? '向右' : '向左'
+      detail = '穿过金色旗门'
+    } else if (s.since < 9 && !s.air && !interacted) {
+      tag = '超车'
+      detail = boost
+    } else if (next?.type === 'line' && remains < 120) {
+      tag = '计时线'
+      detail = '还剩 ' + Math.ceil(remains) + ' 米'
     }
-    if (key === ' ' || key === 'Enter') {
-      if (photo.opened) action('shutter')
-      else if (s.phase === 'opening') action('start')
-      else if (s.paused || s.phase === 'arrived') action('resume')
-      else action('deliver')
-      return true
+    const key = tag + detail
+    if (cueKey !== key) {
+      cueKey = key
+      hide('target', !tag)
+      text('cue', tag)
+      text('hint', detail)
+      $('target').classList.toggle('warn', warning)
     }
-    const mapping = {
-      t: 'auto',
-      b: 'bell',
-      j: 'chart',
-      n: 'book',
-      '/': 'help',
-      '?': 'help',
-      m: 'audio',
-      f: 'full',
-      p: 'photo',
-      h: 'hide',
-      c: 'camera',
-    }
-    if (/^[1-7]$/.test(key)) {
-      lens(Number(key) - 1)
-      return true
-    }
-    if (mapping[lower]) {
-      action(mapping[lower])
-      return true
-    }
-    return false
+    text(
+      'jumpText',
+      s.spin ? '翻转中' : s.air ? (roll ? '再按翻转' : '按住展翼') : s.pump ? '蓄力中' : '起跳展翼',
+    )
+    text('brakeText', s.air ? '俯冲' : '刹车')
+    $('jump').classList.toggle('call', warning || atRamp || roll)
   }
-  let task = '载入邮路'
-  function progress(value, name) {
-    if (name) task = name
-    if (value != null) {
-      const percentage = Math.round(value * 100) + '%'
-      text('amount', percentage)
-      $('bar').style.width = percentage
+  const marks = [...q('#ruler i')]
+  function paint() {
+    if (!stage || s.pause || s.phase === 'finish') return
+    text('speed', Math.round(s.v * 3.6))
+    text('level', Math.round(s.energy))
+    text('position', s.rank)
+    text('venue', s.route.name)
+    text('order', digits(s.route.i + 1))
+    text('distance', printable(game.left) + ' m')
+    text('points', printable(s.score))
+    text('multiplier', '× ' + s.multiplier)
+    text('chain', s.count > 0 ? s.count + ' 连击' : '总分')
+    text('charge', s.draft > 0.43 ? '尾流充能' : s.charged ? '冲刺中' : s.energy < 3 ? '蓄能中' : '冲刺能量')
+    fill('energy', s.energy * 0.01)
+    fill('bar', 1 - game.left / splitLength)
+    for (let i = 0; i < marks.length; i++) {
+      const r = clamp((s.pack[i].d - s.split * splitLength) / splitLength)
+      marks[i].style.left = (r * 100).toFixed(2) + '%'
     }
-    const suffix = queued?.automatic === true ? ' · 完成后自动观景' : queued ? ' · 完成后出发' : ''
-    text('loadingText', task + suffix)
+    body.toggleAttribute('data-boost', s.charged)
+    hide('aero', !s.air || s.airTime < 0.16)
+    if (s.air) text('flightMetres', Math.floor(s.airMeters) + ' m')
+    hide('reward', s.clock >= rewardEnd)
+    hide('split', s.clock >= flagEnd)
+    if (!clean) hint()
   }
-  function ready(value) {
-    stage = value
-    body.removeAttribute('data-loading')
-    body.removeAttribute('data-queued')
-    const order = queued
-    queued = null
-    if (order) {
-      if (order.restore) {
-        game.restore()
-        game.toggleAuto(book.preferences.auto)
-        game.pause(true)
-      } else if (order.leg != null) travel(order.leg, order.again)
-      else beginRide(order.automatic)
+  function getControls() {
+    const result = input.pad()
+    if (stage && reverse !== result.back) {
+      reverse = result.back
+      stage.rig.back(reverse)
     }
-    refresh()
-    paint(stage.shot)
+    return result
   }
-  function fail(error) {
-    bad = true
-    console.error(error)
+  function progress(done, task) {
+    if (failed) return
+    text('amount', Math.round(done * 100) + '%')
+    text('preparing', task)
+    fill('loaded', done)
+  }
+  function ready(world) {
+    stage = world
+    overlay()
+    if (earlyLeap !== null) {
+      leap(earlyLeap)
+      earlyLeap = null
+    }
+    hide('load', true)
+    paint()
+    mark()
+  }
+  function fail(e) {
+    if (failed) return
+    failed = true
     sound.quiet()
-    if (pane.active) pane.close()
-    text('reason', error.message?.slice(0, 470) || '开启硬件加速后请重新打开这个文件。')
-    hidden('error', false)
+    console.error(e)
+    hide('load', true)
+    hide('hud', true)
+    hide('pad', true)
+    hide('stop', true)
+    hide('failure', false)
+    text('error', e?.message?.slice(0, 430) || '请开启浏览器硬件加速，重新载入赛道。')
   }
+  const support = document.fullscreenEnabled
+  for (const el of q('[data-act=full]')) el.hidden = !support
+  document.addEventListener('fullscreenchange', () => {
+    for (const button of q('[data-act=full]'))
+      setIcon(button.firstElementChild, document.fullscreenElement ? 'restore' : 'full')
+  })
+  document.addEventListener('visibilitychange', () => {
+    input.empty()
+    if (document.hidden) {
+      before = s.pause
+      sound.quiet()
+    } else if (!before) mark()
+  })
+  window.addEventListener('pagehide', () => sound.quiet())
   engrave()
-  $('gold').style.left = (1 - goldMax / callRange) * 100 + '%'
-  $('gold').style.width = ((goldMax - goldMin) / callRange) * 100 + '%'
-  updateStatus()
+  audioLabel()
+  hide('target', true)
   return {
-    event,
+    action,
     ready,
     progress,
     fail,
-    action,
+    event,
     paint,
-    refresh,
-    toast,
-    get freeze() {
-      return !free()
+    getControls,
+    get frozen() {
+      return saving || s.pause || s.phase === 'finish' || failed
     },
     get failed() {
-      return bad
+      return failed
     },
-    get options() {
-      return photo.opened ? photo.settings : {}
+    get photo() {
+      return saving
     },
-    get shot() {
-      return latestShot
+    get airborne() {
+      return smooth(0.07, 2.017, s.lift)
     },
-    controls: inputs.values,
   }
 }

@@ -1,21 +1,20 @@
-import { T, V, clamp, smooth, sin } from '../lib/space.js'
+import { T, V, clamp, smooth } from '../lib/space.js'
 import { warmTextures, assetList, decode } from '../lib/stock.js'
 import { warmScan } from '../lib/scan.js'
 import { daylight, daylightSpec } from '../lib/daylight.js'
 import { lens, rendererFor } from '../lib/lens.js'
-import { roadPose, curvature } from '../coast/track.js'
+import { roadPose } from '../coast/track.js'
 import { ocean } from '../coast/ocean.js'
 import { pavingRing, roadSurface } from '../coast/asphalt.js'
-import { roadMirror, reflected } from '../coast/reflection.js'
+import { roadMirror } from '../coast/reflection.js'
 import { coastline } from '../coast/terrain.js'
 import { cliffs } from '../coast/geology.js'
 import { flora } from '../coast/botany.js'
 import { lighthouse, firstPromontory } from '../coast/beacon.js'
-import { roadsidePost, clearLetterBox } from '../coast/postbox.js'
-import { courier } from './rider.js'
-import { locationAt, routes } from './atlas.js'
-import { director } from '../film/camera.js'
-import { nearPost, sealTime } from './ride.js'
+import { entrants } from '../race/entrants.js'
+import { markers } from '../race/markers.js'
+import { locationAt, routes } from '../race/course.js'
+import { chase } from '../film/chase.js'
 
 const yieldPaint = () => new Promise((ok) => requestAnimationFrame(() => setTimeout(ok, 0)))
 async function resources(progress, sky) {
@@ -44,7 +43,7 @@ export async function world(canvas, state, progress = () => {}, fault = console.
     fault(Error('显卡着色器编译失败。' + log))
   }
   const film = lens(gl)
-  const rig = director()
+  const rig = chase()
   const scene = new T.Scene()
   const sun = daylight(gl, scene)
   const active = locationAt(state.d)
@@ -55,11 +54,10 @@ export async function world(canvas, state, progress = () => {}, fault = console.
   progress(0.553, '预计算天空反射')
   await yieldPaint()
   await sun.set(requested)
-  progress(0.612, '组装七十二号邮车')
+  progress(0.612, '组装 072 号赛车')
   await yieldPaint()
-  const hero = courier(scene)
-  reflected(hero.root)
-  const pillar = roadsidePost(scene, hero)
+  const team = entrants(scene)
+  const signals = markers(scene)
   progress(0.718, '整理鹈鹕的飞羽')
   await yieldPaint()
   const mirror = roadMirror(gl, scene)
@@ -105,53 +103,28 @@ export async function world(canvas, state, progress = () => {}, fault = console.
     const config = locationAt(s.d)
     careForLight(config, s.d)
     const t = s.clock
-    const lift = options.lift || 0
-    const lean = s.lean + clamp(curvature(s.d) * s.v * s.v * 0.082, -0.096, 0.096)
-    const bank = roadPose(s.d, s.lane, lean)
-    const shift = V(0, lift, 0)
-    const choice = rig.pose(s, bank, w / scale, h / scale, { ...options, extra: shift })
+    const lift = s.lift
+    const bank = roadPose(s.d, s.lane, 0)
+    const choice = rig.pose(s, bank, w / scale, h / scale, options)
     const camera = choice.camera
-    const steering = s.steer - curvature(s.d) * 1.128 + 0.0095 * sin(t * 1.873)
-    hero.root.position.copy(shift)
-    hero.root.position.y += bank.correction
-    hero.root.quaternion.copy(bank.rotation)
-    const during = s.phase === 'mail'
-    const step = during ? s.mail / sealTime : 0
-    const squeeze = smooth(0.96, 1.12, step) * smooth(1.44, 1.097, step)
-    const approach = nearPost(s)
-    const gaze =
-      s.phase === 'opening'
-        ? -0.102 + 0.037 * sin(t * 0.674)
-        : 0.013 + 0.363 * approach + 0.054 * sin(t * 0.838) + 0.023 * sin(t * 1.579)
-    const effort = s.effort
-    const opening = s.phase === 'opening'
-    const resting = smooth(0.03, 0.336, s.v)
-    const pulse = smooth(0.017, 0.521, step) * smooth(1.39, 0.913, step)
-    hero.animate(t, s.d, {
-      speed: s.v,
-      steering,
-      braking: s.braking,
-      bellTime: t - s.bell,
-      dispatch: during,
-      lamps: Math.max(config.dark, 0.033),
-      look: gaze - 0.473 * pulse,
-      nod: 0.861 * squeeze + 0.259 * pulse,
-      flight: options.flight || 0,
-      bank: bank.roll,
-      attitude: options.attitude || 0,
-      effort: opening ? effort : effort * resting,
-    })
+    team.pose(s, bank, camera, config)
+    signals.update(s, bank.origin)
     surface.place(s.d, bank.origin)
     road.set(bank, t, { ...config, lift })
     land.place(s.d, bank, config)
     const reefs = banks.place(s.d, bank, config, camera, h, islands)
-    plants.place(s.d, bank, config, camera, h, t, clearLetterBox)
+    plants.place(s.d, bank, config, camera, h, t)
     tower.update(t, camera, bank, config.dark)
     water.move(t, bank, config, reefs, tower.echo)
-    const point = pillar.update(s, bank)
     sun.center(0, 0.896 + lift, 0)
     sun.advance(t)
-    const target = point ? point.clone().project(camera) : null
+    const pressure = clamp(s.boost * 0.783 + s.flash * 0.33 + 0.314 * smooth(0.05, 0.741, s.burst))
+    const exposure = s.since < 0.44 ? smooth(0, 0.44, s.since) : 1
+    const shutter = (options.shutter ?? 1) * exposure * (0.00457 + 0.00343 * pressure)
+    const velocity = bank.forward
+      .clone()
+      .multiplyScalar(s.v * shutter)
+      .addScaledVector(bank.right, s.lateral * shutter * 0.7)
     const spec = sun.current
     const focus = options.focus || choice.focus
     const aperture = options.aperture ?? choice.aperture
@@ -161,8 +134,12 @@ export async function world(canvas, state, progress = () => {}, fault = console.
       gain: spec.exposure * (options.exposure ?? 1),
       contrast: 1.033,
       grain: 0.0098,
+      velocity,
+      pressure,
+      wings: s.flight,
+      subject: V(0, 0.914 + lift, 0),
     }
-    lastRegion = { camera, bank, look, config, point: target, mirror: config.wet > 0.063, choice }
+    lastRegion = { camera, bank, look, config, mirror: config.wet > 0.063, choice }
     return lastRegion
   }
   function expose() {
@@ -174,15 +151,6 @@ export async function world(canvas, state, progress = () => {}, fault = console.
     const shot = arrange(s, options)
     expose()
     return shot
-  }
-  function touchesPost(x, y) {
-    if (!lastRegion?.point || !pillar.root.visible) return false
-    const picker = new T.Raycaster()
-    picker.setFromCamera({ x, y }, lastRegion.camera)
-    const cast = picker.ray.applyMatrix4(pillar.pillar.matrixWorld.clone().invert())
-    const column = new T.Box3(V(-0.328, -0.07, -0.286), V(0.341, 1.331, 0.285))
-    const board = new T.Box3(V(-0.414, 1.331, -0.21), V(0.414, 1.714, -0.126))
-    return cast.intersectsBox(column) || cast.intersectsBox(board)
   }
   function capture(s, { width = 3840, height = 2160, ...options } = {}) {
     const { w, h, scale } = metrics
@@ -210,18 +178,18 @@ export async function world(canvas, state, progress = () => {}, fault = console.
   progress(0.947, '准备出发')
   await yieldPaint()
   expose()
-  progress(1, '邮车就绪')
+  progress(1, '开赛')
   return {
     gl,
     scene,
-    hero,
+    hero: team.hero,
+    team,
     rig,
-    pillar,
+    signals,
     film,
     metrics,
     fit,
     draw,
-    touchesPost,
     capture,
     sun,
     arrange,

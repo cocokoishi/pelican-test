@@ -44,6 +44,9 @@ uniform float focus,aperture;
 uniform float grain;
 uniform float contrast;
 uniform vec3 grade;
+uniform mat4 eyeToStage;
+uniform vec3 travel,rider;
+uniform float spread,pressure;
 const mat2 golden=mat2(-.73736888,.67549029,-.67549029,-.73736888);
 float zAt(vec2 p){
  float sampleDepth=texture2D(rangeMap,p).x;
@@ -90,6 +93,33 @@ vec3 focusDisk(vec2 uv,vec3 base,float z,float angle){
  }
  return mix(base,sum/weights,smoothstep(.4,1.26,radius));
 }
+// Integrate a physical shutter along the direction of travel. Neighbouring
+// depth and a tight subject volume protect feathers, tyres and passers-by.
+vec3 shutter(vec2 uv,vec3 col,float depth,float noise){
+ if(depth>147.||dot(travel,travel)<.000001)return col;
+ vec3 ray=viewPoint(uv,depth);
+ vec3 local=(eyeToStage*vec4(ray,1.)).xyz-rider;
+ vec3 d=local/vec3(1.37,1.182,.546+spread*1.347);
+ float still=smoothstep(1.,1.43,length(d));
+ if(still<.011)return col;
+ vec3 rear=ray+travel;
+ vec2 stepUV=(rear.xy/max(.06,-rear.z)-ray.xy/depth)*.5/viewHalf;
+ vec2 motion=stepUV*still;
+ float strength=length(motion*resolution);
+ if(strength<.64)return col;
+ motion*=min(1.,resolution.y*.076/max(.1,strength));
+ vec3 total=col*2.3;
+ float w=2.3;
+ for(int j=0;j<12;j++){
+   float u=(float(j)+noise)/12.-.5;
+   vec2 tap=uv+motion*u;
+   float z=zAt(tap);
+   float k=(1.-.69*abs(u))*(1.-smoothstep(.02,.19,abs(z-depth)/depth));
+   total+=min(vec3(16.),texture2D(image,tap).rgb)*k;
+   w+=k;
+ }
+ return mix(col,total/w,still*smoothstep(.6,3.76,strength)*.942);
+}
 void main(){
  vec2 uv=uvScreen;
  float z=zAt(uv);
@@ -97,11 +127,12 @@ void main(){
  float occ=occlusion(uv,viewPoint(uv,z),z,6.283185*noise);
  vec3 point=texture2D(image,uv).rgb;
  vec3 col=focusDisk(uv,point,z,noise*6.283185);
+ col=shutter(uv,col,z,noise);
  col*=mix(1.,occ,.87);
  vec3 scatter=texture2D(halo,uv).rgb;
  vec2 edge=uv-.5;
- col*=1.-.34*dot(edge,edge);
- col=col*grade+scatter*.091;
+ col*=1.-(.34+.341*pressure)*dot(edge,edge);
+ col=col*grade+scatter*(.091+.052*pressure);
  gl_FragColor=vec4(max(vec3(0.),col),1.);
  #include <tonemapping_fragment>
  float luma=dot(gl_FragColor.rgb,vec3(.22,.70,.08));
@@ -169,6 +200,11 @@ export function lens(renderer) {
     grain: { value: 0.011 },
     contrast: { value: 1.027 },
     grade: { value: V(1, 1, 1) },
+    eyeToStage: { value: new T.Matrix4() },
+    travel: { value: V() },
+    rider: { value: V() },
+    spread: { value: 0 },
+    pressure: { value: 0 },
   }
   const finish = pass(filmFragment, uniforms)
   const bloom = pass(bloomFragment, { image: { value: color.texture }, texel: { value: dims } })
@@ -192,7 +228,18 @@ export function lens(renderer) {
   function expose(
     stage,
     camera,
-    { focus, aperture = 0.0031, gain = 1, contrast = 1.025, tint = [1, 1, 1], grain = 0.011 } = {},
+    {
+      focus,
+      aperture = 0.0031,
+      gain = 1,
+      contrast = 1.025,
+      tint = [1, 1, 1],
+      grain = 0.011,
+      velocity,
+      subject,
+      wings = 0,
+      pressure = 0,
+    } = {},
   ) {
     const { width: w, height: h } = renderer.domElement
     fit(w, h)
@@ -219,6 +266,12 @@ export function lens(renderer) {
     uniforms.grade.value.fromArray(tint)
     uniforms.contrast.value = contrast
     uniforms.grain.value = grain
+    uniforms.eyeToStage.value.copy(camera.matrixWorld)
+    uniforms.travel.value.setScalar(0)
+    if (velocity) uniforms.travel.value.copy(velocity).applyQuaternion(camera.quaternion.clone().invert())
+    if (subject) uniforms.rider.value.copy(subject)
+    uniforms.spread.value = wings
+    uniforms.pressure.value = pressure
     const tan = Math.tan((camera.fov * Math.PI) / 360) / camera.zoom
     viewHalf.set(tan * camera.aspect, tan)
     const view = camera.view

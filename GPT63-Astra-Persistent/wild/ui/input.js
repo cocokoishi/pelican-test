@@ -1,122 +1,205 @@
-export function controls(canvas, { action, drag, zoom, tap, key, holdable }) {
-  const pressed = new Set()
-  const holders = new Map()
-  const touches = new Map()
-  let didMove = false,
-    lastTap = -1
-  const aliases = {
-    w: 'fast',
-    arrowup: 'fast',
-    s: 'brake',
-    arrowdown: 'brake',
-    a: 'left',
-    arrowleft: 'left',
-    d: 'right',
-    arrowright: 'right',
-  }
-  function clear() {
-    pressed.clear()
-    holders.clear()
-    touches.clear()
-    for (const btn of document.querySelectorAll('[data-hold]')) btn.classList.remove('on')
-  }
-  function values() {
-    const on = new Set(holders.values())
-    for (const raw of pressed) on.add(aliases[raw])
-    return {
-      fast: on.has('fast'),
-      brake: on.has('brake'),
-      side: Number(on.has('right')) - Number(on.has('left')),
+const binding = {
+  KeyW: 'boost',
+  ArrowUp: 'boost',
+  ShiftLeft: 'boost',
+  ShiftRight: 'boost',
+  KeyA: 'left',
+  ArrowLeft: 'left',
+  KeyD: 'right',
+  ArrowRight: 'right',
+  KeyS: 'brake',
+  ArrowDown: 'brake',
+  KeyQ: 'back',
+  Space: 'jump',
+}
+const actions = {
+  Escape: 'pause',
+  Enter: 'resume',
+  KeyB: 'bell',
+  KeyP: 'photo',
+  KeyM: 'mute',
+  KeyH: 'hide',
+  KeyC: 'camera',
+  KeyF: 'full',
+  KeyR: 'retry',
+}
+export function controls(canvas, hooks) {
+  const { action, engage, leap, moveCamera, zoom, free, clearMode } = hooks
+  const fingers = new Map(),
+    down = new Map(),
+    buttons = new Map(),
+    keyset = new Set()
+  let gamepadState = {},
+    gamepadId = null
+  const read = (key) => keyset.has(key) || !!gamepadState[key]
+  const side = () => Number(read('right')) - Number(read('left'))
+  const heading = () => Math.max(-1, Math.min(1, side() || gamepadState.axis || 0))
+  const hold = () => ({
+    side: heading(),
+    boost: read('boost'),
+    brake: read('brake'),
+    jump: read('jump'),
+    back: read('back'),
+  })
+  function highlight() {
+    for (const [type, button] of buttons) {
+      const flag =
+        read(type) || (type === 'left' && heading() < -0.2) || (type === 'right' && heading() > 0.2)
+      button.classList.toggle('on', flag)
+      button.setAttribute('aria-pressed', String(flag))
     }
   }
-  window.addEventListener('blur', clear)
-  document.addEventListener('click', (e) => {
-    const button = e.target.closest('button[data-act]')
-    if (!button || button.disabled) return
-    if (e.detail !== 0) button.blur()
-    action(button.dataset.act)
-  })
-  for (const button of document.querySelectorAll('[data-hold]')) {
+  function empty() {
+    fingers.clear()
+    down.clear()
+    keyset.clear()
+    gamepadState = {}
+    highlight()
+  }
+  function change(key, value) {
+    const prev = read('jump')
+    if (value) down.set(key, value)
+    else down.delete(key)
+    keyset.clear()
+    for (const item of down.values()) keyset.add(item)
+    if (read('jump') && !prev) leap(heading())
+    highlight()
+  }
+  for (const button of document.querySelectorAll('[data-key]')) {
+    buttons.set(button.dataset.key, button)
     button.addEventListener('pointerdown', (e) => {
-      if (!holdable()) return
+      if (e.button !== 0) return
       e.preventDefault()
       button.setPointerCapture(e.pointerId)
-      holders.set(e.pointerId, button.dataset.hold)
-      button.classList.add('on')
+      engage()
+      change(e.pointerId, button.dataset.key)
     })
-    const up = (e) => {
-      holders.delete(e.pointerId)
-      if (!Array.from(holders.values()).includes(button.dataset.hold)) button.classList.remove('on')
-    }
-    for (const name of ['lostpointercapture', 'pointercancel', 'pointerup']) button.addEventListener(name, up)
+    for (const event of ['pointercancel', 'lostpointercapture', 'pointerup'])
+      button.addEventListener(event, (e) => change(e.pointerId, null))
+    button.addEventListener('click', (e) => {
+      if (e.detail > 0) return
+      engage()
+      change('assist', button.dataset.key)
+      setTimeout(() => change('assist', null), 231)
+    })
   }
+  document.addEventListener('click', (e) => {
+    const hit = e.target.closest('[data-act]')
+    if (!hit || hit.disabled) return
+    if (e.detail > 0) hit.blur()
+    action(hit.dataset.act)
+  })
   window.addEventListener('keydown', (e) => {
-    if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return
-    if (e.defaultPrevented) return
-    const button = e.target instanceof HTMLButtonElement
-    if (button && (e.key === ' ' || e.key === 'Enter')) return
-    if (e.target instanceof HTMLInputElement && !['Escape', 'p', 'P'].includes(e.key)) return
-    const lower = e.key.toLowerCase()
-    if (aliases[lower] && holdable()) {
-      e.preventDefault()
-      pressed.add(lower)
+    if (e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return
+    const code = e.code
+    if (e.target instanceof HTMLButtonElement && (code === 'Space' || code === 'Enter')) return
+    const what = binding[code],
+      use = actions[code]
+    if (!what && !use) return
+    e.preventDefault()
+    if (e.repeat) return
+    if (use) {
+      action(use)
       return
     }
-    if (e.repeat) return
-    if (key(e.key, lower)) e.preventDefault()
+    if (!free() && what === 'jump') {
+      action('resume')
+      return
+    }
+    engage()
+    change(code, what)
   })
-  window.addEventListener('keyup', (e) => pressed.delete(e.key.toLowerCase()))
+  window.addEventListener('keyup', (e) => {
+    if (down.has(e.code)) change(e.code, null)
+  })
+  window.addEventListener('blur', empty)
   canvas.addEventListener('contextmenu', (e) => e.preventDefault())
-  canvas.addEventListener(
-    'wheel',
-    (e) => {
-      if (e.deltaY) {
-        const factor = e.deltaMode ? 29 : 1
-        zoom(Math.exp(e.deltaY * (e.ctrlKey ? 0.00453 : 0.00116) * factor))
-        e.preventDefault()
-      }
-    },
-    { passive: false },
-  )
   canvas.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 && e.button !== 2) return
     e.preventDefault()
-    if (!touches.size) didMove = false
-    else didMove = true
+    if (clearMode()) return
+    if (!free()) return
     canvas.setPointerCapture(e.pointerId)
-    touches.set(e.pointerId, { x: e.clientX, y: e.clientY, pan: e.button === 2 })
+    engage()
+    const start = { x: e.clientX, y: e.clientY, turn: e.button === 2, slide: false }
+    fingers.set(e.pointerId, start)
+    if (e.pointerType === 'mouse' && !start.turn) {
+      start.slide = true
+      change(e.pointerId, 'jump')
+    }
   })
   canvas.addEventListener('pointermove', (e) => {
-    const stored = touches.get(e.pointerId)
-    if (!stored) return
-    const x = e.clientX,
-      y = e.clientY
-    const dx = x - stored.x,
-      dy = y - stored.y
-    if (!didMove && Math.hypot(dx, dy) < 3.9) return
-    didMove = true
-    if (touches.size > 1) {
-      const other = Array.from(touches.values()).find((p) => p !== stored)
-      const before = Math.hypot(stored.x - other.x, stored.y - other.y)
-      const after = Math.hypot(x - other.x, y - other.y)
-      if (before > 1 && after > 1) zoom(before / after)
-    } else {
-      drag(dx / canvas.clientWidth, dy / canvas.clientHeight, stored.pan || e.shiftKey)
+    const f = fingers.get(e.pointerId)
+    if (!f) return
+    const dx = e.clientX - f.x,
+      dy = e.clientY - f.y
+    if (f.turn) {
+      f.x = e.clientX
+      f.y = e.clientY
+      moveCamera(dx / canvas.clientWidth, dy / canvas.clientHeight)
+      return
     }
-    stored.x = x
-    stored.y = y
+    if (e.pointerType === 'mouse') return
+    if (!f.slide && Math.hypot(dx, dy) < 8) return
+    f.slide = true
+    change(e.pointerId, Math.abs(dx) > 13 ? (dx > 0 ? 'right' : 'left') : null)
   })
-  canvas.addEventListener('pointerup', (e) => {
-    if (!touches.has(e.pointerId)) return
-    touches.delete(e.pointerId)
-    if (didMove || e.button !== 0) return
-    const now = performance.now()
-    if (lastTap > 0 && now - lastTap < 316) {
-      action('home')
-      lastTap = -1
-    } else if (!tap(e.clientX, e.clientY)) lastTap = now
+  function end(e) {
+    const f = fingers.get(e.pointerId)
+    if (!f) return
+    fingers.delete(e.pointerId)
+    if (!f.slide && !f.turn && e.type === 'pointerup') leap(heading())
+    if (f.turn) action('home')
+    change(e.pointerId, null)
+  }
+  for (const event of ['pointerup', 'lostpointercapture', 'pointercancel'])
+    canvas.addEventListener(event, end)
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      if (e.ctrlKey || !e.deltaY || !free()) return
+      zoom(Math.exp(e.deltaY * (e.deltaMode ? 0.056 : 0.00136)))
+      e.preventDefault()
+    },
+    { passive: false },
+  )
+  canvas.addEventListener('dblclick', () => action('home'))
+  function pad() {
+    if (gamepadId == null) return hold()
+    const device = navigator.getGamepads?.()[gamepadId]
+    if (!device) return hold()
+    const pushed = (i) => !!device.buttons[i]?.pressed
+    const axis = device.axes[0] || 0
+    const value = {
+      axis: Math.abs(axis) > 0.147 ? (Math.sign(axis) * (Math.abs(axis) - 0.147)) / 0.853 : 0,
+      left: pushed(14),
+      right: pushed(15),
+      boost: pushed(7) || pushed(2) || pushed(12),
+      brake: pushed(6) || pushed(13),
+      jump: pushed(0),
+      back: pushed(4),
+      pause: pushed(9),
+      camera: pushed(3),
+    }
+    if (value.pause && !gamepadState.pause) action('pause')
+    if (value.camera && !gamepadState.camera) action('camera')
+    const started = value.jump && !gamepadState.jump
+    if (started || (!gamepadState.boost && value.boost)) engage()
+    const changed = Object.keys(value).some((k) => value[k] !== gamepadState[k])
+    gamepadState = value
+    if (started) leap(heading())
+    if (changed) highlight()
+    return hold()
+  }
+  window.addEventListener('gamepadconnected', (e) => {
+    gamepadId = e.gamepad.index
   })
-  for (const name of ['pointercancel', 'lostpointercapture'])
-    canvas.addEventListener(name, (e) => touches.delete(e.pointerId))
-  return { clear, values }
+  window.addEventListener('gamepaddisconnected', (e) => {
+    if (e.gamepad.index === gamepadId) {
+      gamepadId = null
+      gamepadState = {}
+      highlight()
+    }
+  })
+  return { empty, pad }
 }
