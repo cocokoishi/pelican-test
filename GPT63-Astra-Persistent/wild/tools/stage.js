@@ -13,6 +13,7 @@ const store = {}
 installAssets(store)
 const sheet = [
   'plume',
+  'covert',
   'primary',
   'vane',
   'gular-n',

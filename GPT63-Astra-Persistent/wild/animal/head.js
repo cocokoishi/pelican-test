@@ -28,7 +28,7 @@ function skinField(p) {
     0.0112 * smooth(-0.003, -0.034, x) +
     0.0013 * cos(175 * x)
   const rear =
-    -0.025 + 0.31 * y + 0.028 * smooth(-0.01, -0.049, y) + 0.005 * sin(y * 79.5) + 0.0009 * cos(y * 313)
+    -0.029 + 0.13 * y + 0.024 * smooth(-0.01, -0.049, y) + 0.005 * sin(y * 79.5) + 0.0009 * cos(y * 313)
   const lower = -0.043 - 0.012 * bell(x, 0.032, 0.048) + 0.013 * smooth(0.013, -0.022, x)
   const side = abs(z) + 2.9 * max(0, x - 0.034)
   return (
@@ -41,8 +41,8 @@ function skinField(p) {
 function capColor(p) {
   const blush = bell(p.y, -0.026, 0.066) * bell(p.x, -0.065, 0.068)
   const comb = bell(p.y, 0.034, 0.016) * smooth(-0.085, 0.036, p.x)
-  const c = C(0xfff9ec).lerp(C(0xf7bf9a), 0.52 * blush + 0.38 * comb)
-  c.multiplyScalar(0.94 + 0.085 * smooth(-0.066, 0.033, p.y) - 0.22 * bell(p.y, -0.086, 0.033))
+  const c = C(0xfff9ec).lerp(C(0xf2b59a), 0.631 * blush + 0.32 * comb)
+  c.multiplyScalar(0.94 + 0.085 * smooth(-0.066, 0.033, p.y) - 0.094 * bell(p.y, -0.086, 0.033))
   return c
 }
 function tissues(p) {
@@ -51,14 +51,14 @@ function tissues(p) {
   const c = capColor(p)
   if (skin < 0.003) return c
   const socket = bell(x, 0.004, 0.022) * bell(y, 0.002, 0.02)
-  const color = C(0xf3d5bf).lerp(C(0xfae6b8), smooth(0.025, 0.107, x))
-  color.lerp(C(0xde9b96), 0.49 * bell(x, -0.005, 0.047))
-  color.lerp(C(0x9aaccc), 0.91 * socket)
+  const color = C(0xf1dfb8).lerp(C(0xeeecbb), smooth(0.025, 0.107, x))
+  color.lerp(C(0xe58b98), 0.337 * bell(x, -0.005, 0.047))
+  color.lerp(C(0xa3bfd9), 0.945 * socket)
   const fold = bell(y, 0.019 - 0.228 * x + 0.0083 * sin(x * 48), 0.0027)
-  color.multiplyScalar(0.973 - 0.258 * fold - 0.341 * socket - 0.137 * smooth(-0.013, -0.059, y))
+  color.multiplyScalar(0.973 - 0.258 * fold - 0.247 * socket - 0.137 * smooth(-0.013, -0.059, y))
   return c.lerp(color, skin)
 }
-const crestRows = [
+export const crestRows = [
   [-0.165, -0.034, 0.002, 0.004],
   [-0.152, -0.022, 0.055, 0.052],
   [-0.123, -0.009, 0.079, 0.081],
@@ -76,52 +76,71 @@ function skull(parent, m) {
     const side = Math.sign(p.z)
     const eye = bell(p.x, 0.005, 0.0163) * bell(p.y, 0.0035, 0.0142)
     p.z -= side * (0.0087 * eye + 0.00254 * skinField(p))
-    p.z += side * 0.0051 * bell(p.x, -0.064, 0.05) * bell(p.y, -0.021, 0.039)
+    p.z += side * 0.0065 * bell(p.x, -0.064, 0.05) * bell(p.y, -0.021, 0.039)
     if (p.y > 0) p.y += 0.0027 * sin(p.x * 65 + p.z * 27) * smooth(0.01, 0.068, p.y)
     return p
   })
   shell(parent, 'Skull and periorbital skin', surface, m.crown, (_, v, p) => tissues(p), 126, 108)
   nap(parent, surface, m, {
     name: 'Facial down',
-    count: 12915,
+    count: 15415,
     seed: 412,
-    length: (p) => 0.0084 + 0.014 * smooth(0.045, -0.131, p.x),
-    width: 0.003263,
-    lift: 0.0028,
-    depth: 0.00053,
+    length: (p) => 0.00792 + 0.0141 * smooth(0.045, -0.131, p.x),
+    width: 0.001724,
+    lift: 0.00213,
+    depth: 0.00062,
     guard: 4,
     color: capColor,
     interval: [0.036, 0.976],
     accept: (p) =>
       smooth(-0.094, -0.076, p.y) * (1 - smooth(0, 0.52, skinField(p))) * smooth(0.122, 0.077, p.x),
     direction: (p, n, t, v, du) => {
-      const skim = -0.38 + 0.36 * smooth(-0.02, 0.06, p.y)
+      const skim = -0.502 + 0.48 * smooth(-0.02, 0.06, p.y)
       const d = V(-1, skim, 0.12 * sin(v * TAU))
       if (p.x > 0.051 && p.y > 0.015) d.y = 0.64
-      if (p.y < -0.024) d.y -= 0.42
+      d.y -= 0.842 * smooth(-0.009, -0.035, p.y)
       return d.lerp(du.negate(), 0.36)
     },
   })
+  // Long contour down drapes across the turning neck beneath the cheek.
+  for (const side of [-1, 1]) {
+    const mid = side * 0.25
+    nap(parent, surface, m, {
+      name: 'Cheek cover',
+      count: 1745,
+      guard: 3,
+      seed: 271 + side,
+      range: side === 1 ? [mid - 0.033, mid + 0.103] : [mid - 0.103, mid + 0.033],
+      interval: [0.092, 0.456],
+      width: 0.00153,
+      lift: 0.0041,
+      depth: 0.00051,
+      length: (p, t) => 0.022 + 0.019 * bell(t, 0.34, 0.185),
+      color: capColor,
+      accept: (p) => smooth(-0.001, -0.034, p.y) * (1 - smooth(0, 0.14, skinField(p))),
+      direction: (p, n, t, v) => V(-0.567 - 0.19 * sin(t * 28.1 + v), -1, 0.12 * side),
+    })
+  }
   const crest = group(parent, 'Occipital plumes')
   const g1 = new Vanes(),
     g2 = new Vanes()
   const rng = seed(87)
   // Tapered feather locks combed back in the slipstream. The outermost
   // filaments separate from the main vanes at their distal ends.
-  for (let i = 0; i < 192; i++) {
+  for (let i = 0; i < 383; i++) {
     const u = 0.23 + 0.249 * rng(),
       v = signed(rng) * 0.206
     const { p, n } = tangentFrame(surface, u, v)
-    const tip = p.clone().add(V(-0.091 - 0.094 * rng(), -0.018 - 0.089 * rng(), 0.009 * signed(rng)))
-    const w = 0.0045 + 0.008 * rng(),
+    const tip = p.clone().add(V(-0.096 - 0.079 * rng(), -0.061 - 0.106 * rng(), 0.009 * signed(rng)))
+    const w = 0.0021 + 0.0041 * rng(),
       length = p.distanceTo(tip)
-    const arch = (0.0061 + 0.014 * rng()) * (1 + abs(v))
+    const arch = (0.0112 + 0.0164 * rng()) * (1 + abs(v))
     const axis = V().subVectors(tip, p).normalize()
     const side = V().crossVectors(n, axis).normalize()
     const N = V().crossVectors(axis, side).normalize()
     const curv = signed(rng) * 0.016
-    const tint = C(0xfff9ed).lerp(C(0xf3cea4), 0.23 * rng())
-    tint.multiplyScalar(0.903 + 0.152 * rng())
+    const tint = C(0xfffbee).lerp(C(0xf3cea4), 0.145 * rng())
+    tint.multiplyScalar(0.957 + 0.183 * rng())
     const start = p.clone().addScaledVector(n, -0.005)
     const point = (t) =>
       start
@@ -133,7 +152,7 @@ function skull(parent, m) {
       N.clone()
         .addScaledVector(axis, ((8 * t - 4) * arch) / length)
         .normalize()
-    if (i < 110) {
+    if (i < 208) {
       g1.patch(14, 2, (t, z) => ({
         p: point(t).addScaledVector(side, w * z * 0.58 * (1 - t * t * 0.966)),
         normal: normal(t),
@@ -141,11 +160,11 @@ function skull(parent, m) {
       }))
     }
     const spread = signed(rng) * 0.009
-    const width = 0.00016 + rng() * 0.00051
+    const width = 0.000083 + rng() * 0.000252
     g2.patch(10, 1, (t, z) => ({
       p: point(t).addScaledVector(side, spread * t * t + width * z * (1 - t * 0.96)),
       normal: normal(t),
-      color: tint.clone().multiplyScalar(0.739 + 0.279 * t),
+      color: tint.clone().multiplyScalar(0.937 + 0.115 * t),
     }))
   }
   g1.finish(crest, 'Nape feathers', m.tufts, false)
@@ -198,11 +217,11 @@ function upper(parent, m) {
         x = p.x
       const haze = 0.026 * sin(x * 122 + v * 7) + 0.032 * cos(185 * x + 31 * v)
       const q = side + haze
-      const half = C(0x6a7983).lerp(C(0x9ab1b3), 0.29 + 0.235 * sin(24 * x))
+      const half = C(0x59788e).lerp(C(0x88aab8), 0.29 + 0.235 * sin(24 * x))
       half.lerp(C(0xbcb7a6), smooth(0.28, 0.611, x))
       half.lerp(C(0x9a5c48), smooth(0.35, 0.64, q) * smooth(0.907, 0.79, q))
       half.lerp(C(0xeebc84), smooth(0.625, 0.88, q))
-      half.lerp(C(0xbf593b), smooth(0.887, 0.979, q))
+      half.lerp(C(0xbf462f), smooth(0.887, 0.979, q))
       half.lerp(C(0xf8cb8a), smooth(-0.32, -0.62, q))
       half.lerp(C(0x885443), smooth(-0.688, -0.9, q))
       return half.multiplyScalar(0.959 + 0.07 * sin(x * 26 + side * 13) + 0.05 * sin(x * 220 + q * 11))
@@ -266,6 +285,13 @@ function lower(parent, m) {
       (0.34 + 0.45 * smooth(0.06, 0.51, t)) *
       smooth(0.959, 0.757, t) *
       smooth(0.77, -0.12, cos(z))
+    const wrinkle =
+      smooth(0.001, 0.102, t) *
+      smooth(0.429, 0.202, t) *
+      smooth(0.6, -0.014, cos(z)) *
+      (0.00082 * sin(126 * t + 6 * cos(3 * u) + 1.03 * sin(11 * u)) + 0.00043 * sin(252 * t + 42 * u))
+    p.y += wrinkle * cos(z)
+    p.z += wrinkle * sin(z)
     p.y += q * cos(z) + 0.00365 * bell(cos(z), -0.99, 0.015)
     p.z += q * sin(z)
     return p

@@ -13,8 +13,8 @@ import {
   shell,
   signed,
   seed,
-  attr,
 } from '../lib/space.js'
+import { blendNape, cervicalRig, headBase, restingTilt } from './cervical.js'
 import { makeHead } from './head.js'
 import { biological, nap, Vanes } from './plumage.js'
 
@@ -51,16 +51,17 @@ export function featherSurface(u, v) {
   const ripple = (r + ruffle * (1.22 + chest * 0.46)) * sin(t)
   const x = lerp(c, a, q) + ruffle * chest * 0.37
   const y = lerp(d, b, q)
-  return V(x, y, ripple)
+  return blendNape(V(x, y, ripple), (a + c) * 0.5)
 }
 function ivory(p, t, v) {
   const throat = bell(p.y, 1.524, 0.187)
   const henna = bell(p.y, 1.204, 0.109) * bell(p.x, 0.158, 0.105)
   const keel = bell(p.x, 0.026, 0.44) * bell(p.y, 0.832, 0.144)
-  const c = C(0xfffcf3).lerp(C(0xfad2b8), 0.621 * throat)
+  const c = C(0xfffcf3).lerp(C(0xf6bda7), 0.626 * throat)
   c.lerp(C(0xf0c688), 0.608 * henna)
   c.lerp(C(0xefd6c3), 0.53 * keel)
-  const under = 0.773 + 0.226 * smooth(0.76, 1.034, p.y) - 0.185 * smooth(1.511, 1.671, p.y)
+  c.lerp(C(0xf2bf9c), 0.37 * smooth(1.609, 1.682, p.y))
+  const under = 0.773 + 0.226 * smooth(0.76, 1.034, p.y) - 0.091 * smooth(1.511, 1.671, p.y)
   const joint = bell(p.x, -0.198, 0.366) * bell(p.y, 1.023, 0.092) * smooth(0.117, 0.196, abs(p.z))
   const mottling = 0.019 * cos(v * TAU * 12.0 + t * 7) + 0.007 * sin(t * 88 + v * 23)
   return c.multiplyScalar(under * (1 - 0.283 * joint) + mottling)
@@ -139,25 +140,17 @@ function makeTail(parent, m) {
 }
 function breast(parent, m) {
   const group1 = group(parent, 'Pectoral and cervical plumage')
-  const skin = shell(
-    group1,
-    'Continuous breast and neck',
-    featherSurface,
-    m.breast,
-    (u, v, p) => ivory(p, u, v),
-    132,
-    96,
-  )
+  shell(group1, 'Continuous breast and neck', featherSurface, m.breast, (u, v, p) => ivory(p, u, v), 225, 112)
   // Distribute the root density independently over the breast and neck.
   // The flight feathers obscure the mid-flank. Its guard hairs still leave
   // a fine line below the wing without another opaque layer.
   nap(group1, featherSurface, m, {
     name: 'Contour down',
-    count: 12266,
+    count: 16266,
     seed: 331,
     interval: [0.038, 0.581],
     length: 0.0344,
-    width: 0.00631,
+    width: 0.0042,
     lift: 0.0044,
     depth: 0.0013,
     guard: 2,
@@ -168,47 +161,26 @@ function breast(parent, m) {
   })
   nap(group1, featherSurface, m, {
     name: 'Nape and throat velvet',
-    count: 10930,
+    count: 15035,
     seed: 721,
     interval: [0.508, 0.914],
-    length: (p) => 0.0146 + 0.012 * smooth(1.496, 1.145, p.y),
-    width: 0.0041,
+    length: (p) => 0.0119 + 0.0116 * smooth(1.496, 1.145, p.y),
+    width: 0.00237,
     guard: 3,
-    lift: 0.00281,
+    lift: (p) => 0.00227 + 0.00093 * smooth(1.565, 1.146, p.y),
+    accept: (p) => smooth(1.669, 1.626, p.y),
     depth: 0.00076,
     color: ivory,
     direction: (p, n, t, v, du) => du.negate().add(V(-0.289, -0.113, 0.11 * sin(61 * t + TAU * v))),
   })
   dorsalFeathers(group1, m)
-  const masks = []
-  group1.traverse((o) => {
-    if (!o.isMesh) return
-    const g = o.geometry
-    const pos = g.attributes.position
-    const changes = new Float32Array(pos.count * 3)
-    for (let i = 0; i < pos.count; i++) {
-      const y = pos.getY(i)
-      const w = smooth(1.11, 1.608, y)
-      changes[i * 3] = 0.035 * w
-      changes[i * 3 + 1] = -0.016 * w
-      changes[i * 3 + 2] = 0.004 * w
-    }
-    g.morphAttributes.position = [attr(changes)]
-    g.morphTargetsRelative = true
-    o.updateMorphTargets()
-    masks.push(o)
-  })
-  skin.geometry.computeBoundingSphere()
-  return (amount) => {
-    for (const mesh of masks) mesh.morphTargetInfluences[0] = amount
-  }
+  return cervicalRig(group1)
 }
 export function trunk(parent, m = biological()) {
   const torso = group(parent, 'Pelecanus onocrotalus')
   const lean = breast(torso, m)
   const crown = makeHead(torso, m)
   const tail = makeTail(torso, m)
-  const headBase = V(0.006, 1.646, 0)
   return {
     torso,
     crown,
@@ -224,11 +196,15 @@ export function trunk(parent, m = biological()) {
       torso.position.set(0.0029 * sin(phase) * effort, bob, 0.0071 * effort * cos(phase - 0.48))
       torso.rotation.x = 0.0085 * effort * sin(phase + 0.43)
       tail.position.y = 0.009 * sin(2.59 * t + 0.29) + 0.0038 * sin(phase * 2)
-      lean(shift)
       crown.hinge.position.copy(headBase).addScaledVector(V(0.035, -0.016, 0.004), shift)
       const angle =
-        -0.288 - 0.03 * flight + 0.022 * sin(t * 0.586) + 0.012 * effort * sin(2 * phase) - attitude * 0.65
+        restingTilt -
+        0.03 * flight +
+        0.022 * sin(t * 0.586) +
+        0.012 * effort * sin(2 * phase) -
+        attitude * 0.65
       crown.pose(t, nod, look, angle)
+      lean(crown.hinge)
     },
   }
 }

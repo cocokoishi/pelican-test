@@ -27,10 +27,10 @@ export function eye(parent, s, materials) {
           0.23 * sin(197 * v + cos(r * 29)) +
           0.19 * cos(103 * v)
       const u = r + 0.013 * ridge
-      const band = C(0x55160e).lerp(C(0x913c24), smooth(-1, 0.5, cos(v + 0.97)))
+      const band = C(0x42110d).lerp(C(0x70261b), smooth(-1, 0.5, cos(v + 0.97)))
       band.multiplyScalar(0.692 + ridge * 0.274 - sin(v) * 0.17)
       band.lerp(C(0x200d0d), smooth(0.81, 0.927, u))
-      const pupil = C(0x070606).lerp(band, smooth(0.629, 0.673, u))
+      const pupil = C(0x070606).lerp(band, smooth(0.676, 0.724, u))
       return pupil.lerp(C(0x1e1516), smooth(0.93, 0.988, r))
     },
   })
@@ -42,28 +42,28 @@ export function eye(parent, s, materials) {
       const h = 2 * u - 1
       const bowl = sqrt(max(0, 1 - h * h))
       const x = h * (0.01205 + 0.01131 * v)
-      const border = (up > 0 ? 0.00979 : -0.00866) * bowl
+      const border = (up > 0 ? 0.00979 : -0.00818) * bowl
       const close = -0.00153 * bowl
       const edge = lerp(border, close, blink)
       const y =
         lerp(edge, up * bowl * (0.0169 + 0.001 * smooth(0.32, 0.73, u)), v) +
-        0.00189 * h -
+        0.00283 * h -
         0.00067 * h * h +
         0.00086 * sin(4.6 * u) +
         0.00021 * sin(13 * u)
       const radial = sqrt(x * x + y * y) / R
       const rim = 0.00027 + 0.00084 * sin(Math.pow(v, 0.597) * Math.PI)
-      const z = cap(radial) + rim + 0.00035 - 0.0103 * smooth(0.36, 0.965, v)
+      const z = cap(radial) + rim + 0.00021 - 0.0117 * smooth(0.29, 0.947, v)
       return V(x, y, s * z)
     }
     const g = grid((u, v) => locus(u, v, 0), 60, 14, {
       flip: s * up < 0,
       shade: (u, v) => {
-        const base = C(0xc49a83).lerp(C(0x975850), up > 0 ? 0.38 : 0.13)
-        base.lerp(C(0x8da4bd), 0.48 * smooth(1, 0.21, v))
+        const base = C(0xc9b498).lerp(C(0x698da6), up > 0 ? 0.41 : 0.658)
+        base.lerp(C(0x87a0be), 0.614 * smooth(1, 0.21, v))
         base.lerp(C(0x442928), smooth(0.17, 0.025, v))
-        base.lerp(C(0xffe9dc), 0.66 * smooth(0.31, 0.1, v) * smooth(0.05, 0.141, v))
-        base.multiplyScalar(0.893 + 0.08 * sin(u * 197 + v * 7) * smooth(0, 0.4, v))
+        base.lerp(C(0xfff7ed), 0.576 * smooth(0.31, 0.1, v) * smooth(0.05, 0.141, v))
+        base.multiplyScalar(0.979 + 0.129 * sin(u * 197 + v * 7) * smooth(0, 0.4, v))
         return base
       },
     })

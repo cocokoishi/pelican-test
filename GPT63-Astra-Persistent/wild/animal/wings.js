@@ -49,37 +49,63 @@ function mantleTint(t, v) {
 }
 function coverts(parent, m, s) {
   const rng = seed(619 + (s > 0 ? 20 : 0))
-  const blades = new Vanes()
-  for (let row = 0; row < 6; row++) {
-    const count = [21, 23, 24, 21, 17, 16][row]
+  const blades = new Vanes(),
+    plumes = new Vanes()
+  // The leading edge has short down. Behind it the coverts fall into
+  // irregular overlapping rows. Their distal barbs part in the slipstream.
+  for (let row = 0; row < 7; row++) {
+    const count = [27, 30, 29, 30, 26, 26, 22][row]
     for (let i = 0; i < count; i++) {
-      const r = (i + rng() * 0.4) / count
-      const u = 0.191 + (0.66 + 0.036 * sin(row)) * r
-      const drop = 0.019 + 0.0524 * row + 0.013 * signed(rng)
+      const r = (i + rng() * 0.616) / count
+      const u = 0.185 + (0.66 + 0.036 * sin(row)) * r
+      const front = smooth(0.611, 0.885, u)
+      const drop = 0.008 + 0.0469 * row + 0.022 * signed(rng) + 0.017 * sin(r * 8.2)
       const start = u + 0.009 * signed(rng)
-      const tip = clamp(start - (0.059 + 0.028 * row) * (0.9 + 0.25 * rng()), 0.051, 0.92)
-      const span = (0.102 + 0.0105 * row) * (0.87 + 0.27 * rng())
-      const width = 0.018 + 0.011 * rng() + row * 0.0011
-      const elevation = 0.008 + 0.0102 * rng() + row * 0.0007
-      const tint = C(0xfffdf4).lerp(C(0xedd5b9), 0.164 * rng())
-      tint.multiplyScalar(0.91 + 0.177 * rng())
-      blades.patch(9, 4, (t, z) => {
-        const a = z * s
-        const v = drop + span * t + a * (0.018 + 0.001 * row)
-        const station = clamp(lerp(start, tip, t) + a * width, 0.029, 0.96)
+      const swept = (0.061 + 0.021 * row) * (0.817 + 0.37 * rng())
+      const tip = clamp(start - swept, 0.045, 0.94)
+      const span = (0.126 + 0.0119 * row) * (0.836 + 0.385 * rng()) * (1 - 0.257 * front)
+      const width = 0.019 + 0.011 * rng() + row * 0.0014
+      const elevation = 0.0058 + 0.0091 * rng() + row * 0.00094
+      const tint = C(0xfffdf6).lerp(C(0xf2ceb1), 0.167 * rng() + 0.059 * front)
+      tint.multiplyScalar(0.931 + 0.132 * rng())
+      const twist = 0.012 * signed(rng)
+      const measure = (t, z) => {
+        const a = z * s,
+          arc = sin(Math.PI * t)
+        const v = drop + span * t + a * (0.015 + 0.0014 * row) + twist * arc
+        const station = clamp(lerp(start, tip, t) + a * width + twist * arc, 0.009, 0.977)
         const p = mantle(station, v, s)
         const normal = wingNormal(station, v, s)
-        const lift = lerp(-0.0019, elevation, t) + 0.0071 * sin(t * Math.PI) - 0.0033 * z * z
+        const lift = lerp(-0.0031, elevation, t) + 0.00788 * arc - 0.0061 * z * z
         p.addScaledVector(normal, lift)
-        normal.y -= 0.101 * a
-        normal.x += 0.049 * a
+        normal.y -= 0.137 * a
+        normal.x += 0.123 * a + 0.044 * (1 - 2 * t)
         normal.normalize()
-        const ao = (0.73 + 0.261 * t) * (1 - 0.087 * z * z) * (0.899 + 0.1 * cos(v * TAU))
+        const ao = (0.678 + 0.345 * t) * (1 - 0.139 * z * z) * (0.916 + 0.094 * cos(v * TAU))
         return { p, normal, color: tint.clone().multiplyScalar(ao) }
-      })
+      }
+      blades.patch(10, 4, measure)
+      // Each loose distal lock follows its parent's curved tangent field.
+      const locks = 5 + Math.floor(8 * rng())
+      for (let j = 0; j < locks; j++) {
+        const start = 0.448 + 0.291 * rng()
+        const end = 0.837 + 0.23 * rng()
+        const from = signed(rng) * 0.406
+        const to = from + signed(rng) * 0.228
+        const offset = signed(rng) * 0.00412 + 0.0021
+        const w = 0.087 + 0.21 * rng()
+        const variation = 0.924 + 0.166 * rng()
+        plumes.patch(3, 1, (t, v) => {
+          const a = lerp(from, to, t) + v * w * (1 - 0.704 * t)
+          const { p, normal, color } = measure(lerp(start, end, t), a)
+          p.addScaledVector(normal, -0.0008 + t * offset)
+          return { p, normal, color: color.multiplyScalar(variation) }
+        })
+      }
     }
   }
-  blades.finish(parent, 'Lesser, median and greater coverts', m.vane)
+  blades.finish(parent, 'Lesser, median and greater coverts', m.covert)
+  plumes.finish(parent, 'Free barbs and down', m.tufts, false)
 }
 function flightFeathers(parent, m, s) {
   const outer = new Vanes(),
@@ -116,15 +142,19 @@ function flightFeathers(parent, m, s) {
     const u = j / 17
     const x = -0.019 - 0.411 * u
     const root = V(x, 1.162 - 0.053 * u, s * (0.194 + 0.008 * u))
-    const tip = V(-0.318 - 0.459 * u, 0.993 - 0.112 * u - 0.017 * sin(3.1415 * u), s * (0.227 - 0.044 * u))
+    const tip = V(
+      -0.318 - 0.434 * u + 0.01 * signed(rng),
+      0.987 - 0.113 * u + 0.017 * signed(rng) - 0.017 * sin(3.1415 * u),
+      s * (0.227 - 0.044 * u),
+    )
     const tint = C(0xfffcf1).lerp(C(0xefdeca), rng() * 0.6)
     secondary.feather({
       root,
       tip,
       normal: V(-0.086, 0.168, s),
-      width: 0.078 + 0.012 * rng(),
+      width: 0.077 + 0.018 * rng(),
       base: 0.652,
-      arch: 0.044 + 0.012 * rng(),
+      arch: 0.048 + 0.017 * rng(),
       color: tint,
       n: 12,
       m: 5,
@@ -133,7 +163,7 @@ function flightFeathers(parent, m, s) {
     })
   }
   outer.finish(parent, 'Primaries · dark trailing edge', m.primary)
-  secondary.finish(parent, 'Secondaries and tertials', m.vane)
+  secondary.finish(parent, 'Secondaries and tertials', m.covert)
 }
 
 // Extend the elbow and wrist as the arm rolls out from the body. Retain the
@@ -183,16 +213,16 @@ function wing(parent, m, s) {
   flightFeathers(arm, m, s)
   nap(arm, surface, m, {
     name: 'Scapular filaments',
-    count: 3070,
+    count: 4662,
     guard: 2,
     seed: 63 + s,
-    length: 0.0227,
-    width: 0.0057,
-    range: [-0.035, 0.403],
+    length: 0.0289,
+    width: 0.00635,
+    range: [-0.035, 0.501],
     interval: [0.22, 0.96],
     reverse: s < 0,
     depth: 0.0017,
-    lift: 0.0045,
+    lift: 0.0076,
     accept: (p, t, v) => 0.22 + 0.78 * smooth(0.32, 0.057, v) + smooth(0.58, 0.9, t),
     direction: (p, n, t, v, du) => du.negate().add(V(0.07, -0.26, 0.11 * s)),
     color: (p, t, v) => mantleTint(t, v),

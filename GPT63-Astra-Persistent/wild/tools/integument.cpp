@@ -88,6 +88,51 @@ void vane(bool primary) {
   }
   a.save(primary?"primary":"vane",97);
 }
+
+// Flowing barbs incompletely zipped at the outside of a covert. The
+// secondary branches peel into locks; only the short shaft is opaque.
+void covert(){
+  const int w=512,h=1536;
+  Image a(w,h);
+  auto spine=[](float y){
+    return .495f+.017f*sinf(y*5.46f)+.008f*cosf(y*13.f);
+  };
+  for(int side: {-1,1}){
+    for(int k=0;k<823;k++){
+      const float s=(k+.17f*texRand(k))*.934f/823;
+      const float wing=side>0?.459f:.403f;
+      const float distance=.159f+.16f*sinf(s*tau*.5f)+.042f*sinf(s*8);
+      const float end=s+min(.77f*(1.f-s),distance);
+      const float e=powf(max(0.f,sinf(tau*.5f*powf(s,.952f))),.417f);
+      const float tuft=.46f*sinf(s*64+side*.6f)+.44f*cosf(s*161+side*1.4f)+.19f*sinf(s*492.f);
+      const float grow=.963f+.074f*tuft+.119f*(texRand(k,side)-.48f);
+      const float reach=wing*e*grow;
+      const float v0=texRand(k,3+side);
+      const float rad=1.04f+.59f*texRand(k,6+side);
+      const float ridge=texRand(k/5,12+side)-.5f;
+      const float drift=texRand(k/16,19+side)-.5f;
+      const float separation=texRand(k/26,23+side);
+      const float notch=(separation>.75f?.056f:0.f)*drift;
+      const float L=s+(end-s)*grow;
+      for(int j=0;j<=457;j++){
+        const float t=j/457.f;
+        const float tail=t*t*t;
+        float y=mix(s,L,t)+(.021f*drift+.009f*ridge+.019f*(v0-.5f)+notch)*tail;
+        float x=spine(y)+side*(reach*(t*(1.6f-t*.6f))+t*t*.008f*sinf(y*13+t*7));
+        const float value=.887f+.126f*(v0-.5f)+.112f*ridge+.061f*tuft-
+              .093f*gauss(t-.018f,.017f)+.03f*sinf(t*10+ridge*3);
+        const float thickness=rad*(1.0f-.674f*tail);
+        a.line(x*w,y*h,value,.827f*smooth(1.f,.979f,t),thickness);
+      }
+    }
+  }
+  for(int j=0;j<h;j++){
+    float t=(j+.5f)/h;
+    float w0=3.1f*(1-t)+.295f;
+    a.line(spine(t)*w,j,.869f+.095f*t,.861f*smooth(.989f,.926f,t),w0);
+  }
+  a.save("covert",97);
+}
 void down(){
   const int w=320,h=768;
   Image a(w,h);
@@ -177,7 +222,9 @@ void field(string mode,int w,int h,float k) {
   variation.save(mode+"-tone",95);
   normal.save(mode+"-n",96);
 }
-int main(){
+int main(int argc,char** argv){
+  covert();
+  if(argc>1&&string(argv[1])=="covert")return 0;
   vane(true);vane(false);down();
   field("gular",1024,1024,1.42f);
   field("bill",1024,768,.97f);

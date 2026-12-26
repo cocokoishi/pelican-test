@@ -55,7 +55,7 @@ export function biological() {
       alphaToCoverage: !!texture,
       forceSinglePass: true,
     })
-    transmit(m, amount, 0.26)
+    transmit(m, amount, texture === 'plume' ? 0.146 : 0.201)
     if (texture) {
       const patch = m.onBeforeCompile
       const id = m.customProgramCacheKey() + '-' + texture
@@ -90,7 +90,8 @@ export function biological() {
     }),
     quills: wing('Calami and filaments', null, 0, 0.116),
     tufts: wing('Wisps', 'plume', 0.206, 0.124),
-    vane: wing('Median and greater coverts', 'vane', 0.34, 0.078),
+    covert: wing('Loose trailing barbs', 'covert', 0.18, 0.089),
+    vane: wing('Steering feathers', 'vane', 0.34, 0.078),
     primary: wing('Flight feathers', 'primary', 0.34, 0.062),
   }
   mottled(
@@ -112,10 +113,14 @@ export function biological() {
     float streak=texture2D(tissueNoise,stratum*4.2+cell.xy*.008).r;
     float m=cloud.r*.45+cell.g*.29+pore.w*.26;
     float weathered=smoothstep(.515,.846,.66*m+.34*fibre);
-    float mark=smoothstep(.65,.891,.33*cell.x+.34*fibre+.33*pore.x);
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.565,.299),.346*weathered);
+    float mark=smoothstep(.572,.882,.39*cell.x+.37*fibre+.24*pore.x);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.565,.299),.434*weathered);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.263,.067,.029),mark*.591);
-    diffuseColor.rgb*=.715+.197*pore.r+.23*streak+.149*cell.b;
+    vec2 distress=vec2(vAnatomical.x*.124,vAnatomical.y*.751+vAnatomical.z*1.83);
+    float scuff=texture2D(tissueNoise,distress+.005*cell.ba).b;
+    float patina=smoothstep(.648,.804,.54*scuff+.337*streak+.123*cell.r);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.914,.782,.364),patina*.491);
+    diffuseColor.rgb*=.668+.216*pore.r+.242*streak+.171*cell.b;
   `,
     `roughnessFactor*=.722+.461*cell.x+.127*streak;`,
   )
@@ -127,6 +132,16 @@ export function biological() {
     float freckle=smoothstep(.70,.893,cell.z*.48+pore.z*.52);
     diffuseColor.rgb*=albedo*(1.-.139*freckle);
     diffuseColor.rgb*=mix(vec3(.993,.858,.617),vec3(1.01,1.037,1.31),cloud.g);
+  `,
+  )
+  mottled(
+    tissue.legs,
+    'tibiotarsus',
+    `
+    float freckle=smoothstep(.602,.873,cell.r*.59+pore.b*.41);
+    float tone=.631*cloud.w+.264*cell.z+.105*pore.y;
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.198,.078,.036),freckle*.42);
+    diffuseColor.rgb*=mix(vec3(.822,.731,.604),vec3(1.191,1.258,1.315),tone)*(.928+.136*pore.g);
   `,
   )
   return tissue
@@ -276,7 +291,7 @@ export function nap(
         .addScaledVector(basis, spread * 0.4)
       const radius = (0.5 + 0.61 * rng()) * width * 0.039
       const side = basis.clone().multiplyScalar(radius)
-      const tone = c.clone().multiplyScalar(0.863 + rng() * 0.357)
+      const tone = c.clone().multiplyScalar(0.913 + rng() * 0.224)
       const N = n
         .clone()
         .addScaledVector(basis, signed(rng) * 0.26)

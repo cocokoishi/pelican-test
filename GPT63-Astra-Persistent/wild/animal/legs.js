@@ -102,8 +102,9 @@ function scutes(p, v) {
   const run = p.y * 153 + 2.9 * p.z + 0.142 * cos(2 * az) + 0.083 * sin(p.y * 193 + az)
   const cuts = bell(run - Math.floor(run), 0.494, 0.098)
   const patches = bell(cos(az), 1, 0.654) * smooth(0.023, 0.054, p.y) * smooth(0.246, 0.209, p.y)
-  const band = bell(p.y, 0.245, 0.035) + 0.43 * bell(p.y, 0.015, 0.014)
-  const tuck = cos(p.y * 812 + 1.51 * cos(az) + 0.235 * sin(6 * az))
+  const band =
+    bell(p.y, 0.235, 0.029) * (0.22 + 0.78 * smooth(-0.4, 0.69, cos(az))) + 0.21 * bell(p.y, 0.015, 0.014)
+  const tuck = cos(p.y * 536 + 2.16 * cos(az) + 0.41 * sin(p.y * 63 + az * 4))
   return [patches * cuts, band * tuck]
 }
 function footBone(parent, m, side) {
@@ -129,7 +130,7 @@ function footBone(parent, m, side) {
       const [groove, fold] = scutes(p, v)
       const az = TAU * v
       const tendon = (0.0013 * cos(3 * az) + 0.0011 * sin(5 * az + 0.9)) * smooth(0.013, 0.079, p.y)
-      const skin = -0.00108 * groove + 0.00168 * fold + tendon
+      const skin = -0.00054 * groove + 0.00117 * fold + tendon
       p.x += skin * cos(az)
       p.z += skin * sin(az)
       return p
@@ -146,9 +147,9 @@ function footBone(parent, m, side) {
       const warmth = smooth(0.013, 0.095, p.y) * smooth(0.232, 0.198, p.y)
       const c = C(0xd4916f).lerp(C(0xc78462), warmth)
       c.lerp(C(0x885c4d), 0.38 * smooth(-0.47, -1, front))
-      c.lerp(C(0xf2b165), 0.372 * smooth(0.082, 0.006, p.y))
+      c.lerp(C(0xe79a5e), 0.486 * smooth(0.082, 0.006, p.y))
       c.lerp(C(0xaf725c), 0.37 * bell(p.y, 0.242, 0.032))
-      return c.multiplyScalar(0.966 + 0.067 * front - 0.246 * groove + 0.194 * fold)
+      return c.multiplyScalar(0.966 + 0.067 * front - 0.18 * groove + 0.158 * fold)
     },
     206,
     44,
@@ -170,9 +171,9 @@ function feathers(bone, m, profile, count, name, s) {
     reverse: true,
     interval: [0.045, 0.91],
     seed: 313 + count + s,
-    length: 0.039,
-    width: 0.0063,
-    lift: 0.0061,
+    length: 0.032,
+    width: 0.00492,
+    lift: 0.00437,
     guard: 2,
     depth: 0.0019,
     color: white,
@@ -183,8 +184,8 @@ function calf(parent, m, s) {
   const bone = group(parent, 'Tibiotarsus')
   const skin = upright(
     [
-      [-0.02, -0.004, 0.01, 0.014],
-      [-0.014, -0.002, 0.023, 0.026],
+      [-0.0205, -0.006, 0.001, 0.004],
+      [-0.014, -0.006, 0.021, 0.021],
       [0.001, 0.001, 0.031, 0.029],
       [0.013, 0.004, 0.027, 0.026],
       [0.032, 0.006, 0.025, 0.024],
@@ -194,8 +195,10 @@ function calf(parent, m, s) {
     ],
     (p, u, v) => {
       const fold =
-        bell(p.y, 0.024, 0.035) *
-        (0.0022 * cos(526 * p.y + 0.61 * sin(22 * v)) + 0.0007 * sin(p.y * 913 - 12 * v))
+        bell(p.y, 0.028, 0.027) *
+        (0.214 + 0.782 * smooth(-0.47, 0.735, cos(v * TAU))) *
+        (0.00109 * cos(426 * p.y + 1.36 * cos(TAU * v) - 0.52 * sin(3 * TAU * v)) +
+          0.00049 * sin(p.y * 769 - TAU * 2 * v))
       p.x += fold * cos(v * TAU)
       p.z += fold * sin(v * TAU)
       return p
@@ -207,9 +210,12 @@ function calf(parent, m, s) {
     skin,
     m.legs,
     (u, v, p) => {
-      const fold = 0.178 * cos(526 * p.y + 0.61 * sin(22 * v))
+      const fold =
+        bell(p.y, 0.028, 0.027) *
+        (0.031 + 0.109 * smooth(-0.45, 0.683, cos(v * TAU))) *
+        cos(426 * p.y + 1.36 * cos(TAU * v) - 0.52 * sin(3 * TAU * v))
       return C(0xd89473)
-        .lerp(C(0x83594f), 0.53 * smooth(0.011, 0.104, p.y))
+        .lerp(C(0x795042), 0.61 * smooth(0.011, 0.104, p.y))
         .multiplyScalar(0.88 + fold)
     },
     93,
@@ -251,9 +257,9 @@ function thigh(parent, m, s) {
 // to the other toes. It never crosses the inner edge into the crank.
 const digits = [
   [-0.008, -0.0442, 0.003, 0.0083, 0.59],
-  [0.088, -0.037, 0.018, 0.009, 0.83],
+  [0.087, -0.039, 0.018, 0.009, 0.83],
   [0.124, 0.0101, 0.009, 0.0098, 1.0],
-  [0.099, 0.059, 0.015, 0.0093, 0.89],
+  [0.103, 0.068, 0.015, 0.0093, 0.89],
 ]
 function digit(t, i, s) {
   const [x, z, bend, r, factor] = digits[i]
@@ -263,9 +269,9 @@ function digit(t, i, s) {
   const p = root.clone().lerp(tip, t)
   p.x += bend * spread * 0.14
   p.z += s * spread * (i === 0 ? -0.007 : i === 1 ? -0.004 : i === 2 ? 0.002 : 0.006)
-  p.y += 0.0038 * cos(t * PI * 2.8 + 0.52) * spread + 0.0031 * bell(t, 0.8, 0.123)
+  p.y += 0.0026 * cos(t * PI * 2.8 + 0.46 + 0.116 * i) * spread + 0.0031 * bell(t, 0.8, 0.123)
   if (i > 0) p.y -= 0.0043 * smooth(0.048, 0.095, p.x)
-  const width = r * (1.26 - 0.63 * t + 0.128 * cos(t * 19.7 + 0.69))
+  const width = r * (1.17 - 0.524 * t + 0.106 * cos(t * 17.41 + 0.73 + i * 0.41))
   const height = width * (1.25 - 0.24 * smooth(0.16, 0.51, t))
   return { p, width, height, factor }
 }
@@ -274,11 +280,14 @@ function makeDigit(root, m, i, s) {
     const { p, width, height } = digit(u, i, s)
     const a = TAU * v
     const wrinkle =
-      (0.0006 + 0.00027 * cos(23 * u)) *
-      sin(u * (119 + i * 11) + 0.73 * sin(3 * a)) *
+      (0.00031 + 0.000128 * cos(23 * u)) *
+      sin(u * (119 + i * 11) + 0.87 * sin(3 * a) + 0.65 * cos(11 * u + 5 * a)) *
       smooth(-0.04, 0.61, cos(a))
-    const z = (width + wrinkle) * sin(a)
-    p.y += cos(a) * (height + wrinkle)
+    const tip = smooth(0.944, 1, u)
+    const end = 1 - 0.979 * tip
+    const z = (width + wrinkle) * sin(a) * end
+    p.y += cos(a) * (height + wrinkle) * end - 0.00071 * tip
+    p.x += 0.00142 * tip
     p.z += z
     if (i === 0) p.x += s * z * 0.552
     if (p.y < deck && p.x < 0.059) p.y = deck
@@ -293,7 +302,9 @@ function makeDigit(root, m, i, s) {
       const c = C(0xdf9965).lerp(C(0xb17054), 0.753 * smooth(0.57, 1, u))
       c.lerp(C(0xe0b178), smooth(-0.229, -0.89, cos(TAU * v)))
       return c.multiplyScalar(
-        0.88 + 0.111 * cos(v * TAU) + 0.086 * sin(u * (119 + i * 11) + 0.73 * sin(3 * TAU * v)),
+        0.88 +
+          0.111 * cos(v * TAU) +
+          0.053 * sin(u * (119 + i * 11) + 0.87 * sin(3 * TAU * v) + 0.65 * cos(11 * u + 5 * TAU * v)),
       )
     },
     96,
@@ -302,12 +313,12 @@ function makeDigit(root, m, i, s) {
   const { p, width, factor } = digit(1, i, s)
   const claw = (u, v) => {
     const a = TAU * v
-    const girth = (0.115 + 0.885 * (1 - u) ** 0.73) * width
+    const girth = (0.011 + 0.89 * (1 - u) ** 0.827) * width
     const tip = p.clone()
-    const l = 0.0151 * factor * u - 0.0038
+    const l = 0.0184 * factor * u - 0.0074
     tip.x += l
     tip.z += (i === 0 ? -0.77 : (i - 2) * 0.231) * s * l + girth * sin(a)
-    tip.y += 0.0034 + 0.0048 * u - 0.0146 * u * u + 0.808 * girth * cos(a)
+    tip.y += 0.00041 + 0.0134 * u - 0.0226 * u * u + 0.734 * girth * cos(a)
     if (i === 0) tip.y = max(deck, tip.y)
     return tip
   }
@@ -329,13 +340,13 @@ function makeDigit(root, m, i, s) {
 function membrane(root, m, i, s) {
   const between = (t, v) => {
     const d = sin(v * PI)
-    const reach = 0.968 - d * (i === 0 ? 0.346 : 0.151)
+    const reach = 0.957 - d * (i === 0 ? 0.291 : 0.113)
     const u = 0.06 + (reach - 0.06) * t
     const l = digit(u, i, s),
       r = digit(u, i + 1, s)
     const p = l.p.clone().lerp(r.p, v)
     p.y += d * (0.00168 * sin(12 * v + u * 5) + 0.00047 * cos(37 * v + t) + 0.00089 * sin(t * 12) - 0.0039)
-    p.y -= lerp(l.height, r.height, v) * 0.095
+    p.y += lerp(l.height, r.height, v) * 0.213
     p.y = max(deck + 0.00029, p.y)
     return p
   }
@@ -344,7 +355,7 @@ function membrane(root, m, i, s) {
       fold = sin(v * PI)
     return C(0xdc9356)
       .lerp(C(0xefab68), 0.811 * fold)
-      .lerp(C(0x975640), rim * 0.46)
+      .lerp(C(0xa25846), rim * 0.411)
       .multiplyScalar(0.784 + 0.165 * fold + 0.047 * sin(v * 17 + t * 6))
   }
   const g = grid(between, 46, 19, { shade, flip: s > 0 })
@@ -375,7 +386,7 @@ export function makeFoot(parent, m, s) {
     'Plantar pad',
     pad,
     m.legs,
-    (u, v) => C(0xd88a5e).lerp(C(0xb17c56), smooth(-0.139, -0.842, cos(v * TAU))),
+    (u, v) => C(0xe39869).lerp(C(0xb6774f), smooth(-0.139, -0.842, cos(v * TAU))),
     48,
     36,
   )
