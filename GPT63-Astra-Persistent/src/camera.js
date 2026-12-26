@@ -17,10 +17,12 @@ export function rig(camera, canvas) {
     p,
     z,
     h,
-    cinema = false
+    cinema = false,
+    manual = false
   const pointers = new Map()
   function view(i) {
     index = i
+    manual = false
     ;[, yaw, pitch, zoom, aim] = views[index]
     cinema = index === views.length - 1
     return views[index][0]
@@ -46,6 +48,7 @@ export function rig(camera, canvas) {
   canvas.onpointermove = (e) => {
     if (!pointers.has(e.pointerId)) return
     cinema = false
+    manual = true
     if (pointers.size === 2) {
       const old = span()
       pointers.set(e.pointerId, [e.clientX, e.clientY])
@@ -59,11 +62,12 @@ export function rig(camera, canvas) {
   }
   canvas.onwheel = (e) => {
     cinema = false
+    manual = true
     e.preventDefault()
     zoom = clamp(zoom * Math.exp(e.deltaY * 0.001), 0.5, 1.75)
   }
   canvas.ondblclick = () => view(0)
-  function update(dt, t, mail = 0) {
+  function update(dt, t, mail = 0, encounter = null) {
     if (cinema) {
       yaw = 0.14 + 0.98 * Math.sin(0.155 * t)
       pitch = 0.15 + 0.114 * Math.cos(0.226 * t)
@@ -75,19 +79,26 @@ export function rig(camera, canvas) {
     p += (pitch - p) * f
     z += (zoom - z) * f
     h += (aim - h) * f
+    const k = !manual && (cinema || index === 0) && encounter ? encounter.focus : 0
+    const shot = encounter?.t || 0
+    const wide = camera.aspect > 1.06
+    const shotYaw = 0.252 + 0.078 * Math.sin(shot * 0.329)
+    const angle = y + k * Math.atan2(Math.sin(shotYaw - y), Math.cos(shotYaw - y))
+    const slope = p + k * (0.187 + 0.047 * Math.cos(shot * 0.415) - p)
     const dist =
       11.93 *
-      z *
+      (z + k * ((wide ? 1.306 : 1.752) + 0.071 * Math.cos(shot * 0.33) - z)) *
       Math.max(1, 0.917 / camera.aspect) *
       (1 + mail * (0.153 + 0.331 * Math.max(0, 1.39 - camera.aspect)))
-    const target = h + 0.47 * mail + (innerHeight < 515 ? 0.135 : 0)
+    const target =
+      h + (0.37 + 0.12 * Math.sin(0.23 * shot)) * k + 0.47 * mail + (innerHeight < 515 ? 0.135 : 0)
     camera.position.set(
-      Math.sin(y) * Math.cos(p) * dist,
-      Math.max(0.4, target + Math.sin(p) * dist),
-      Math.cos(y) * Math.cos(p) * dist,
+      Math.sin(angle) * Math.cos(slope) * dist,
+      Math.max(0.4, target + Math.sin(slope) * dist),
+      Math.cos(angle) * Math.cos(slope) * dist,
     )
     const shift = mail * Math.max(0, 0.98 - camera.aspect) * 1.491
-    camera.lookAt(shift, target, 0)
+    camera.lookAt(shift - k * (wide ? 1.731 : 1.941), target, 0)
   }
   return { update, reset: () => view(0), next: () => view((index + 1) % views.length) }
 }

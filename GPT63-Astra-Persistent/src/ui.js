@@ -1,3 +1,4 @@
+import { stories } from './encounters/schedule.js'
 import { passport } from './passport.js'
 import { pilots } from './pilots.js'
 import cards from './atlas.json' with { type: 'json' }
@@ -361,6 +362,7 @@ export function ui(trip, options, sound) {
     const photoTip =
       s.inFrame && !trip.portraits[s.route.i] ? pilots[s.route.region][1] + '来了 · 拍照收集合影' : ''
     const msg =
+      (s.encounter && s.encounter.t < 4.6 && '沿途奇遇 · ' + stories[s.encounter.id].name) ||
       photoTip ||
       (active && !s.event.golden
         ? s.event.name + ' · 按铃收集金戳'

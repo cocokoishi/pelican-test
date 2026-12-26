@@ -52,7 +52,7 @@ export function coast(scene, sun, sky, rim) {
   hills.material = hills.material.clone()
   return (d, t, camera, s, light) => {
     const night = skyTime(s, camera, light, t)
-    scene.fog.density = s.flight ? 0.0138 : 0.018
+    scene.fog.density = s.flight ? 0.0138 : 0.018 * Math.min(1, Math.max(0.41, camera.aspect))
     clouds.position.y = s.flight ? 7.5 : 0
     distant.position.y = s.flight ? -1.95 : 0
     distant.scale.setScalar(s.flight ? 1.46 : 1)

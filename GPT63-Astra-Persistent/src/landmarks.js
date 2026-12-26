@@ -386,6 +386,7 @@ export function landmarks(scene) {
         m.root.rotation.y = dir === 1 ? -2.19 : -0.75
         m.root.scale.setScalar((kind === 'train' ? 1.06 : 1.635) + 0.09 * j)
       }
+      if (s.encounter) m.root.position.y -= s.encounter.focus * 9.2
       m.root.visible = background(m.root.position)
       m.animate(t)
     }
@@ -393,7 +394,7 @@ export function landmarks(scene) {
       m.visible = [0, 1, 4, 7].includes(r)
       m.position.x = 27 - ((s.local * 0.206 + [24, 52, 2, 30, 10, 45][i]) % 54)
       if (s.flight) m.position.x = 92 - ((s.d * 0.81 + i * 31) % 135)
-      m.position.y = 0.039 * Math.sin(t * 2 + i)
+      m.position.y = 0.039 * Math.sin(t * 2 + i) - (s.encounter?.focus || 0) * 4
       m.visible = m.visible && background(m.position)
       m.rotation.z = 0.03 * Math.sin(t * 1.7 + i)
     })

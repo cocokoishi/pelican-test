@@ -1,3 +1,4 @@
+import { encounters } from './encounters/stage.js'
 import { delivery } from './delivery.js'
 import { fleet } from './flight/fleet.js'
 import { contrails } from './flight/trails.js'
@@ -49,6 +50,7 @@ export function createScene(renderer) {
     ride(s.d, phase)
     pedal(t, phase, nod, flight)
   }
+  const stories = encounters(scene)
   let rings, traffic, post
   function landscape(s, t, light) {
     if (s.run && !rings) {
@@ -65,6 +67,7 @@ export function createScene(renderer) {
     if (!s.flight && s.local > 2820 && !post) post = delivery(scene)
     post?.(s)
     const night = world(s.d, t, camera, s, light)
+    stories(s, camera)
     celebrate(s, t)
     const inFrame = fly(s, t, camera)
     return { night, inFrame }

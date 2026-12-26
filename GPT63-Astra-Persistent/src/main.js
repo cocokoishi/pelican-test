@@ -1,3 +1,4 @@
+import { encounterAt } from './encounters/schedule.js'
 import { mailFraming } from './delivery.js'
 import { flightDeck } from './flight/controller.js'
 import { createScene } from './scene.js'
@@ -94,7 +95,9 @@ function start(renderer) {
       phase = (-s.d / 0.8) * 0.5 - 0.9
     nod = Math.max(0, nod - dt * 1.7)
     pose(s, t, phase, trip.outfit, Math.sin(nod * Math.PI))
-    cam.update(dt, t, mailFraming(s))
+    const encounter = encounterAt(s)
+    if (encounter?.id < 3) s.encounter = encounter
+    cam.update(dt, t, mailFraming(s), s.encounter)
     const { night, inFrame } = landscape(s, t, options.light)
     options.inFrame = s.inFrame = inFrame
     document.body.classList.toggle('night', night > 0.55)
