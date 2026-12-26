@@ -1,3 +1,5 @@
+import {palettes,paint} from './colors.js'
+import {position,stops,visits} from './journey.js'
 import {stamp} from './stamps.js'
 import {LEG,total,routes,regions,section} from './routes.js'
 const $=q=>document.querySelector(q)
@@ -47,7 +49,7 @@ export function ui(trip,options,sound){
  }
  function atlas(){
   const s=trip.state(),n=Math.floor(trip.progress/LEG)
-  open('旅行手记',`<nav><button class="active" data-action="atlas">路线</button><button data-action="letters">明信片 · ${n}</button><button data-action="guide">指南</button>
+  open('旅行手记',`<nav><button class="active" data-action="atlas">路线</button><button data-action="letters">明信片 · ${n}</button><button data-action="badges">邮戳</button><button data-action="paint">装扮</button><button data-action="guide">指南</button>
    ${s.preview?'<button class="accent" data-action="back">回到主线</button>':''}</nav>
    <p>主线 ${(trip.progress/1000).toFixed(2)} / 69.12 km　同行邮戳 ${trip.count} / 192</p>
    <p>点选路段可以试骑，试骑不影响主线进度。</p>`+
@@ -56,9 +58,29 @@ export function ui(trip,options,sound){
  }
  function letters(){
   const n=Math.floor(trip.progress/LEG)
-  open('送出的明信片',`<nav><button data-action="atlas">路线</button><button class="active">明信片 · ${n}</button><button data-action="guide">指南</button></nav>`+
+  open('送出的明信片',`<nav><button data-action="atlas">路线</button><button class="active">明信片 · ${n}</button><button data-action="badges">邮戳</button><button data-action="paint">装扮</button><button data-action="guide">指南</button></nav>`+
   (!n?'<p>第一封信还在路上。骑完晴湾灯塔这一段，它就会出现在这里。</p>':'')+
   routes.slice(0,n).reverse().map(a=>`<article class="post">${stamp(a.region)}<strong>${num(a.i+1)} / ${a.name}　致${a.to}</strong><p>${a.letter}</p>—— 派洛　·　${((a.i+1)*LEG/1000).toFixed(2)} km</article>`).join(''))
+ }
+ function badges(){
+  const n=Math.floor(trip.progress/LEG)
+  open('同行邮戳',`<nav><button data-action="atlas">路线</button><button data-action="letters">明信片</button><button class="active">邮戳</button><button data-action="paint">装扮</button>
+   ${trip.state().preview?'<button class="accent" data-action="back">回到主线</button>':''}</nav>
+   <p>已收集 ${trip.count} / 192　其中金色邮戳 ${trip.gold} 枚</p>
+   <p>白鸥出现时按铃，指针在金色区间会获得金色邮戳。点击已途经的编号可单独补收。补收片段循环播放，在地图中返回主线。</p>`+
+   routes.slice(0,n+1).map(a=>`<h3>${num(a.i+1)}　${a.name}</h3>
+    <div class="medals">${stops.map((_,j)=>{
+     const id=a.i*8+j,level=trip.medal(id)
+     return `<button title="${a.name} · ${visits[j]}" class="medal m${level}" data-action="retry" data-i="${id}" ${position(id)-55>trip.progress?'disabled':''}>${level?stamp(a.region):j+1}</button>`
+    }).join('')}</div>`).join(''))
+ }
+ function paintShop(){
+  open('围巾与车漆',`<nav><button data-action="atlas">路线</button><button data-action="letters">明信片</button><button data-action="badges">邮戳</button><button class="active">装扮</button></nav>
+   <p>完成每个地区，或集齐对应数量的金色邮戳，即可换上新的围巾与车漆。</p>
+   <div class="grid">${palettes.map(([name,c,_,bike],i)=>`
+    <button data-action="wear" data-i="${i}" class="tile ${trip.outfit===i?'current':''}" style="--c:${paint(c)}" ${trip.unlocked(i)?'':'disabled'}>
+    <span class="swatch" style="background:linear-gradient(115deg,${paint(c)} 50%,${paint(bike)} 50%)"></span>${name}
+    <small>${trip.outfit===i?'使用中':trip.unlocked(i)?'更换':i===8?'192 枚金戳':'完成第 '+i+' 区或 '+i*8+' 金戳'}</small></button>`).join('')}</div>`)
  }
  function finish(){
   open('欢迎回家，派洛！',`<article class="post"><strong>69.12 KM　·　24 封信全部送达</strong><p>${routes.at(-1).letter}</p>一路收获了 ${trip.count} 枚同行邮戳。</article><h3>重温这趟旅行</h3><nav><button class="accent" data-action="letters">读信</button><button data-action="atlas">自由骑行</button></nav>`)
@@ -67,10 +89,14 @@ export function ui(trip,options,sound){
   const btn=e.target.closest('button')
   if(!btn)return
   const a=btn.dataset.action
-  if(a==='visit'||a==='back'){
+  if(a==='retry'){
+   trip.retry(+btn.dataset.i);options.changeRoute();dialog.close()
+  }else if(a==='wear'){
+   trip.wear(+btn.dataset.i);dialog.close();toast('已换上 '+palettes[trip.outfit][0])
+  }else if(a==='visit'||a==='back'){
    trip.visit(a==='back'?null:+btn.dataset.i);options.changeRoute();dialog.close()
    toast(a==='back'?'已回到主线':'自由试骑 · 在地图中返回主线')
-  }else ({atlas,guide,letters,close:()=>dialog.close()})[a]?.()
+  }else ({atlas,guide,letters,badges,paint:paintShop,close:()=>dialog.close()})[a]?.()
  })
  dialog.onclick=e=>{if(e.target===dialog&&e.clientX<dialog.getBoundingClientRect().left)dialog.close()}
  function photo(){
@@ -86,7 +112,7 @@ export function ui(trip,options,sound){
   view:()=>toast(options.changeView()),
   play:()=>{if(trip.state().finished)return finish();options.paused=!options.paused;setPlay()},
   speed:()=>{const speeds=[.5,1,1.25,1.5];options.speed=speeds[(speeds.indexOf(options.speed)+1)%4];$('#speed').textContent=options.speed+'×';toast((options.speed*21.6).toFixed(1)+' km/h')},
-  bell:()=>{sound.bell();options.chirp();if(trip.ring())toast('收到了同行邮戳！　'+trip.count+' / 192')},
+  bell:()=>{sound.bell();options.chirp();if(trip.ring()){const e=trip.state().event;toast(e.golden?'收到了金色邮戳！　'+trip.gold+' / 192':'收到邮戳！在金色区间再按一次可升级')}},
   photo
  }
  const setPlay=()=>icon('play',options.paused||trip.state().finished?'play':'pause')
@@ -108,9 +134,16 @@ export function ui(trip,options,sound){
  })
  let prev=''
  function draw(s){
-  const label=(s.preview?'试骑 · ':'')+s.route.name
+  const label=(s.retry?'补收 · ':s.preview?'试骑 · ':'')+s.route.name
   const value=num(s.route.i+1)+' / 24　'+(s.local/1000).toFixed(2)+' km'
-  const msg=s.event&&!s.preview&&!s.event.collected?'空中邮差来了！按铃收集邮戳':''
+  const active=s.event&&(!s.preview||s.retry)
+  const msg=active&&!s.event.golden?s.event.name+' · 按铃收集金戳':s.retry?'已收集金戳 · 从地图返回主线':''
+  if(active){
+   $('#event').style.setProperty('--needle',(s.event.offset/110+.5)*100+'%')
+   $('#event').style.setProperty('--radius',s.event.radius/110*100+'%')
+  }
+  $('#event').classList.toggle('aim',!!active&&!s.event.golden)
+  $('#bell').classList.toggle('timed',!!active&&s.event.perfect&&!s.event.golden)
   if(prev===label+value+msg)return
   prev=label+value+msg
   $('#event').hidden=!msg;$('#event').textContent=msg

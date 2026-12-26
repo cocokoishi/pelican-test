@@ -1,3 +1,4 @@
+import {wardrobe} from './colors.js'
 import {photograph} from './souvenir.js'
 import {coast} from './coast.js'
 import {T,V,group,box,egg} from './shape.js'
@@ -21,7 +22,8 @@ sun.shadow.normalBias=.009;sun.shadow.bias=-.00016;sun.shadow.intensity=.76
 const sky=new T.HemisphereLight(0xe4faff,0xffdfda,1.63)
 const rim=new T.DirectionalLight(0xfff1c5,1.44);rim.position.set(-4,4,-5)
 scene.add(sun,sky,rim)
-const ride=bicycle(scene),pedal=pelican(scene)
+const rider=group(scene)
+const ride=bicycle(rider),pedal=pelican(rider),wear=wardrobe(rider)
 const world=coast(scene,sun,sky,rim)
 const trip=journey(),sound=audio(),cam=rig(camera,renderer.domElement)
 const options={
@@ -48,7 +50,7 @@ function draw(now){
  else if(old.route!==s.route)toast('明信片已送达　·　下一站 '+s.route.name)
  const t=s.d/6,phase=-s.d/.8*.5+1.04
  nod=Math.max(0,nod-dt*1.7)
- ride(s.d,phase);pedal(t,phase,Math.sin(nod*Math.PI))
+ wear(trip.outfit);ride(s.d,phase);pedal(t,phase,Math.sin(nod*Math.PI))
  cam.update(dt,t);const night=world(s.d,t,camera,s,options.light)
  document.body.classList.toggle("night",night>.55)
  hud.draw(s);sound.tick(t,moving,![2,3,5].includes(s.route.region))

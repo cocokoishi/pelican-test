@@ -33,10 +33,10 @@ export function wildlife(scene){
    g.scale.setScalar(.694)
    flap(t+1.7*i)
   })
-  courier.g.visible=!!s.event&&!s.preview
+  courier.g.visible=!!s.event&&(!s.preview||s.retry)
   if(courier.g.visible){
-   const {offset,collected}=s.event
-   courier.g.position.set(2.49-.000025*offset**3,3.913+.227*Math.sin(t*2)+.00094*offset**2,-4.38)
+   const {offset,collected,golden}=s.event
+   courier.g.position.set(2.49-.000025*offset**3,3.913+(golden?1.8:0)+.227*Math.sin(t*2)+.00094*offset**2,-4.38)
    courier.g.rotation.z=collected?.327:0
    courier.flap(t*1.66)
   }

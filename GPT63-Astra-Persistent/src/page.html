@@ -79,6 +79,18 @@ h2,h3,p{margin:0}h2{font-size:23px}h3{font-size:17px;margin:18px 0 10px}
  #actions{width:auto}#logo{font-size:25px}#toast{bottom:66px}#event{top:10px}
 }
 @media(max-width:480px) and (max-height:520px){#route span{min-width:0}#route small{display:none}#logo{font-size:21px}#event{top:56px}}
+#event.aim{padding-bottom:24px;min-width:215px}
+#event.aim:before{content:"";position:absolute;left:10%;right:10%;bottom:12px;height:6px;border-radius:10px;background:linear-gradient(90deg,#b9d6dd calc(50% - var(--radius)),#ffaf19 0 calc(50% + var(--radius)),#b9d6dd 0)}
+#event.aim:after{content:"";position:absolute;bottom:8px;height:14px;left:calc(10% + var(--needle) * .8);width:4px;border-radius:3px;background:var(--navy)}
+#bell.timed{box-shadow:0 0 0 7px #fff9,0 0 18px 9px #ffaa00}
+.medals{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+#content .medal{border-radius:100%;aspect-ratio:1;padding:2px;color:#477785;font:18px Ride}
+#content .medal .stamp{margin:0;width:100%;height:auto}
+#content .medal.m1{background:#d2e8fa}
+#content .medal.m2{background:#ffe779}
+.medal.m1 .stamp{color:#4280ad}
+#content button:disabled{opacity:.43;transform:none;cursor:default}
+.swatch{width:32px;height:32px;border-radius:100%}
 </style>
 </head>
 <body>

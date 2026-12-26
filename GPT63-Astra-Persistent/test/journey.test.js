@@ -43,3 +43,20 @@ test('Corrupt saves never block a new ride',()=>{
   memory=value;assert.equal(journey().progress,0)
  }
 })
+test('Precision stamps, missed deliveries and kit unlocks are independent of preview travel',()=>{
+ memory=null
+ let trip=journey()
+ trip.retry(0);assert.equal(trip.state().retry,false)
+ trip.wear(1);assert.equal(trip.outfit,0)
+ trip.advance(LEG/SPEED);trip.save()
+ for(let i=0;i<8;i++){
+  trip.retry(i);assert.equal(trip.state().retry,true)
+  assert.ok(trip.ring());assert.equal(trip.medal(i),1)
+  trip.advance(9)
+  assert.ok(trip.ring());assert.equal(trip.medal(i),2)
+  assert.equal(trip.ring(),false)
+ }
+ trip.wear(1);trip=journey()
+ assert.equal(trip.gold,8);assert.equal(trip.outfit,1)
+ assert.equal(trip.progress,LEG)
+})
