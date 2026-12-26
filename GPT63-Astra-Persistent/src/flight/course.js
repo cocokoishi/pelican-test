@@ -1,3 +1,4 @@
+import { controls } from './recording.js'
 // Course coordinates are in world units. x is downrange, z is right, y is height
 // above the road. Each symbol gives the horizontal/vertical offset of a gate.
 import { routes, moment, LEG } from '../routes.js'
@@ -99,11 +100,13 @@ function line(c, t) {
     q = gateAt(b, t)
   return { y: blend(p.y, q.y, k), z: blend(p.z, q.z, k) }
 }
-export function pilot(i, guided = false) {
+export function pilot(i, guided = false, recording = null) {
   const path = course(i)
+  const source = guided ? null : controls(path.duration, recording)
   const state = {
     path,
     guided,
+    replay: !!recording,
     t: 0,
     alt: 9,
     side: 0,
@@ -173,7 +176,8 @@ export function pilot(i, guided = false) {
     state.z = z
   }
   function advance(dt, axes = {}) {
-    let left = Math.min(dt, path.duration - state.t)
+    if (source) source.step(dt, axes, tick)
+    let left = source ? 0 : Math.min(dt, path.duration - state.t)
     while (left > 1e-10) {
       const h = Math.min(left, 1 / 120)
       tick(h, axes)
@@ -185,5 +189,5 @@ export function pilot(i, guided = false) {
     }
     return state
   }
-  return { state, advance }
+  return { state, advance, recording: () => source?.export() ?? null }
 }

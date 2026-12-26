@@ -36,6 +36,8 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
     finished = false,
     nod = 0,
     first = true,
+    held = false,
+    rate = 1,
     tourNumber = 0
   const input = new Set()
   let pointer = null,
@@ -73,6 +75,11 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
    <small id="range"></small>
  </div>
  <div id="flightHint" hidden></div>
+ <div id="airTimeline" class="glass" hidden>
+   <button id="airHold"></button>
+   <input id="airScrub" type="range" min="0" value="0" step="0.05" aria-label="回放进度" title="拖动回看任意时刻">
+   <button id="airRate" title="切换回放速度" aria-label="切换回放速度">1×</button>
+ </div>
  <div id="flightActions">
    <button class="glass round" id="airView" title="切换镜头 (C)" aria-label="切换镜头">${svg(icons.view)}</button>
    <button class="glass round" id="airPhoto" title="拍照 (P)" aria-label="拍照">${svg(icons.photo)}</button>
@@ -116,6 +123,39 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
   }
   const marks = $('#gateMarks')
   for (let j = 0; j < gateCount; j++) marks.appendChild(document.createElement('i'))
+  const timeline = $('#airTimeline'),
+    scrub = $('#airScrub')
+  const replayButton = () =>
+    trip.reels[chosen] ? '<button data-fly="replay">' + svg(icons.play) + '最佳回放</button>' : ''
+  function hold(value) {
+    held = value
+    const b = $('#airHold')
+    b.title = held ? '继续回放' : '定格回放'
+    b.setAttribute('aria-label', b.title)
+    b.innerHTML = svg(held ? icons.play : icons.pause)
+    if (held) status = ''
+  }
+  const outcome = (r) => (!r ? '' : r.perfect ? 'star' : r.hit ? 'hit' : 'miss')
+  function seek(t) {
+    if (!simulation?.state.replay) return
+    hold(true)
+    simulation = pilot(chosen, false, trip.reels[chosen])
+    const f = simulation.advance(clamp(t, 0, simulation.state.path.duration - 0.01))
+    for (let i = 0; i < gateCount; i++) marks.children[i].className = outcome(f.results[i])
+    finished = false
+    first = true
+    nod = 0
+    flightState = null
+  }
+  scrub.oninput = () => seek(+scrub.value)
+  $('#airHold').onclick = () => {
+    if (finished) start(false, 0, true)
+    else hold(!held)
+  }
+  $('#airRate').onclick = () => {
+    rate = rate === 1 ? 0.5 : rate === 0.5 ? 2 : 1
+    $('#airRate').textContent = rate + '×'
+  }
   function menu(i = trip.state().route.i) {
     chosen = i
     const a = routes[chosen],
@@ -148,7 +188,7 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
     <p>自动起降。用方向键、WASD 或拖动屏幕瞄准信封。穿环 70 分，正中 100 分。</p>
     <div class="awardLine"><span>铜翼 900 · 银翼 1500 · 金翼 2100</span><strong>金翼 ${gold} / 24</strong></div>
     <nav><button data-fly="start" class="accent">${svg(ear)} 亲自操控</button>
-    <button data-fly="tour">本站观光</button><button data-fly="grand">连飞 24 站</button><button data-fly="log">飞行日志</button></nav>
+    ${replayButton()}<button data-fly="tour">本站观光</button><button data-fly="grand">连飞 24 站</button><button data-fly="log">飞行日志</button></nav>
     <small>从选定航线起飞。全程连飞约 35 分钟，观光不计分。主线进度保留。</small>
    </div>`,
     )
@@ -164,11 +204,19 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
     $('#stick div').style.transform = 'translate(' + dx * 68 + '%,' + -dy * 68 + '%)'
   }
   button.onclick = () => menu()
-  function start(guided, number = 0) {
+  function start(guided, number = 0, replay = false) {
     tourNumber = number
     trip.save()
     releaseControls()
-    simulation = pilot(chosen, guided)
+    simulation = pilot(chosen, guided, replay ? trip.reels[chosen] : null)
+    readoutKey = null
+    veil.style.opacity = 0
+    hold(false)
+    rate = 1
+    timeline.hidden = !replay
+    scrub.max = simulation.state.path.duration
+    scrub.value = 0
+    $('#airRate').textContent = '1×'
     first = true
     finished = false
     nod = 0
@@ -181,8 +229,9 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
     $('#arrived').hidden = true
     layer.hidden = false
     $('#airName').textContent = routes[chosen].name
-    $('#airView').hidden = !guided
-    $('#stick').hidden = $('#flightAim').hidden = $('#points').hidden = guided
+    $('#airView').hidden = !guided && !replay
+    $('#stick').hidden = $('#flightAim').hidden = guided || replay
+    $('#points').hidden = guided
     $('#airSound').innerHTML = svg(sound.enabled ? icons.sound : icons.mute)
     $('#flightFeedback').hidden = true
     for (const item of marks.children) item.className = ''
@@ -210,7 +259,7 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
       '飞行暂停',
       `<div class="airMenu">
    <p>${routes[chosen].name}　·　${time(f.t)} / ${time(f.path.duration)}　·　已穿过 ${f.hits} 环</p>
-   <p>${f.guided ? '按 C 切换跟随、侧翼、高空或巡航镜头。按 P 拍照。' : '拖动或按方向键飞行。让左下角的圆环套住白色箭头，瞄准信封。'}</p>
+   <p>${f.replay ? '拖动进度条即可定格。按 C 切换镜头，按 P 拍照。点击倍速按钮可慢放或快进。' : f.guided ? '按 C 切换跟随、侧翼、高空或巡航镜头。按 P 拍照。' : '拖动或按方向键飞行。让左下角的圆环套住白色箭头，瞄准信封。'}</p>
    <nav><button data-fly="resume" class="accent">继续飞行</button>
    <button data-fly="again">重新开始</button><button data-fly="menu">选择航线</button>
    <button data-fly="return">回到骑行</button></nav>
@@ -219,10 +268,10 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
   }
   function summary() {
     const f = simulation.state
-    const record = !f.guided && trip.logFlight(chosen, f.score)
+    const record = !f.guided && !f.replay && trip.logFlight(chosen, f.score, simulation.recording())
     const next = (chosen + 1) % routes.length
     hud.show(
-      tourNumber === 24 ? '环岛观光完成' : f.guided ? '观光结束' : '飞行完成',
+      tourNumber === 24 ? '环岛观光完成' : f.replay ? '回放结束' : f.guided ? '观光结束' : '飞行完成',
       `
   <div class="airMenu">
     <div class="airIntro">
@@ -233,7 +282,8 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
     </div>
     <p>${tourNumber === 24 ? '24 站全部抵达，飞越 576 道邮环。' : f.guided ? '已完成本次观光飞行。' : `穿过 ${f.hits} / 24 环　·　命中中心 ${f.perfect} 次　·　最长连击 ${f.bestStreak}`}</p>
     <div class="gateReport">${f.results.map((r, i) => `<span class="${r.perfect ? 'star' : r.hit ? 'hit' : 'miss'}" title="第 ${i + 1} 环">${r.perfect ? '★' : r.hit ? '✓' : '–'}</span>`).join('')}</div>
-    <nav><button class="accent" data-fly="next">下一站 · ${routes[next].name}</button><button data-fly="start">${f.guided ? '亲自操控' : '再试一次'}</button>
+    <nav><button class="accent" data-fly="next">下一站 · ${routes[next].name}</button><button data-fly="start">${f.guided || f.replay ? '亲自操控' : '再试一次'}</button>
+    ${replayButton()}
     <button data-fly="menu">选择航线</button><button data-fly="return">回到骑行</button></nav>
   </div>`,
     )
@@ -260,6 +310,9 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
       case 'tour':
         start(true)
         break
+      case 'replay':
+        start(false, 0, true)
+        break
       case 'log':
         showFlightLog()
         break
@@ -273,7 +326,7 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
         start(true, 1)
         break
       case 'again':
-        start(guided, tourNumber)
+        start(guided, tourNumber, simulation.state.replay)
         break
       case 'next':
         chosen = (chosen + 1) % routes.length
@@ -295,9 +348,9 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
     noticeT = simulation.state.t + duration
   }
   function view() {
-    if (!simulation.state.guided) return
+    if (!simulation.state.guided && !simulation.state.replay) return
     shot = (shot + 1) % 4
-    note(perspectives[shot] + '镜头')
+    if (!held) note(perspectives[shot] + '镜头')
   }
   function photo() {
     if (!flightState) return
@@ -336,6 +389,7 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
     }
     if (e.target.closest?.('button') && e.key === 'Enter') return
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'a', 'd', 'w', 's'].includes(key)) {
+      if (simulation.state.replay || simulation.state.guided) return
       e.preventDefault()
       input.add(key)
       return
@@ -365,7 +419,14 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
   window.addEventListener('blur', releaseControls)
   document.addEventListener('visibilitychange', releaseControls)
   layer.onpointerdown = (e) => {
-    if (!simulation || simulation.state.guided || e.target.closest('button') || pointer) return
+    if (
+      !simulation ||
+      simulation.state.guided ||
+      simulation.state.replay ||
+      e.target.closest('button') ||
+      pointer
+    )
+      return
     const pad = $('#stick').getBoundingClientRect()
     const onStick = e.target.closest('#stick')
     pointer = {
@@ -399,12 +460,13 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
     const c = f.path,
       next = c.gates[f.index]
     const meter = $('#flightAim')
-    const manual = !f.guided
-    const key = [c.i, Math.floor(f.t), f.index, f.streak, f.score, f.guided].join('.')
+    const manual = !f.guided && !f.replay
+    if (f.replay && !held) scrub.value = f.t
+    const key = [c.i, Math.floor(f.t), f.index, f.streak, f.score, f.guided, f.replay].join('.')
     if (key !== readoutKey) {
       readoutKey = key
       $('#airTime').textContent =
-        (tourNumber ? num(tourNumber) + '/24' : manual ? '飞邮' : '观光') +
+        (tourNumber ? num(tourNumber) + '/24' : manual ? '飞邮' : f.replay ? '回放' : '观光') +
         ' · ' +
         time(f.t) +
         ' / ' +
@@ -430,7 +492,7 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
             : manual
               ? '方向键或拖动 · 瞄准信封'
               : '观光飞行 · C 切换镜头'
-    hint.hidden = (f.t > 11.4 && f.t < c.last) || f.t > c.land + 0.5
+    hint.hidden = f.replay || (f.t > 11.4 && f.t < c.last) || f.t > c.land + 0.5
     const feedback = $('#flightFeedback')
     feedback.hidden = !status || f.t > noticeT
     if (!feedback.hidden) feedback.textContent = status
@@ -448,30 +510,34 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
     }
   }
   function draw(dt, invalidated) {
-    const frozen = hud.open || finished
-    if (frozen && !invalidated) {
+    const frozen = hud.open || finished || held
+    if (frozen && !invalidated && !first) {
       sound.tick(0, false, false)
       return
     }
     const was = simulation.state.index
-    const f = simulation.advance(frozen || first ? 0 : dt, axes())
+    const f = simulation.advance(frozen || first ? 0 : dt * rate, axes())
     first = false
     const s = segment(f.path, f.t)
     s.altitude = f.y
     s.lateral = f.z
     s.run = f
     flightState = s
-    nod = Math.max(0, nod - dt * 1.8)
+    nod = Math.max(0, nod - (frozen ? 0 : dt * rate * 1.8))
     if (f.index > was) {
       const hit = f.results.at(-1)
       if (hit.hit) {
         sound.gate(hit.perfect)
         nod = 0.79
       }
-      marks.children[was].className = hit.perfect ? 'star' : hit.hit ? 'hit' : 'miss'
+      marks.children[was].className = outcome(hit)
       if (!f.guided) note(hit.perfect ? '精准 +100' : hit.hit ? '穿环 +70' : '错过一环', 0.93)
     }
-    if (!f.guided) moveKnob(clamp(axes().z, -1, 1), clamp(axes().y, -1, 1))
+    if (!f.guided && !f.replay) moveKnob(clamp(axes().z, -1, 1), clamp(axes().y, -1, 1))
+    if (f.replay) {
+      const gate = f.results.at(-1)
+      nod = gate?.hit ? Math.max(0, 0.79 - (f.t - gate.at) * 1.8) : 0
+    }
     pose(s, f.t, -s.d * 0.625 - 0.9, trip.outfit, Math.sin(nod * Math.PI), f)
     trackingCamera(camera, f, shot)
     landscape(s, f.t, options.light)

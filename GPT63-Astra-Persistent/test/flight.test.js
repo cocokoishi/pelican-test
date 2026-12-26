@@ -73,3 +73,58 @@ test('Air scores merge into old postal saves without advancing or replacing the 
   assert.equal(current.records[21], 2300)
   assert.equal(current.progress, 348)
 })
+
+import { unpack } from '../src/flight/recording.js'
+test('Touch and keyboard recordings reproduce every gate and the same flight pose at different render rates', () => {
+  for (const i of [0, 4, 14, 23]) {
+    const run = pilot(i)
+    let frames = 0
+    while (!run.state.done) {
+      const dt = [1 / 60, 1 / 33, 0.205, 1 / 150][frames % 4]
+      const continuous = i >= 14
+      const input = continuous
+        ? { y: Math.sin(frames ** 2 * 3), z: Math.cos(frames ** 2 * 7) }
+        : { z: frames % 73 < 6 ? 1 : 0, y: frames % 37 < 5 ? -1 : 0 }
+      run.advance(dt, input)
+      frames++
+    }
+    const record = run.recording()
+    assert.ok(record)
+    assert.ok(record.length < 33000)
+    assert.ok(unpack(record, run.state.path.duration))
+    const playback = pilot(i, false, record)
+    while (!playback.state.done) playback.advance(0.15)
+    assert.equal(playback.state.score, run.state.score)
+    assert.deepEqual(playback.state.results, run.state.results)
+    const snap = pilot(i, false, record).advance(42.66)
+    const realtime = pilot(i, false, record)
+    for (let f = 0; f < 4266; f++) realtime.advance(0.01)
+    for (const key of ['y', 'z', 'roll', 'yaw', 'pitch', 'index'])
+      assert.equal(snap[key], realtime.state[key])
+  }
+  assert.equal(unpack('Pbad', 120), null)
+  assert.equal(unpack('R' + btoa(String.fromCharCode(0, 0, 0)), 121), null)
+})
+test('Personal best and its replay stay paired across sessions and old save imports', () => {
+  const values = new Map()
+  globalThis.localStorage = { getItem: (k) => values.get(k), setItem: (k, v) => values.set(k, v) }
+  const trip = journey()
+  const a = pilot(0)
+  a.advance(110)
+  const rec = a.recording()
+  assert.equal(rec[0], 'R')
+  assert.ok(trip.logFlight(0, a.state.score, rec))
+  assert.equal(journey().reels[0], rec)
+  const older = JSON.parse(trip.exportSave())
+  delete older.reels
+  older.flights[0] = 10
+  const loaded = journey()
+  assert.ok(loaded.importSave(JSON.stringify(older)))
+  assert.equal(loaded.reels[0], rec)
+  const fresh = JSON.parse(trip.exportSave())
+  fresh.reels[0] = 'not-valid'
+  fresh.flights[0] = 2400
+  assert.ok(loaded.importSave(JSON.stringify(fresh)))
+  assert.equal(loaded.records[0], 2400)
+  assert.equal(loaded.reels[0], null)
+})

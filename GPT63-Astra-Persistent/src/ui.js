@@ -77,7 +77,7 @@ export function ui(trip, options, sound) {
       const file = pick.files[0]
       if (!file) return
       try {
-        if (file.size > 5300000 || !trip.importSave(await file.text())) throw Error()
+        if (file.size > 6200000 || !trip.importSave(await file.text())) throw Error()
         options.changeRoute()
         status.textContent = '已合并，当前里程 ' + (trip.progress / 1000).toFixed(2) + ' km'
       } catch {

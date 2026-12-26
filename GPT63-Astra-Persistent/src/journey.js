@@ -1,4 +1,5 @@
-import { MAX_SCORE } from './flight/course.js'
+import { unpack } from './flight/recording.js'
+import { MAX_SCORE, course } from './flight/course.js'
 import { routes, LEG, SPEED, total, moment } from './routes.js'
 const key = 'pelican-coast-v1'
 const bounded = (n, max) => (Number.isFinite(n) ? Math.max(0, Math.min(n, max)) : 0)
@@ -29,14 +30,20 @@ export function journey() {
     saved = {}
   }
   const records = routes.map(() => 0)
-  function mergeFlights(scores) {
+  const reels = routes.map(() => null)
+  function mergeFlights(scores, input) {
     if (!Array.isArray(scores)) return
     records.forEach((score, i) => {
       const n = scores[i]
-      if (Number.isInteger(n) && n > score && n <= MAX_SCORE) records[i] = n
+      if (!Number.isInteger(n) || n < score || n > MAX_SCORE || n <= 0) return
+      if (n > score) {
+        records[i] = n
+        reels[i] = null
+      }
+      if (!reels[i] && Array.isArray(input) && unpack(input[i], course(i).duration)) reels[i] = input[i]
     })
   }
-  mergeFlights(saved.flights)
+  mergeFlights(saved.flights, saved.reels)
   const stamps = restore(saved.stamps),
     gold = restore(saved.gold)
   for (const id of gold) stamps.add(id)
@@ -58,7 +65,14 @@ export function journey() {
   let lastSaved = progress,
     outfit = Math.floor(bounded(saved.outfit, 8))
   function snapshot() {
-    return { distance: progress, stamps: [...stamps], gold: [...gold], outfit, flights: [...records] }
+    return {
+      distance: progress,
+      stamps: [...stamps],
+      gold: [...gold],
+      outfit,
+      flights: [...records],
+      reels: [...reels],
+    }
   }
   function storeShot(i, src) {
     portraits[i] = src
@@ -84,7 +98,8 @@ export function journey() {
           gold.add(id)
           stamps.add(id)
         }
-        mergeFlights(disk.flights)
+        mergeFlights(disk.flights, disk.reels)
+        merged.reels = [...reels]
         merged.flights = [...records]
         merged.stamps = [...stamps]
         merged.gold = [...gold]
@@ -157,16 +172,20 @@ export function journey() {
     unlocked,
     portraits,
     records,
-    logFlight(i, score) {
+    reels,
+    logFlight(i, score, recording = null) {
       if (
         !Number.isInteger(i) ||
         i < 0 ||
         i >= routes.length ||
         !Number.isInteger(score) ||
         score > MAX_SCORE ||
-        score <= records[i]
+        score <= 0 ||
+        score < records[i] ||
+        (score === records[i] && (reels[i] || !recording))
       )
         return false
+      reels[i] = unpack(recording, course(i).duration) ? recording : null
       records[i] = score
       save()
       return true
@@ -175,7 +194,7 @@ export function journey() {
       return JSON.stringify({ format: key, ...snapshot(), portraits })
     },
     importSave(text) {
-      if (typeof text !== 'string' || text.length > 5300000) return false
+      if (typeof text !== 'string' || text.length > 6200000) return false
       let obj
       try {
         obj = JSON.parse(text)
@@ -194,7 +213,7 @@ export function journey() {
         !obj.portraits.every((v) => v === null || jpg(v))
       )
         return false
-      mergeFlights(obj.flights)
+      mergeFlights(obj.flights, obj.reels)
       progress = Math.max(progress, obj.distance)
       for (const id of obj.stamps) stamps.add(id)
       for (const id of obj.gold) {

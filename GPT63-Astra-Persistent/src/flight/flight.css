@@ -546,3 +546,62 @@ body.airClean #air {
     grid-template-columns: 1fr 1fr;
   }
 }
+#airTimeline {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: var(--bottom);
+  padding: 6px 12px 6px 6px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(460px, 52vw);
+}
+#airHold {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--orange);
+  color: white;
+}
+#airHold svg {
+  width: 18px;
+}
+#airRate {
+  height: 36px;
+  min-width: 44px;
+  padding: 0 4px;
+  font: 17px Ride;
+  border-radius: 18px;
+  color: var(--navy);
+  background: #dce8ed;
+}
+#airScrub {
+  margin: 0;
+  min-width: 0;
+  flex: 1;
+  height: 38px;
+  accent-color: #ff572c;
+  cursor: ew-resize;
+  touch-action: none;
+}
+@media (max-width: 670px) {
+  #airTimeline {
+    width: auto;
+    left: var(--edge);
+    right: calc(var(--edge) + 106px);
+    transform: none;
+    gap: 7px;
+    padding: 4px 7px 4px 4px;
+  }
+  #airHold {
+    width: 36px;
+    height: 36px;
+  }
+  #airRate {
+    min-width: 37px;
+    font-size: 14px;
+    height: 31px;
+  }
+}
