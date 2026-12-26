@@ -39,6 +39,12 @@ export function racer(id, d, z = 0) {
     airMeters: 0,
     launch: 0,
     high: 0,
+    rampFlight: false,
+    airTarget: false,
+    buffered: 0,
+    queueDir: 0,
+    lastLine: -1,
+    lineTime: -1,
     glide: 0,
     landed: 8,
     landing: 0,
@@ -65,10 +71,11 @@ export function racer(id, d, z = 0) {
     slide: 0,
     attack: 0,
     wasBoost: false,
+    released: true,
     sprint: 0,
   }
 }
-function launch(p, vy, ramp, manual, on) {
+function launch(p, vy, ramp, manual, on, perfect = false) {
   p.air = true
   p.airTime = 0
   p.airMeters = 0
@@ -76,6 +83,9 @@ function launch(p, vy, ramp, manual, on) {
   p.landing = 0
   p.vy = vy + p.v * slopeAt(p.d, p.lane)
   p.launch = vy
+  p.rampFlight = !!ramp
+  p.airTarget = false
+  p.buffered = 0
   p.pump = 0
   p.high = p.lift
   p.flips = 0
@@ -83,10 +93,33 @@ function launch(p, vy, ramp, manual, on) {
   p.glide = 0
   p.ramp = null
   p.hopped = manual ? 0.17 : 0
-  on('lift', p, { ramp, manual, v: vy })
+  on('lift', p, { ramp, manual, perfect, v: vy })
+}
+export function preloadRange(p) {
+  return clamp(0.692 * p.v, timingWindow, 26.41)
+}
+export function canPreload(p) {
+  const mark = p.next
+  return (
+    !p.air &&
+    mark?.type === 'ramp' &&
+    mark.at - p.d <= preloadRange(p) &&
+    Math.abs(mark.z - p.lane) < mark.width * 0.5
+  )
+}
+function flightLeft(p) {
+  const localV = p.vy - p.v * slopeAt(p.d, p.lane)
+  return (localV + Math.sqrt(Math.max(0, localV * localV + 2 * gravity * p.lift))) / gravity
 }
 export function canTrick(p) {
-  return p.air && !p.spin && p.airTime > 0.089 && p.lift > 0.397 && p.flips < 2
+  return (
+    p.air &&
+    !p.spin &&
+    p.airTime > 0.089 &&
+    p.lift > 0.397 &&
+    p.flips < (p.rampFlight ? 2 : 1) &&
+    flightLeft(p) >= 0.682
+  )
 }
 // Release then press again to tuck. A direction chooses a barrel roll,
 // neutral input brings the front wheel over the rider for a backflip.
@@ -94,22 +127,33 @@ export function jump(p, direction = 0, on = noEvent) {
   if (p.d >= total || p.stun > 0.49) return false
   if (!p.air) {
     const mark = p.next
-    if (
-      mark?.type === 'ramp' &&
-      mark.at - p.d < timingWindow &&
-      Math.abs(mark.z - p.lane) < mark.width * 0.5
-    ) {
-      p.pump = 1
-      on('preload', p, { mark })
+    if (canPreload(p)) {
+      p.pump = mark.at - p.d < 0.317 * p.v ? 1.23 : 1
+      on('preload', p, { mark, perfect: p.pump > 1 })
       return true
     }
-    launch(p, 5.87 + 0.037 * p.v, false, true, on)
+    // A quick rebound gets both wheels off the ground, but a fully loaded
+    // hop needs a little distance on the road after the preceding jump.
+    const loaded = smooth(0, 0.614, p.landed)
+    p.v = Math.max(7.77, p.v * (0.924 + 0.076 * loaded))
+    launch(p, (4.681 + 0.021 * p.v) * (0.837 + 0.163 * loaded), false, true, on)
     return true
   }
-  if (!canTrick(p)) return false
-  const localV = p.vy - p.v * slopeAt(p.d, p.lane)
-  const time = (localV + Math.sqrt(localV * localV + 2 * gravity * p.lift)) / gravity
-  if (time < 0.682) return false
+  if (!canTrick(p)) {
+    // A second press in the first few frames of takeoff or just before the
+    // previous rotation finishes belongs to that flight, never the next one.
+    if (
+      (!p.spin && p.airTime < 0.117) ||
+      (p.spin && p.rampFlight && p.flips === 0 && p.spin.age > p.spin.duration - 0.142)
+    ) {
+      p.buffered = 0.164
+      p.queueDir = direction
+      return true
+    }
+    return false
+  }
+  const time = flightLeft(p)
+  p.buffered = 0
   p.spin = {
     dir: Math.abs(direction) > 0.35 ? Math.sign(direction) : 0,
     age: 0,
@@ -128,10 +172,20 @@ function landing(p, on) {
   p.landing = clamp(speed * 0.091, 0.34, 1.12)
   p.vy = 0
   p.spin = null
-  if (p.flips || p.high > 1.8) {
-    if (skill) p.burst = Math.max(p.burst, p.flips ? 0.776 : 0.324)
-    on('touch', p, { speed, skill, flips: p.flips, meters: p.airMeters, high: p.high })
+  p.buffered = 0
+  const linked = p.rampFlight || p.airTarget
+  if (p.flips || p.high > 1.8 || linked) {
+    const perfect =
+      linked &&
+      skill &&
+      Math.abs(p.heading) < 0.046 &&
+      Math.abs(p.lateral) < 1.517 &&
+      Math.abs(p.lean) < 0.368
+    if (skill && linked) p.burst = Math.max(p.burst, (p.flips ? 0.799 : 0.339) + (perfect ? 0.302 : 0))
+    on('touch', p, { speed, skill, perfect, linked, flips: p.flips, meters: p.airMeters, high: p.high })
   }
+  p.rampFlight = false
+  p.airTarget = false
   p.airTime = 0
   p.airMeters = 0
   p.flips = 0
@@ -142,7 +196,8 @@ function landing(p, on) {
 function pedal(p, dt, control) {
   const air = p.air
   const brake = control.brake && !air
-  const start = control.boost && p.energy > 3
+  const start = control.boost && p.energy > (p.released ? 2.97 : 9.81)
+  p.released = !control.boost
   const charging = (p.charged ? control.boost && p.energy > 0.01 : start) && !brake && p.stun < 0.06
   p.charged = !!charging
   p.energy = clamp(p.energy + dt * (charging ? -16.8 : control.boost ? 1.18 : 2.61 + 5.83 * p.draft), 0, 100)
@@ -215,7 +270,7 @@ function aerial(p, dt, control, surface, on) {
       p.flips++
       p.tricks++
       p.spin = null
-      on('trick', p, { dir: f.dir, count: p.flips })
+      on('trick', p, { dir: f.dir, count: p.flips, linked: p.rampFlight || p.airTarget })
     } else {
       const barrier = 0.769 * sin(Math.PI * u)
       if (p.lift < barrier) {
@@ -242,6 +297,10 @@ function aerial(p, dt, control, surface, on) {
       }
     }
   }
+  if (p.buffered > 0) {
+    p.buffered = Math.max(0, p.buffered - dt)
+    if (canTrick(p)) jump(p, p.queueDir, on)
+  }
   if (p.lift <= 0) {
     landing(p, on)
     p.y = surface
@@ -258,6 +317,7 @@ function vertical(p, dt, control, on) {
     p.lift = p.y - track
   } else {
     p.ramp = ramp
+    if (!p.pump && control.jump && canPreload(p)) p.pump = 0.716
     p.y = track + height
     p.lift = height
     p.vy = 0
@@ -277,12 +337,14 @@ export function passes(entry, lane, y, air) {
   if (entry.type === 'hurdle') return off < entry.width * 0.5 + 0.191 && y < 0.791
   return off < entry.width * 0.5
 }
-function cross(p, item, on) {
+function cross(p, item, on, crossingTime) {
   const hit = passes(item, p.lane, p.lift, p.air)
   const offset = Math.abs(item.z - p.lane)
   const variant = item.type
   if (variant === 'line') {
-    on('line', p, { mark: item })
+    p.lastLine = item.at
+    p.lineTime = crossingTime
+    on('line', p, { mark: item, at: crossingTime })
     return
   }
   if (variant === 'hurdle') {
@@ -293,12 +355,16 @@ function cross(p, item, on) {
       p.shove = (item.z < p.lane ? 1 : -1) * 18.54
       p.burst = 0
       on('impact', p, { mark: item })
-    } else if (offset < item.width * 0.5 + 1.03) on('clear', p, { mark: item, above: p.lift > 0.79 })
+    } else if (offset < item.width * 0.5 + 1.03) {
+      if (p.air && p.lift > 0.79) p.airTarget = true
+      on('clear', p, { mark: item, above: p.lift > 0.79 })
+    }
     return
   }
   if (variant === 'ramp') {
     if (item.cut) {
       p.crossing = breakwater(item)
+      p.airTarget = true
       p.v = Math.max(18.86, p.v)
       if (p.air && p.lift > item.rise + 0.137) {
         p.vy = Math.max(p.vy, 3.31)
@@ -307,10 +373,18 @@ function cross(p, item, on) {
     }
     if (hit && (!p.air || p.lift <= item.rise + 0.137)) {
       const pumped = p.pump > 0.5
+      const perfect = p.pump > 1.1
       p.pitch = Math.atan(rampSlopeAtLip(item))
       p.lift = item.rise
       p.y = roadY(p.d, p.lane) + item.rise
-      launch(p, 7.345 + p.v * 0.038 + item.rise * 0.627 + (pumped ? 2.35 : 0), true, pumped, on)
+      launch(
+        p,
+        7.345 + p.v * 0.038 + item.rise * 0.627 + (pumped ? 2.35 : 0) + (perfect ? 0.56 : 0),
+        true,
+        pumped,
+        on,
+        perfect,
+      )
     } else p.pump = 0
     return
   }
@@ -319,7 +393,10 @@ function cross(p, item, on) {
       p.burst = Math.max(p.burst, 1.35)
       p.v = Math.min(ceiling, p.v + 3.16)
     }
-    on(variant, p, { mark: item, perfect: offset < item.width * 0.158 })
+    const perfect = offset < item.width * 0.158
+    if (variant === 'air') p.airTarget = true
+    if (variant === 'gate' && perfect) p.burst = Math.max(p.burst, 0.369)
+    on(variant, p, { mark: item, perfect })
   } else on('wide', p, { mark: item })
 }
 const rampSlopeAtLip = (item) => (1.907 * item.rise) / item.length
@@ -332,13 +409,14 @@ export function stepRider(p, dt, control = {}, on = noEvent) {
   if (p.d >= total) return
   pedal(p, dt, control)
   turn(p, dt, control, on)
+  const from = p.d
   const step = Math.min(total - p.d, p.v * dt)
   p.d += step
   p.odometer += Math.hypot(step, p.lateral * dt)
   vertical(p, dt, control, on)
   while (p.next && p.next.at <= p.d) {
     const hit = p.next
-    cross(p, hit, on)
+    cross(p, hit, on, p.clock - dt + (hit.at - from) / p.v)
     p.next = nextMark(hit.at)
   }
 }

@@ -1,6 +1,6 @@
 import { clamp, smooth } from '../lib/space.js'
 import { digits, total, splitLength } from '../race/course.js'
-import { canTrick } from '../race/motion.js'
+import { canTrick, canPreload } from '../race/motion.js'
 import { controls } from './input.js'
 import { setIcon, engrave } from './icons.js'
 
@@ -295,8 +295,10 @@ export function view({ game, book, sound, canvas, mark }) {
     rewardEnd = s.clock + (bad ? 1.036 : 1.42)
     let what = message[type]
     if (type === 'trick') what = (details.count > 1 ? '双重' : '') + (details.dir ? '侧滚' : '后空翻')
-    else if (type === 'gate' && details.perfect) what = '完美穿旗'
-    else if (type === 'touch') what = '落地加速'
+    else if (type === 'launch' && details.perfect) what = '完美起跳'
+    else if (type === 'gate' && details.perfect)
+      what = details.streak > 1 ? '连穿 ' + details.streak + ' 门' : '完美穿旗'
+    else if (type === 'touch') what = details.perfect ? '完美落地' : '落地加速'
     text('stunt', what)
     text('plus', bad ? '' : '+' + printable(details.points))
     $('reward').classList.toggle('bad', bad)
@@ -350,9 +352,12 @@ export function view({ game, book, sound, canvas, mark }) {
     } else if (atRamp && s.pump > 0.3) {
       tag = '蓄力'
       detail = '保持路线'
-    } else if (atRamp && Math.abs(goal) <= next.width * 0.5) {
+    } else if (atRamp && canPreload(s)) {
       tag = '跳台'
       detail = jump + '助跳'
+    } else if (atRamp) {
+      tag = '跳台'
+      detail = Math.abs(goal) < next.width * 0.5 ? '对准箭头' : goal > 0 ? '向右靠' : '向左靠'
     } else if (s.air && roll && s.tricks < 3) {
       tag = '空中'
       detail = touch ? '再点一次翻转' : '再按空格翻转'
@@ -379,7 +384,7 @@ export function view({ game, book, sound, canvas, mark }) {
       s.spin ? '翻转中' : s.air ? (roll ? '再按翻转' : '按住展翼') : s.pump ? '蓄力中' : '起跳展翼',
     )
     text('brakeText', s.air ? '俯冲' : '刹车')
-    $('jump').classList.toggle('call', warning || atRamp || roll)
+    $('jump').classList.toggle('call', warning || (canPreload(s) && !s.pump) || roll)
   }
   const marks = [...q('#ruler i')]
   function paint() {

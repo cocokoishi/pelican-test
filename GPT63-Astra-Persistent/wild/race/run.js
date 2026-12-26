@@ -39,6 +39,9 @@ function init(book) {
     draftTime: 0,
     rideTime: 0,
     highSpeed: 0,
+    lastFree: -500,
+    lastFlipDir: null,
+    gateStreak: 0,
   })
 }
 export function race(book, notice = () => {}) {
@@ -64,16 +67,21 @@ export function race(book, notice = () => {}) {
     s.multiplier = 1
     s.comboTimer = 0
   }
-  function line(mark) {
-    const time = s.clock - s.splitAt
-    const rank = 1 + s.pack.reduce((n, b) => n + Number(b.d >= mark.at), 0)
+  function line(mark, at) {
+    const time = at - s.splitAt
+    const rank =
+      1 +
+      s.pack.reduce(
+        (n, b) => n + Number(b.lastLine > mark.at || (b.lastLine === mark.at && b.lineTime < at)),
+        0,
+      )
     if (rank === 1) s.medals++
     const prize = [0, 3000, 1600, 850, 350][rank]
     s.points += prize
     s.score += prize
     const improved = book.record(s.split, s.score, s.points, rank, time, s.medals, s.peak)
     fire('line', { index: s.split, points: prize, round: s.points, rank, time, improved })
-    s.splitAt = s.clock
+    s.splitAt = at
     s.points = 0
     s.split++
     s.energy = Math.min(100, s.energy + 40)
@@ -89,7 +97,7 @@ export function race(book, notice = () => {}) {
         s.launchCam = data.ramp ? 1 : 0.38
         s.impulse = 1
         fire(type, data)
-        if (data.manual && data.ramp) reward('launch', 550, 17)
+        if (data.manual && data.ramp) reward('launch', data.perfect ? 925 : 550, data.perfect ? 20 : 17, data)
         break
       case 'air':
         s.gateTime = s.clock
@@ -100,7 +108,13 @@ export function race(book, notice = () => {}) {
         break
       case 'gate':
         s.gateTime = s.clock
-        reward('gate', data.perfect ? 450 : 240, 17, data)
+        s.gateStreak = data.perfect ? s.gateStreak + 1 : 0
+        reward(
+          'gate',
+          data.perfect ? 450 + Math.min(5, s.gateStreak - 1) * 75 : 240,
+          data.perfect ? 18 : 14,
+          { ...data, streak: s.gateStreak },
+        )
         break
       case 'pad':
         s.flash = 1
@@ -110,16 +124,33 @@ export function race(book, notice = () => {}) {
       case 'touch': {
         const value = Math.ceil(data.meters * 2.7) * (data.flips + 1)
         s.impulse = -0.832
-        if (data.skill && data.meters >= 25) reward('touch', value + 90, 9, data)
-        else fire('touch', data)
+        if (data.skill && data.linked && data.meters >= 25) {
+          if (data.perfect) s.flash = Math.max(s.flash, 0.436)
+          reward('touch', value + (data.perfect ? 325 : 90), data.perfect ? 13 : 8, data)
+        } else fire('touch', data)
         break
       }
       case 'clear':
         reward(data.above ? 'vault' : 'skim', data.above ? 445 : 585, 15, data)
         break
-      case 'trick':
-        reward('trick', 850 * data.count, 17, data)
+      case 'trick': {
+        // A line through a jump or obstacle can be chained and refuels the
+        // sprint. Repeated ground hops never provide unlimited boost.
+        const fresh = s.d - s.lastFree >= 127
+        const varied = s.lastFlipDir != null && s.lastFlipDir !== data.dir
+        if (data.linked) reward('trick', 850 * data.count + (varied ? 310 : 0), 17, { ...data, varied })
+        else if (fresh) {
+          s.lastFree = s.d
+          reward('trick', varied ? 390 : 295, 4, data)
+        } else {
+          const points = varied ? 95 : 45
+          s.score += points
+          s.points += points
+          fire('trick', { ...data, points })
+        }
+        s.lastFlipDir = data.dir
         break
+      }
       case 'spin':
         s.spinTime = s.clock
         fire(type, data)
@@ -129,6 +160,7 @@ export function race(book, notice = () => {}) {
         break
       case 'impact':
         drop()
+        s.gateStreak = 0
         s.hitTime = s.clock
         s.hitId = data.mark.id
         s.impulse = -1
@@ -139,9 +171,10 @@ export function race(book, notice = () => {}) {
         break
       case 'wide':
         s.comboTimer = Math.min(1.019, s.comboTimer)
+        s.gateStreak = 0
         break
       case 'line':
-        line(data.mark)
+        line(data.mark, data.at)
         break
       default:
         fire(type, data)
