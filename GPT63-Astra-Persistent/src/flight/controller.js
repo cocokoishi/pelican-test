@@ -1,3 +1,5 @@
+import banners from './banners.json' with { type: 'json' }
+import { passport } from '../passport.js'
 import { pilot, course, rank, clamp, gateAt, gateCount, segment } from './course.js'
 import { trackingCamera, perspectives } from './camera.js'
 import { icons } from '../ui.js'
@@ -33,7 +35,8 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
     noticeT = 0,
     finished = false,
     nod = 0,
-    first = true
+    first = true,
+    tourNumber = 0
   const input = new Set()
   let pointer = null,
     z = 0,
@@ -76,6 +79,41 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
    <div id="stick" role="img" aria-label="拖动操纵飞行方向"><div></div></div>
  </div>`
   document.body.appendChild(layer)
+  const veil = document.createElement('div')
+  veil.id = 'airVeil'
+  document.body.appendChild(veil)
+  function showFlightLog() {
+    hud.show(
+      '飞行日志',
+      `<nav><button data-fly="choose">回到选站</button><button class="accent" data-fly="export">下载成绩海报</button></nav>
+   <p>点击任一站可查看航线。记录各站最高分，满分 2400。</p>
+   ${regions
+     .map(
+       (region, j) => `<h3>${num(j + 1)}　${region.name}</h3><div class="grid">
+   ${routes
+     .slice(j * 3, j * 3 + 3)
+     .map(
+       (r) =>
+         `<button class="tile ${chosen === r.i ? 'current' : ''}" data-fly="select" data-to="${r.i}"><strong>${r.name}</strong><small>${stars(rank(trip.records[r.i]))}</small><small>${trip.records[r.i]} 分</small></button>`,
+     )
+     .join('')}</div>`,
+     )
+     .join('')}`,
+    )
+  }
+  async function printScores() {
+    hud.show('成绩海报', '<p>正在整理飞行纪录…</p>')
+    try {
+      const data = await passport(trip, banners[routes[chosen].region])
+      if (!dialog.open || $('h2').textContent !== '成绩海报') return
+      hud.show(
+        '成绩海报',
+        `<img class="snapshot" alt="飞行成绩海报" src="${data}"><nav><button data-fly="log">返回日志</button><a href="${data}" download="Pelican-飞行日志.jpg">下载成绩海报 ↓</a></nav>`,
+      )
+    } catch {
+      hud.show('成绩海报', '<p>无法制作成绩海报，请尝试重新打开日志。</p>')
+    }
+  }
   const marks = $('#gateMarks')
   for (let j = 0; j < gateCount; j++) marks.appendChild(document.createElement('i'))
   function menu(i = trip.state().route.i) {
@@ -89,7 +127,7 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
       `
    <div class="airMenu">
     <div class="airIntro">
-     <img src="${cards[i]}" alt="${a.name}">
+     <img src="${banners[region]}" alt="${regions[region].name}">
      <div><small>AIR MAIL　·　${num(i + 1)} / 24</small>
      <b>${a.name}</b><span>${regions[region].name}　·　${time(c.duration)}　·　${((c.duration * c.speed) / 1000).toFixed(2)} km</span>
      <span>${stars(rank(trip.records[i]))}　最佳 ${trip.records[i]}</span></div>
@@ -110,8 +148,8 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
     <p>自动起降。用方向键、WASD 或拖动屏幕瞄准信封。穿环 70 分，正中 100 分。</p>
     <div class="awardLine"><span>铜翼 900 · 银翼 1500 · 金翼 2100</span><strong>金翼 ${gold} / 24</strong></div>
     <nav><button data-fly="start" class="accent">${svg(ear)} 亲自操控</button>
-    <button data-fly="tour">自动观光</button><button data-fly="return">回到骑行</button></nav>
-    <small>观光不计分。两种模式都会保留原有骑行进度。</small>
+    <button data-fly="tour">本站观光</button><button data-fly="grand">连飞 24 站</button><button data-fly="log">飞行日志</button></nav>
+    <small>从选定航线起飞。全程连飞约 35 分钟，观光不计分。主线进度保留。</small>
    </div>`,
     )
   }
@@ -126,7 +164,8 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
     $('#stick div').style.transform = 'translate(' + dx * 68 + '%,' + -dy * 68 + '%)'
   }
   button.onclick = () => menu()
-  function start(guided) {
+  function start(guided, number = 0) {
+    tourNumber = number
     trip.save()
     releaseControls()
     simulation = pilot(chosen, guided)
@@ -134,7 +173,7 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
     finished = false
     nod = 0
     status = ''
-    shot = guided ? 3 : 0
+    if (number < 2) shot = guided ? 3 : 0
     flightState = null
     document.body.classList.remove('clean', 'airClean')
     $('header').hidden = $('footer').hidden = false
@@ -152,6 +191,7 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
   function back() {
     releaseControls()
     simulation = null
+    veil.style.opacity = 0
     layer.hidden = true
     document.body.classList.remove('flying', 'airClean')
     camera.fov = 30
@@ -182,16 +222,16 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
     const record = !f.guided && trip.logFlight(chosen, f.score)
     const next = (chosen + 1) % routes.length
     hud.show(
-      f.guided ? '观光结束' : '飞行完成',
+      tourNumber === 24 ? '环岛观光完成' : f.guided ? '观光结束' : '飞行完成',
       `
   <div class="airMenu">
     <div class="airIntro">
-     <img src="${cards[chosen]}" alt="">
+     <img src="${banners[routes[chosen].region]}" alt="">
      <div><small>${routes[chosen].name}　·　${time(f.t)}</small><b>${f.guided ? '顺利降落' : f.score + ' 分　' + awards[rank(f.score)]}</b>
        <span>${f.guided ? '可以尝试亲自操控' : stars(rank(f.score)) + '　' + (record ? '个人新纪录' : '最佳 ' + trip.records[chosen])}</span>
      </div>
     </div>
-    <p>${f.guided ? '已完成本次观光飞行。' : `穿过 ${f.hits} / 24 环　·　命中中心 ${f.perfect} 次　·　最长连击 ${f.bestStreak}`}</p>
+    <p>${tourNumber === 24 ? '24 站全部抵达，飞越 576 道邮环。' : f.guided ? '已完成本次观光飞行。' : `穿过 ${f.hits} / 24 环　·　命中中心 ${f.perfect} 次　·　最长连击 ${f.bestStreak}`}</p>
     <div class="gateReport">${f.results.map((r, i) => `<span class="${r.perfect ? 'star' : r.hit ? 'hit' : 'miss'}" title="第 ${i + 1} 环">${r.perfect ? '★' : r.hit ? '✓' : '–'}</span>`).join('')}</div>
     <nav><button class="accent" data-fly="next">下一站 · ${routes[next].name}</button><button data-fly="start">${f.guided ? '亲自操控' : '再试一次'}</button>
     <button data-fly="menu">选择航线</button><button data-fly="return">回到骑行</button></nav>
@@ -220,8 +260,20 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
       case 'tour':
         start(true)
         break
+      case 'log':
+        showFlightLog()
+        break
+      case 'export':
+        printScores()
+        break
+      case 'choose':
+        menu(chosen)
+        break
+      case 'grand':
+        start(true, 1)
+        break
       case 'again':
-        start(guided)
+        start(guided, tourNumber)
         break
       case 'next':
         chosen = (chosen + 1) % routes.length
@@ -282,7 +334,7 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
       }
       return
     }
-    if (e.target.closest('button') && e.key === 'Enter') return
+    if (e.target.closest?.('button') && e.key === 'Enter') return
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'a', 'd', 'w', 's'].includes(key)) {
       e.preventDefault()
       input.add(key)
@@ -351,7 +403,12 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
     const key = [c.i, Math.floor(f.t), f.index, f.streak, f.score, f.guided].join('.')
     if (key !== readoutKey) {
       readoutKey = key
-      $('#airTime').textContent = (manual ? '飞邮' : '观光') + ' · ' + time(f.t) + ' / ' + time(c.duration)
+      $('#airTime').textContent =
+        (tourNumber ? num(tourNumber) + '/24' : manual ? '飞邮' : '观光') +
+        ' · ' +
+        time(f.t) +
+        ' / ' +
+        time(c.duration)
       $('#points').textContent = f.score + ' 分'
       $('#gateCount').innerHTML =
         svg(target) +
@@ -420,8 +477,16 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
     landscape(s, f.t, options.light)
     readout(f)
     sound.tick(f.t, !frozen, ![2, 3, 5].includes(s.route.region), f.spread)
+    const fadeIn = tourNumber > 1 ? Math.max(0, 1 - f.t / 0.58) : 0
+    const fadeOut = tourNumber && tourNumber < 24 ? Math.max(0, 1 - (f.path.duration - f.t) / 0.58) : 0
+    veil.style.opacity = Math.max(fadeIn, fadeOut)
     renderer.render(scene, camera)
     if (f.done && !finished) {
+      if (tourNumber > 0 && tourNumber < routes.length) {
+        chosen = (chosen + 1) % routes.length
+        start(true, tourNumber + 1)
+        return
+      }
       finished = true
       summary()
     }

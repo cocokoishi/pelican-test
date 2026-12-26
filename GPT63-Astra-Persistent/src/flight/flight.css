@@ -512,3 +512,37 @@ body.airClean #air {
     display: none;
   }
 }
+#airVeil {
+  position: fixed;
+  inset: 0;
+  background: #112c47;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+#content .airIntro img {
+  height: 216px;
+  object-position: 65% 55%;
+}
+@media (max-width: 620px) {
+  #content .airIntro img {
+    height: 145px;
+    object-position: center;
+  }
+  #content .airMenu nav {
+    gap: 6px;
+  }
+  #content .airMenu nav button {
+    font-size: 12px;
+    padding: 10px 8px;
+  }
+  #content .airMenu nav button svg {
+    display: none;
+  }
+}
+@media (max-width: 365px) {
+  #content .airMenu nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}

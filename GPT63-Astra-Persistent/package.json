@@ -11,7 +11,10 @@
     "posters": "node scripts/check-posters.mjs",
     "flight": "node scripts/check-flight.mjs",
     "gallery": "node scripts/flight-gallery.mjs",
-    "airfilm": "node scripts/air-film.mjs"
+    "airfilm": "node scripts/air-film.mjs",
+    "tour": "node scripts/check-tour.mjs",
+    "aircards": "node scripts/air-cards.mjs",
+    "mail": "node scripts/check-mail.mjs"
   },
   "dependencies": {
     "three": "0.180.0"
