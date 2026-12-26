@@ -31,7 +31,8 @@ export function controls(canvas, hooks) {
     buttons = new Map(),
     keyset = new Set()
   let gamepadState = {},
-    gamepadId = null
+    gamepadId = null,
+    mode = window.matchMedia('(pointer:coarse)').matches ? 'touch' : 'keys'
   const read = (key) => keyset.has(key) || !!gamepadState[key]
   const side = () => Number(read('right')) - Number(read('left'))
   const heading = () => Math.max(-1, Math.min(1, side() || gamepadState.axis || 0))
@@ -71,6 +72,7 @@ export function controls(canvas, hooks) {
     button.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return
       e.preventDefault()
+      mode = e.pointerType === 'touch' ? 'touch' : 'keys'
       button.setPointerCapture(e.pointerId)
       engage()
       change(e.pointerId, button.dataset.key)
@@ -87,6 +89,7 @@ export function controls(canvas, hooks) {
   document.addEventListener('click', (e) => {
     const hit = e.target.closest('[data-act]')
     if (!hit || hit.disabled) return
+    if (e.pointerType === 'touch') mode = 'touch'
     if (e.detail > 0) hit.blur()
     action(hit.dataset.act)
   })
@@ -99,11 +102,12 @@ export function controls(canvas, hooks) {
     if (!what && !use) return
     e.preventDefault()
     if (e.repeat) return
+    if (what || !['pause', 'resume'].includes(use)) mode = 'keys'
     if (use) {
       action(use)
       return
     }
-    if (!free() && what === 'jump') {
+    if (!free() && document.body.dataset.mode !== 'loading' && what === 'jump') {
       action('resume')
       return
     }
@@ -120,6 +124,7 @@ export function controls(canvas, hooks) {
     e.preventDefault()
     if (clearMode()) return
     if (!free()) return
+    mode = e.pointerType === 'touch' ? 'touch' : 'keys'
     canvas.setPointerCapture(e.pointerId)
     engage()
     const start = { x: e.clientX, y: e.clientY, turn: e.button === 2, slide: false }
@@ -182,6 +187,7 @@ export function controls(canvas, hooks) {
       pause: pushed(9),
       camera: pushed(3),
     }
+    if (Object.values(value).some(Boolean)) mode = 'pad'
     if (value.pause && !gamepadState.pause) action('pause')
     if (value.camera && !gamepadState.camera) action('camera')
     const started = value.jump && !gamepadState.jump
@@ -198,9 +204,49 @@ export function controls(canvas, hooks) {
   window.addEventListener('gamepaddisconnected', (e) => {
     if (e.gamepad.index === gamepadId) {
       gamepadId = null
+      if (mode === 'pad') mode = window.matchMedia('(pointer:coarse)').matches ? 'touch' : 'keys'
       gamepadState = {}
       highlight()
     }
   })
-  return { empty, pad }
+  let lastFeedback = -1
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
+  function pulse(event, detail = {}) {
+    if (mode !== 'pad' || gamepadId == null || calm.matches) return
+    const pad = navigator.getGamepads?.()[gamepadId]
+    const unit = pad?.vibrationActuator
+    if (!unit?.playEffect) return
+    const feedback = {
+      boost: [138, 0.122, 0.416],
+      pad: [167, 0.31, 0.437],
+      touch: [103, clampImpact(detail.speed), 0.266],
+      grind: [141, 0.167, 0.26],
+      impact: [238, 0.61, 0.558],
+      gate: [63, 0.019, 0.192],
+      air: [87, 0.066, 0.266],
+      line: [248, 0.46, 0.294],
+    }[event]
+    const now = performance.now()
+    if (!feedback || now - lastFeedback < 63) return
+    lastFeedback = now
+    const [duration, strongMagnitude, weakMagnitude] = feedback
+    try {
+      unit
+        .playEffect('dual-rumble', { duration, startDelay: 0, strongMagnitude, weakMagnitude })
+        ?.catch?.(() => {})
+    } catch {
+      /* Some pads only expose a single frequency actuator. */
+    }
+  }
+  return {
+    empty,
+    pad,
+    pulse,
+    get mode() {
+      return mode
+    },
+  }
+}
+function clampImpact(speed) {
+  return Math.min(0.687, Math.max(0.134, (speed || 3) * 0.051))
 }

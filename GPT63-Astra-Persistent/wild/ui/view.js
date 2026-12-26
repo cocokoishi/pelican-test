@@ -1,6 +1,7 @@
 import { clamp, smooth } from '../lib/space.js'
 import { digits, total, splitLength } from '../race/course.js'
 import { canTrick, canPreload } from '../race/motion.js'
+import { listControls, timecode, gap, shortScore } from './guide.js'
 import { controls } from './input.js'
 import { setIcon, engrave } from './icons.js'
 
@@ -55,7 +56,8 @@ export function view({ game, book, sound, canvas, mark }) {
     priority = 0,
     priorityEnd = 0,
     timeReset = 0
-  let cueKey = '',
+  let device = '',
+    cueKey = '',
     slide = 0,
     lastAudio = '',
     interacted = false,
@@ -134,6 +136,9 @@ export function view({ game, book, sound, canvas, mark }) {
       }
     },
   })
+  function mode() {
+    return input.mode === 'pad' ? 'pad' : coarse.matches || input.mode === 'touch' ? 'touch' : 'keys'
+  }
   function overlay() {
     const end = s.phase === 'finish'
     const panel = s.pause || end
@@ -143,6 +148,7 @@ export function view({ game, book, sound, canvas, mark }) {
       body.removeAttribute('data-clean')
       hide('reveal', true)
       input.empty()
+      listControls($('guide'), mode())
       sound.quiet()
       text('stageName', s.route.area.name + ' / ' + s.route.name)
       text('title', end ? '全程冲线' : '比赛暂停')
@@ -158,7 +164,7 @@ export function view({ game, book, sound, canvas, mark }) {
           s.medals +
           ' 次领跑冲线',
       )
-      const storage = book.canSave ? '已过计时线会自动保存。' : '这次浏览器未开放自动保存。'
+      const storage = book.canSave ? '通过计时线后自动保存。' : '这次浏览器未开放自动保存。'
       text(
         'checkpoint',
         end
@@ -311,10 +317,14 @@ export function view({ game, book, sound, canvas, mark }) {
   }
   function event(kind, state, extra) {
     sound.effect(kind, extra)
+    input.pulse(kind, extra)
     if (message[kind]) celebrate(kind, extra)
     if (kind === 'line') {
       text('place', extra.rank === 1 ? '率先冲线' : '第 ' + extra.rank + ' 名冲线')
       text('splitScore', extra.time.toFixed(2) + ' 秒　+' + printable(extra.points))
+      const pb = extra.improved && extra.best > 0
+      hide('pb', !pb)
+      if (pb) text('pb', '刷新纪录  −' + (extra.best - extra.time).toFixed(2) + ' 秒')
       flagEnd = s.clock + 2.62
     }
     if (kind === 'coast') toast(s.route.area.name + ' · ' + s.route.name, 2341)
@@ -333,9 +343,10 @@ export function view({ game, book, sound, canvas, mark }) {
   function hint() {
     const next = s.next
     const remains = (next?.at ?? total) - s.d
-    const touch = coarse.matches || innerWidth <= 703
-    const boost = touch ? '按住冲刺' : '按住 W 冲刺'
-    const jump = touch ? '点起跳' : '按空格'
+    const pad = device === 'pad'
+    const touch = !pad && (device === 'touch' || innerWidth <= 703)
+    const boost = pad ? '扣住 RT 冲刺' : touch ? '按住冲刺' : '按住 W 冲刺'
+    const jump = pad ? '按 A' : touch ? '点起跳' : '按空格'
     const roll = canTrick(s) && !s.flips && (s.vy > 0 || s.lift > 4.43)
     const goal = next ? next.z - s.lane : 0
     const atRamp = next?.type === 'ramp' && remains < 37 && !s.air
@@ -360,16 +371,19 @@ export function view({ game, book, sound, canvas, mark }) {
       detail = Math.abs(goal) < next.width * 0.5 ? '对准箭头' : goal > 0 ? '向右靠' : '向左靠'
     } else if (s.air && roll && s.tricks < 3) {
       tag = '空中'
-      detail = touch ? '再点一次翻转' : '再按空格翻转'
+      detail = pad ? '再按 A 翻转' : touch ? '再点一次翻转' : '再按空格翻转'
     } else if (remains < 53 && next?.type === 'gate' && Math.abs(goal) > 0.934 && s.since < 36) {
       tag = goal > 0 ? '向右' : '向左'
       detail = '穿过金色旗门'
     } else if (s.since < 9 && !s.air && !interacted) {
       tag = '超车'
       detail = boost
+    } else if (s.draft > 0.662 && s.energy > 18 && !s.charged && !s.air && s.since < 58) {
+      tag = '尾流'
+      detail = boost
     } else if (next?.type === 'line' && remains < 120) {
       tag = '计时线'
-      detail = '还剩 ' + Math.ceil(remains) + ' 米'
+      detail = s.energy > 5 && !s.charged ? boost : '还剩 ' + Math.ceil(remains) + ' 米'
     }
     const key = tag + detail
     if (cueKey !== key) {
@@ -389,13 +403,31 @@ export function view({ game, book, sound, canvas, mark }) {
   const marks = [...q('#ruler i')]
   function paint() {
     if (!stage || s.pause || s.phase === 'finish') return
+    if (device !== mode()) {
+      device = mode()
+      body.dataset.controller = device
+      const face = device === 'pad'
+      for (const [selector, key] of [
+        ['turbo', face ? 'RT' : 'W'],
+        ['brake', face ? 'LT' : 'S'],
+        ['jump', face ? 'A' : '空格'],
+      ]) {
+        $(selector).querySelector('kbd').textContent = key
+      }
+    }
     text('speed', Math.round(s.v * 3.6))
     text('level', Math.round(s.energy))
     text('position', s.rank)
     text('venue', s.route.name)
     text('order', digits(s.route.i + 1))
     text('distance', printable(game.left) + ' m')
-    text('points', printable(s.score))
+    text('points', shortScore(s.score, innerWidth < 788))
+    $('tally').classList.toggle('large', s.score >= 100000)
+    text('clock', timecode(s.clock - s.splitAt))
+    text('delta', gap(s))
+    $('delta').classList.toggle('ahead', s.rank === 1)
+    hide('chainTime', s.count < 1)
+    if (s.count) fill('remain', s.comboTimer / 5.219)
     text('multiplier', '× ' + s.multiplier)
     text('chain', s.count > 0 ? s.count + ' 连击' : '总分')
     text('charge', s.draft > 0.43 ? '尾流充能' : s.charged ? '冲刺中' : s.energy < 3 ? '蓄能中' : '冲刺能量')
@@ -411,6 +443,7 @@ export function view({ game, book, sound, canvas, mark }) {
     hide('reward', s.clock >= rewardEnd)
     hide('split', s.clock >= flagEnd)
     if (!clean) hint()
+    body.toggleAttribute('data-crossed', s.clock < flagEnd)
   }
   function getControls() {
     const result = input.pad()

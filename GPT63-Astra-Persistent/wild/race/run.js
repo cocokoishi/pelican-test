@@ -79,8 +79,9 @@ export function race(book, notice = () => {}) {
     const prize = [0, 3000, 1600, 850, 350][rank]
     s.points += prize
     s.score += prize
+    const best = book.data.times[s.split]
     const improved = book.record(s.split, s.score, s.points, rank, time, s.medals, s.peak)
-    fire('line', { index: s.split, points: prize, round: s.points, rank, time, improved })
+    fire('line', { index: s.split, points: prize, round: s.points, rank, time, improved, best })
     s.splitAt = at
     s.points = 0
     s.split++

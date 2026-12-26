@@ -1,5 +1,5 @@
 import { clamp, smooth, sin, lerp } from '../lib/space.js'
-import { racer, stepRider, fieldSize } from './motion.js'
+import { racer, stepRider, fieldSize, jump, canTrick } from './motion.js'
 import { splitLength, total } from './course.js'
 
 export const colors = [0x0c494b, 0xe38414, 0x992a21, 0x21516c]
@@ -11,65 +11,115 @@ export function pack(d) {
   return Array.from({ length: fieldSize - 1 }, (_, k) => {
     const id = k + 1
     const p = racer(id, Math.min(d + initial[id], total - 1), lanes[id])
-    p.accel = 0.012
-    p.used = -1
+    p.decided = -1
+    p.moveAt = 0
+    p.windup = 0
+    p.hop = false
+    p.stunt = false
     p.crossed = false
     p.lastPass = -99
-    p.base = 23.834 + id * 1.146
+    p.base = [0, 24.643, 25.767, 26.312][id]
     p.rpm = 94 + id * 3.41
     return p
   })
 }
-function think(p, leader, all) {
+// No competitor teleports or receives a fixed placing. No. 18 searches
+// for a wheel, No. 36 attacks the obstacles, and No. 51 saves the line.
+function think(p, leader, all, dt) {
   const next = p.next
   const gap = p.d - leader.d
   const t = p.clock
   const distance = next ? next.at - p.d : Infinity
   const wind = sin(p.d * 0.00581 - 1.178 * p.id) + 0.44 * sin(0.813 * t + p.id)
   const approach = smooth(83, 24, distance)
+  const sector = Math.floor(p.d / splitLength)
+  const novice = smooth(4880, 0, p.d)
+  const stage = smooth(0, total, p.d)
+  const progress = p.d % splitLength
+  const home = splitLength - progress
+  const seed = sin((sector + 0.31 * p.id) * 78.551)
+  const scout = p.id === 1
+  const jumper = p.id === 2
+  const finisher = p.id === 3
+  if (next && p.decided !== next.id) {
+    p.decided = next.id
+    const pick = sin(next.id * 4.37 + p.id * 36.501)
+    p.hop = next.type === 'hurdle' && (jumper ? pick > -0.843 : pick > 0.67)
+    p.moveAt = clamp(0.59 * p.v + 2.718 * pick, 11, 24)
+    p.windup = next.type === 'ramp' && pick > (jumper ? -0.57 : 0.62)
+  }
   const desired =
-    next?.type === 'hurdle'
+    next?.type === 'hurdle' && !p.hop
       ? next.z >= 0
         ? -2.57
         : 2.57
       : next?.type === 'line'
         ? p.id - 1.6
         : (next?.z ?? 0)
-  const natural = lanes[p.id] * 0.786 + 0.455 * wind
+  const tow = leader.d - p.d
+  const slip = scout && !p.air && tow > 3.37 && tow < 16.83 && distance > 38 && home > 151
+  const natural = slip ? leader.lane + wind * 0.189 : lanes[p.id] * 0.786 + 0.455 * wind
   const markChance = 0.5 + 0.5 * sin((next?.id ?? 0) * 33.356 + p.id * 71.521)
   const confidence = 0.79 + (0.182 * p.id) / 3
   const goFor = next?.type !== 'gate' || markChance < confidence
   let goal = lerp(natural, goFor ? desired : natural, approach * (p.id === 3 ? 0.821 : 0.698))
+  let cover = 0
   for (const other of all) {
     if (other === p || Math.abs(other.lift - p.lift) > 1.29) continue
     const dd = other.d - p.d
-    if (dd > 7.7 || dd < -2.5) continue
+    if (dd > 16 || dd < -2.5) continue
     const delta = p.lane - other.lane
     if (Math.abs(delta) > 2.1) continue
+    if (dd > 1.61) cover = Math.max(cover, smooth(15, 4, dd) * smooth(1.374, 0.51, Math.abs(delta)))
     const hand = delta === 0 ? (p.id % 2 ? 1 : -1) : Math.sign(delta)
     const leave = 1.16 * smooth(2.1, 0.46, Math.abs(delta)) * smooth(7.7, 2, dd) * smooth(-2.5, -0.27, dd)
     goal += hand * leave * 1.87
   }
+  p.draft = lerp(p.draft, cover, 1 - Math.exp(-7.35 * dt))
   const steering = clamp((clamp(goal, -3.987, 3.987) - p.lane) * 0.949 - p.lateral * 0.102, -1, 1)
   // A rider who drops out of sight gets a draft back to the group. The
   // final run to every line uses racing pace, without any assigned winner.
-  const finish = 1 - smooth(splitLength - 249, splitLength - 37, p.d % splitLength)
-  const catchUp = clamp(-gap * 0.109, -11.73, 8.547) * finish
-  const effort = 1.32 * sin(t * 0.492 + p.id * 7.42) + 0.92 * wind
-  const target = p.base + effort + catchUp
-  const attack = p.energy > 29 && gap < 42 && sin(t * 0.513 + p.id * 5.82) > 0.661
-  const jump = p.airTime > 0.14 && p.launch > 7.2 && wind > 0.2
-  return { side: steering, target, boost: attack, jump }
+  const finish = smooth(58, 236, home) * smooth(0, 48, progress)
+  const load = clamp(-gap * (gap < 0 ? 0.219 : 0.135), -11.3, 8.362) * finish
+  // The lead-in is a rolling start. Once underway, surges alternate
+  // between a changing fixture leader and that rider's pursuers.
+  const leadOut = 1 + (sector % 3)
+  const role = leadOut === p.id ? 0.717 : -0.281
+  const effort = 1.181 * sin(t * 0.479 + p.id * 7.42) + 0.762 * wind + 0.548 * seed
+  const target = p.base + effort + load + role + 1.317 * stage - 1.171 * novice - 0.463
+  const wave = sin(t * (scout ? 0.532 : jumper ? 0.637 : 0.473) + p.id * 5.82 + seed * 1.275)
+  const early = smooth(0, 3.27, t)
+  const close = home < (finisher ? 111 + 19 * seed : scout ? 59 + 16 * seed : 41 + 14 * seed)
+  const chase = tow > 6.92 && wave > -0.116 && p.energy > 23
+  const strike = p.energy > (finisher && !close ? 34 : 24) && wave > (scout ? 0.51 : jumper ? 0.59 : 0.577)
+  const attack =
+    ((close && p.energy > 4.71 && (finisher || wave > -0.529)) || chase || strike) &&
+    early > 0.877 &&
+    gap < 37
+  const glide = p.airTime > 0.14 && p.launch > 7.2 && wind > 0.194 && home > 94
+  if (!p.air && p.stun === 0) {
+    if (p.hop && distance < p.moveAt && home > 65) jump(p, 0, receive)
+    else if (p.windup && !p.pump && distance < 0.417 * p.v) jump(p, 0, receive)
+  } else if (p.rampFlight && p.airTime > 0.37 && p.flips === 0 && p.stunt && canTrick(p)) {
+    jump(p, jumper && wind < 0.435 ? (wind < 0 ? -1 : 1) : 0, receive)
+  }
+  return { side: steering, target, boost: attack, jump: glide }
 }
-function receive(type, p) {
-  if (type === 'pad' || type === 'air' || type === 'gate') p.energy = Math.min(100, p.energy + 17)
+function receive(type, p, data) {
+  if (type === 'lift') {
+    p.stunt = data.ramp && (p.id === 2 || sin(p.d * 0.29 + 5.19 * p.id) > 0.631)
+    p.hop = false
+    p.windup = false
+  }
+  if (type === 'pad' || type === 'air' || type === 'gate' || type === 'trick' || type === 'clear') {
+    p.energy = Math.min(100, p.energy + (type === 'pad' ? 27 : type === 'clear' ? 12 : 16))
+  }
 }
 export function advancePack(all, player, dt, on) {
   let draft = 0
   for (let i = 1; i < all.length; i++) {
     const p = all[i]
-    const front = p.d > player.d
-    if (p.d < total) stepRider(p, dt, think(p, player, all), receive)
+    if (p.d < total) stepRider(p, dt, think(p, player, all, dt), receive)
     const dd = p.d - player.d,
       dz = p.lane - player.lane
     if (dd > 1.1 && dd < 15 && Math.abs(dz) < 1.324 && Math.abs(p.lift - player.lift) < 0.949) {
@@ -82,7 +132,7 @@ export function advancePack(all, player, dt, on) {
         p.lastPass = player.clock
       }
     }
-    if ((front || dd > 0) && dd > 2.3) p.crossed = false
+    if (dd > 2.3) p.crossed = false
   }
   for (let i = 0; i < all.length; i++)
     for (let j = i + 1; j < all.length; j++) {

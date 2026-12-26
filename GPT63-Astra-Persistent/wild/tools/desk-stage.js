@@ -89,6 +89,9 @@ function layout() {
       warnings.push(id + ' overflows ' + element.scrollWidth + '/' + element.clientWidth)
   }
   collide('board', 'actions')
+  collide('reward', 'split')
+  collide('aero', 'split')
+  collide('aero', 'reward')
   for (const a of ['actions', 'board']) for (const b of ['split', 'reward', 'aero']) collide(a, b)
   for (const a of ['rpm', 'views']) for (const b of ['pad', 'target']) collide(a, b)
   collide('steering', 'turbo')

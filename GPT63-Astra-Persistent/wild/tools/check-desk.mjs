@@ -128,6 +128,7 @@ try {
     assert.equal(before, s.time)
     assert.ok(s.pause)
     await survey('pause')
+    assert.equal(await page.locator('#guide').getAttribute('data-device'), mobile ? 'touch' : 'keys')
     assert.ok(s.music)
     await click('#scoreButton')
     assert.equal((await tick()).music, false)
@@ -161,6 +162,69 @@ try {
     s = await tick()
     assert.equal(s.d, 0)
     assert.equal(s.mode, 'run')
+    // End-of-race HUD pressure: long area names, changed multiplier,
+    // seven-digit totals, an airborne rider and a newly broken record.
+    await page.evaluate(() => {
+      const test = window.testRace,
+        state = test.app.game.state
+      state.score = 1993725
+      state.multiplier = 12
+      state.count = 139
+      state.comboTimer = 3.775
+      state.route = { ...state.route, name: '热气球山谷' }
+      test.app.ui.event('line', state, { rank: 1, time: 47.368, best: 47.992, points: 3000, improved: true })
+      test.app.ui.event('trick', state, { count: 2, dir: 1, points: 23110 })
+      state.air = true
+      state.airMeters = 138
+      state.airTime = 1.4
+      state.lift = 6
+      test.app.ui.paint()
+    })
+    assert.equal(await visible('#pb'), true)
+    await survey('record')
+    if (!mobile) {
+      const tested = await page.evaluate(() => {
+        const test = window.testRace
+        test.app.game.restart(true)
+        const calls = []
+        const pad = {
+          index: 1,
+          axes: [0, 0],
+          buttons: Array.from({ length: 17 }, () => ({ pressed: false })),
+          vibrationActuator: {
+            playEffect(type, data) {
+              calls.push({ type, ...data })
+              return Promise.resolve()
+            },
+          },
+        }
+        Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [null, pad] })
+        const event = (name) => {
+          const e = new Event(name)
+          Object.defineProperty(e, 'gamepad', { value: pad })
+          window.dispatchEvent(e)
+        }
+        event('gamepadconnected')
+        pad.buttons[7].pressed = true
+        pad.axes[0] = 0.741
+        const state = test.tick(0.41)
+        pad.buttons[7].pressed = false
+        pad.axes[0] = 0
+        pad.buttons[9].pressed = true
+        test.tick(0.02)
+        const guide = document.querySelector('#guide').dataset.device
+        pad.buttons[9].pressed = false
+        test.tick(0.02)
+        pad.buttons[9].pressed = true
+        const resumed = test.tick(0.02)
+        event('gamepaddisconnected')
+        return { calls, state, guide, resumed }
+      })
+      assert.equal(tested.guide, 'pad')
+      assert.ok(tested.state.boost && tested.state.lane > 0.26)
+      assert.equal(tested.resumed.pause, false)
+      assert.ok(tested.calls.some((c) => c.type === 'dual-rumble' && c.duration >= 70))
+    }
     console.log(mobile ? 'Touch' : 'Desktop', 'OK', s)
     await page.close()
   }

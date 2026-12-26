@@ -25,9 +25,10 @@
       <div class="place"><b id="position">4</b><span>/ 4</span></div>
       <div class="district"><div><b id="venue">破浪灯塔</b><span id="order">01</span></div><span id="distance">1,600 m</span><span id="line"> 计时线</span></div>
       <div id="ruler"><b id="bar"></b><i></i><i></i><i></i></div>
+      <div id="raceTime"><time id="clock">0:00.0</time><span id="delta"></span></div>
     </div>
     <div id="actions">
-      <div id="tally"><div><span id="multiplier">× 1</span><b id="points">0</b></div><span id="chain">连击</span></div>
+      <div id="tally"><div><span id="multiplier">× 1</span><b id="points">0</b></div><span id="chain">连击</span><span id="chainTime" hidden><i id="remain"></i></span></div>
       <div id="quick">
         <button data-act="mute" title="打开声音 (M)" aria-label="打开声音"><i data-icon="muted"></i></button>
         <button data-act="pause" title="暂停和操作说明 (Esc)" aria-label="暂停和操作说明"><i data-icon="pause"></i></button>
@@ -45,7 +46,7 @@
     <div id="reward" hidden><b id="stunt"></b><span id="plus"></span></div>
     <div id="aero" hidden><i data-icon="wing"></i><span id="flightMetres"></span></div>
     <div id="target" hidden><b id="cue"></b><span id="hint"></span></div>
-    <section id="split" hidden><strong id="place"></strong><span id="splitScore"></span></section>
+    <section id="split" hidden><strong id="place"></strong><span id="splitScore"></span><span id="pb" hidden></span></section>
   </section>
   <div id="pad" aria-label="骑行操控">
     <div id="steering">
@@ -70,16 +71,7 @@
       </div>
       <div id="explain">
         <p>抢在其他鹈鹕前面冲过计时线。沿金色箭头加速，穿过旗门、超车和做特技都能补充冲刺能量。</p>
-        <dl>
-          <div><dt>← → / A D</dt><dd>转向</dd></div>
-          <div><dt>↑ / W</dt><dd>按住冲刺</dd></div>
-          <div><dt>空格</dt><dd>起跳 · 按住展翼</dd></div>
-          <div><dt>空中再按</dt><dd>后空翻 · 转向时侧滚</dd></div>
-          <div><dt>↓ / S</dt><dd>刹车 · 俯冲</dd></div>
-          <div><dt>Q / C</dt><dd>回头 · 切换镜头</dd></div>
-          <div><dt>B / M</dt><dd>车铃 · 声音</dd></div>
-          <div><dt>H / P</dt><dd>隐藏仪表 · 存照片</dd></div>
-        </dl>
+        <dl id="guide"></dl>
         <p id="checkpoint"></p>
       </div>
       <div class="stop-tools">
