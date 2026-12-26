@@ -35,13 +35,13 @@ function plane(p, c) {
   geometry.computeVertexNormals()
   mesh(p, geometry, white)
 }
-export function model(parent, type) {
+export function model(parent, type, glider = true) {
   const g = group(parent),
     pilot = group(g),
     h = group(pilot, -0.101, 0.704, 0)
   const fur = colors[type]
   const trim = [0xff4e29, 0x127c93, 0x221e33, 0x009886, 0xffcc40, 0xf43d4f, 0x1c70ba, 0xef5077][type]
-  plane(pilot, trim)
+  if (glider) plane(pilot, trim)
   round(pilot, fur, -0.13, 0.306, 0, 0.318, 0.345, 0.29)
   round(pilot, white, 0.089, 0.278, 0, 0.146, 0.251, 0.228)
   round(h, fur, 0, 0, 0, 0.424, 0.41, 0.45)

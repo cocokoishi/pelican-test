@@ -220,6 +220,10 @@ export function terrain(scene, ground) {
     for (const [id, entry] of bank) entry.root.visible = id === r
     const { road, land } = bank.get(r)
     road.forEach((m, i) => (m.position.x = (i - 2) * 24 - (d % 24)))
-    land.forEach((m, i) => (m.position.x = (i - 2) * 50 - ((d * 0.51) % 50)))
+    land.forEach((m, i) => {
+      m.position.x = (i - 2) * 50 - ((d * 0.51) % 50)
+      // Clear the shoulder for passing trains and boats without changing the road width.
+      m.scale.z = 1 + (s.encounter?.focus || 0) * 1.93
+    })
   }
 }

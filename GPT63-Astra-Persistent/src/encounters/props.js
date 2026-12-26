@@ -117,3 +117,18 @@ export function flag(g, x, y, z, w, h, color) {
   piece.material.side = T.DoubleSide
   return piece
 }
+
+const shade = new T.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  vertexShader:
+    'varying vec2 o;void main(){o=(uv-.5)*2.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:
+    'varying vec2 o;void main(){float k=1.-smoothstep(0.,1.,dot(o,o));gl_FragColor=vec4(.18,.12,.17,.39*k*k);}',
+})
+export function contact(group, x, y, z, width, depth) {
+  const m = mesh(group, new T.PlaneGeometry(width, depth), shade, x, y, z)
+  m.rotation.x = -Math.PI * 0.5
+  m.castShadow = m.receiveShadow = false
+  return m
+}

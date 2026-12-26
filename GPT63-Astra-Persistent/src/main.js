@@ -96,7 +96,7 @@ function start(renderer) {
     nod = Math.max(0, nod - dt * 1.7)
     pose(s, t, phase, trip.outfit, Math.sin(nod * Math.PI))
     const encounter = encounterAt(s)
-    if (encounter?.id < 3) s.encounter = encounter
+    if (encounter?.id < 12) s.encounter = encounter
     cam.update(dt, t, mailFraming(s), s.encounter)
     const { night, inFrame } = landscape(s, t, options.light)
     options.inFrame = s.inFrame = inFrame

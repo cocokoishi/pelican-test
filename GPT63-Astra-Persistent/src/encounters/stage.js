@@ -1,6 +1,22 @@
+import { caravan, arches, train } from './desert.js'
+import { butterflies, pinwheels, dragon } from './meadow.js'
+import { citrus, rooftop, aqueduct } from './islands.js'
 import { group } from '../shape.js'
 import { dolphins, regatta, whales } from './coast.js'
-const scenes = [dolphins, regatta, whales]
+const scenes = [
+  dolphins,
+  regatta,
+  whales,
+  citrus,
+  rooftop,
+  aqueduct,
+  butterflies,
+  pinwheels,
+  dragon,
+  caravan,
+  arches,
+  train,
+]
 export function encounters(scene) {
   const cache = new Map()
   let last
