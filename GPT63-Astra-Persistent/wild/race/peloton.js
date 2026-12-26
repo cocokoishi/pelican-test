@@ -120,11 +120,14 @@ function receive(type, p, data) {
 }
 export function advancePack(all, player, dt, on) {
   let draft = 0
+  let arrivals
   player.wheel = 0
   player.grace = 0
   for (let i = 1; i < all.length; i++) {
     const p = all[i]
+    const before = p.lastLine
     if (p.d < total) stepRider(p, dt, think(p, player, all, dt), receive)
+    if (p.lastLine !== before) (arrivals ??= []).push(p)
     const dd = p.d - player.d,
       dz = p.lane - player.lane
     draft = Math.max(draft, follow(player, p, dt, dd, dz))
@@ -140,6 +143,10 @@ export function advancePack(all, player, dt, on) {
       player.wheel = Math.max(player.wheel, p.wheel)
       player.grace = Math.max(player.grace, p.grace)
     }
+  }
+  if (arrivals) {
+    arrivals.sort((a, b) => a.lineTime - b.lineTime || a.id - b.id)
+    for (const rider of arrivals) on('arrival', rider, { at: rider.lastLine, clock: rider.lineTime })
   }
   for (let i = 0; i < all.length; i++)
     for (let j = i + 1; j < all.length; j++) {

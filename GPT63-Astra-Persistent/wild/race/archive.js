@@ -1,4 +1,5 @@
 import { splits, splitLength } from './course.js'
+import { classification, readSeries } from './league.js'
 export const saveKey = 'astra-breakwater-runner-v1'
 const valid = (v, high = 1e12) => (Number.isFinite(v) && v >= 0 && v <= high ? v : 0)
 function snapshot(value) {
@@ -12,9 +13,24 @@ function snapshot(value) {
   const times = Array.from({ length: splits }, (_, i) => valid(input?.times?.[i], 3600))
   const points = Array.from({ length: splits }, (_, i) => Math.trunc(valid(input?.points?.[i])))
   const places = Array.from({ length: splits }, (_, i) => Math.trunc(valid(input?.places?.[i], 4)))
+  const checkpoint = Math.floor(valid(input?.checkpoint, splits - 1))
+  const previous =
+    input?.previous && Array.isArray(input.previous.results)
+      ? {
+          score: Math.floor(valid(input.previous.score)),
+          medals: Math.floor(valid(input.previous.medals, splits)),
+          peak: Math.floor(valid(input.previous.peak)),
+          results: readSeries(input.previous.results, splits),
+        }
+      : null
   return {
     version: 1,
-    checkpoint: Math.floor(valid(input?.checkpoint, splits - 1)),
+    checkpoint,
+    results: readSeries(input?.results, checkpoint),
+    previous,
+    fastest: valid(input?.fastest, 3600 * splits),
+    titles: Math.floor(valid(input?.titles)),
+    peak: Math.floor(valid(input?.peak)),
     score: Math.floor(valid(input?.score)),
     medals: Math.floor(valid(input?.medals, splits)),
     streak: Math.floor(valid(input?.streak)),
@@ -55,12 +71,21 @@ export function archive(storage) {
     data.points[i] = Math.max(points, data.points[i])
     data.record = Math.max(data.record, score)
     data.streak = Math.max(chain, data.streak)
+    data.peak = Math.max(chain, data.peak)
     data.score = score
     data.checkpoint = i + 1
     data.medals = medals
     if (data.checkpoint === splits) {
       data.runs++
       data.best = Math.max(score, data.best)
+      const board = classification(data.results)
+      if (board.complete) {
+        if (board.rider.place === 1) data.titles++
+        if (!data.fastest || board.seconds < data.fastest) data.fastest = board.seconds
+      }
+      data.previous = { results: data.results, score, medals, peak: data.peak }
+      data.results = []
+      data.peak = 0
       data.checkpoint = 0
       data.score = 0
       data.medals = 0
@@ -74,6 +99,8 @@ export function archive(storage) {
     save()
   }
   function clearRun() {
+    data.peak = 0
+    data.results = []
     data.checkpoint = 0
     data.score = 0
     data.medals = 0

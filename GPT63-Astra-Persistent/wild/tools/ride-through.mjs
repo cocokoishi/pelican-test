@@ -22,6 +22,7 @@ const stats = {
   lines: 0,
   finish: 0,
 }
+const wins=[0,0,0,0]
 const places = [0, 0, 0, 0],
   regions = new Set()
 let cumulative = 0,
@@ -48,6 +49,15 @@ const game = race(book, (type, s, data) => {
   assert.ok(data.rank > 0 && data.rank <= 4)
   assert.ok(Number.isFinite(data.time) && data.time >= splitLength / ceiling && data.time < 101)
   places[data.rank - 1]++
+  const fastest = s.all
+    .filter(p=>p.lastLine===s.lastLine)
+    .sort((a,b)=>a.lineTime-b.lineTime||a.id-b.id)[0]
+  wins[fastest.id]++
+  assert.equal(data.entry.winner,fastest.id)
+  assert.equal(data.entry.seconds,data.time)
+  assert.equal(data.entry.rank,data.rank)
+  assert.equal(s.cup.count,i+1)
+  for(const row of s.cup.table)assert.equal(row.wins,wins[row.id])
   gold += Number(data.rank === 1)
   cumulative += data.round
   milliseconds += data.time * 1000
@@ -56,6 +66,9 @@ const game = race(book, (type, s, data) => {
   assert.ok(Math.abs(milliseconds / 1000 - s.lineTime) < 0.0001)
   const loaded = archive(browser)
   assert.equal(loaded.at, ((i + 1) % splits) * splitLength)
+  const sheet=i===splits-1?loaded.data.previous.results:loaded.data.results
+  assert.equal(sheet.length,i+1)
+  assert.deepEqual(sheet[i],s.results[i])
   assert.equal(loaded.data.places[i], data.rank)
   assert.equal(loaded.data.times[i], data.time)
   assert.equal(loaded.data.points[i], data.round)
@@ -66,6 +79,8 @@ const game = race(book, (type, s, data) => {
     assert.equal(loaded.data.score, 0)
     assert.equal(loaded.data.best, cumulative)
     assert.equal(loaded.data.runs, 1)
+    assert.equal(loaded.data.fastest,s.cup.seconds)
+    assert.equal(loaded.data.titles,Number(s.cup.rider.place===1))
   }
   if ((i + 1) % 12 === 0) {
     const count = 1 + Math.floor(i / 12)
@@ -133,12 +148,17 @@ assert.equal(s.phase, 'finish')
 assert.equal(regions.size, routes.length)
 assert.ok(s.clock >= 10800)
 assert.equal(gold, places[0])
+assert.equal(wins[0],gold)
+assert.ok(s.cup.complete&&Math.abs(s.cup.seconds-milliseconds*.001)<1e-6)
+assert.equal(book.data.previous.score,s.score)
 assert.ok(places[0] > 0 && places[0] < splits)
 assert.ok(s.highSpeed <= ceiling + 0.00001)
 console.log(
   JSON.stringify({
     stats,
     places,
+    wins,
+    standing:s.cup.rider.place,
     nearby: near / frame,
     seconds: s.clock,
     km: total / 1000,
@@ -153,5 +173,8 @@ game.restart(true)
 assert.equal(game.state.d, 0)
 assert.equal(game.state.phase, 'run')
 assert.equal(book.data.best, cumulative)
+assert.equal(book.data.results.length,0)
+assert.equal(book.data.previous.results.length,splits)
+assert.ok(book.data.fastest>=10800)
 assert.ok(book.data.times.every((t) => t > 0))
 console.log('Restarted with all personal records intact.')

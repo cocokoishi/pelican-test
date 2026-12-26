@@ -2,6 +2,7 @@ import { clamp } from '../lib/space.js'
 import { splitAt, splitLength, routeAt, total } from './course.js'
 import { racer, jump, stepRider, fieldSize } from './motion.js'
 import { completePass } from './wake.js'
+import { classification, raceTiming } from './league.js'
 import { advancePack, pack } from './peloton.js'
 
 export const physicsRate = 120
@@ -23,7 +24,12 @@ function init(book) {
     splitAt: 0,
     medals: book.data.medals,
     count: 0,
-    peak: 0,
+    peak: book.data.peak,
+    results: book.data.results,
+    cup: classification(book.data.results),
+    timing: raceTiming(book.data.results),
+    earlierBest: book.data.fastest,
+    latest: null,
     multiplier: 1,
     flash: 0,
     comboTimer: 0,
@@ -85,8 +91,21 @@ export function race(book, notice = () => {}) {
     s.points += prize
     s.score += prize
     const best = book.data.times[s.split]
+    s.latest = s.timing.player(s.split, mark.at, at, rank, time, s.points, s.pack)
+    const previous = s.cup
+    s.cup = classification(s.results)
     const improved = book.record(s.split, s.score, s.points, rank, time, s.medals, s.peak)
-    fire('line', { index: s.split, points: prize, round: s.points, rank, time, improved, best })
+    fire('line', {
+      index: s.split,
+      points: prize,
+      round: s.points,
+      rank,
+      time,
+      improved,
+      best,
+      entry: s.latest,
+      leaderChanged: previous.count > 0 && previous.table[0].id !== s.cup.table[0].id,
+    })
     s.splitAt = at
     s.points = 0
     s.split++
@@ -99,6 +118,14 @@ export function race(book, notice = () => {}) {
   }
   function action(type, p, data) {
     switch (type) {
+      case 'arrival': {
+        const lead = s.timing.arrival(data.at, p.id, data.clock)
+        if (lead) {
+          book.save()
+          if (lead.entry.gap < 0.377) fire('photo', { ...lead, who: p.id })
+        }
+        break
+      }
       case 'lift':
         s.launchCam = data.ramp ? 1 : 0.38
         s.impulse = 1
