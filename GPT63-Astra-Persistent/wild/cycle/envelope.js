@@ -91,16 +91,6 @@ function addressed() {
     ctx.restore()
     ctx.fillStyle = '#796c5d'
     for (let i = 0; i < 3; i++) ctx.fillRect(482, 490 + i * 98, 786, 2.1)
-    ctx.save()
-    ctx.translate(565, 445)
-    ctx.rotate(-0.033)
-    ctx.font = 'italic 51px serif'
-    ctx.fillStyle = '#292d37'
-    ctx.fillText('The Lighthouse Keeper', 0, 0)
-    ctx.font = 'italic 41px serif'
-    ctx.fillText('Seaward Station', 0, 104)
-    ctx.fillText('Coastal Mail Route', 0, 204)
-    ctx.restore()
     for (let i = 0; i < 66300; i++) {
       ctx.fillStyle = rng() < 0.68 ? 'rgba(71,41,10,.073)' : 'rgba(255,254,236,.117)'
       ctx.fillRect(w * rng(), h * rng(), 1.35 + rng() * 3.7, 0.76 + rng())
@@ -108,7 +98,35 @@ function addressed() {
   })
 }
 
-let printed
+let printed,
+  background,
+  addressee = -1
+export function addressEnvelope(job) {
+  if (!job || !printed?.face.map || job.id === addressee) return
+  const ink = printed.face.map
+  const sheet = ink.image
+  const ctx = sheet.getContext('2d')
+  if (!background) {
+    background = document.createElement('canvas')
+    background.width = sheet.width
+    background.height = sheet.height
+    background.getContext('2d').drawImage(sheet, 0, 0)
+  }
+  ctx.drawImage(background, 0, 0)
+  ctx.save()
+  ctx.translate(557, 443)
+  ctx.rotate(-0.029)
+  ctx.fillStyle = '#2f3029'
+  ctx.font = '700 61px "Astra Serif", "Songti SC", serif'
+  ctx.fillText(job.to + ' 收', 0, 0, 624)
+  ctx.font = '45px "Astra Serif", "Songti SC", serif'
+  ctx.fillText(job.name + ' 邮站', 0, 107, 638)
+  ctx.font = 'italic 39px serif'
+  ctx.fillText('Coastal Mail  /  ' + String(job.id + 1).padStart(3, '0'), 0, 207)
+  ctx.restore()
+  ink.needsUpdate = true
+  addressee = job.id
+}
 export function envelope(parent) {
   if (!printed) {
     printed = {
@@ -116,7 +134,6 @@ export function envelope(parent) {
       paper: new T.MeshStandardMaterial({ color: 0xe6d8bd, roughness: 0.82 }),
       panel: new T.MeshStandardMaterial({ color: 0xf5e7cb, roughness: 0.848 }),
       wax: new T.MeshPhysicalMaterial({ color: 0x922015, roughness: 0.462, clearcoat: 0.417 }),
-      ink: new T.MeshStandardMaterial({ color: 0x3b2c22, roughness: 0.72 }),
     }
   }
   const p = printed
