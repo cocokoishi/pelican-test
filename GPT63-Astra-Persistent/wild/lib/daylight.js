@@ -143,7 +143,21 @@ export function skyUniforms() {
     cloudDrift: { value: 0 },
   }
 }
+// A tight shadow frustum gives millimetre detail at the tyres and beak.
+// Attenuating the outermost band keeps its edges from drawing straight
+// bars on the road as it passes through tall grass and outcrops.
+function shadowBorder() {
+  const source = T.ShaderChunk.shadowmap_pars_fragment
+  if (source.includes('shadowCoverage')) return
+  T.ShaderChunk.shadowmap_pars_fragment = source.replace(
+    'return mix( 1.0, shadow, shadowIntensity );',
+    `vec2 toEdge=.5-abs(shadowCoord.xy-.5);
+    float shadowCoverage=smoothstep(.0,.149,min(toEdge.x,toEdge.y));
+    return mix(1.,shadow,shadowIntensity*shadowCoverage);`,
+  )
+}
 export function daylight(renderer, scene) {
+  shadowBorder()
   const sky = skyUniforms()
   const active = dome(sky, false)
   active.layers.enable(1)

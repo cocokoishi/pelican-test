@@ -1,0 +1,212 @@
+import { T, sin, cos, smooth, attr, grid, wrap, part, group } from '../lib/space.js'
+import { grain } from '../lib/grain.js'
+import { materialPair, packedMaps } from '../lib/pbr.js'
+import { track, centre, shoulder, inland } from './track.js'
+import { sectionLength } from './asphalt.js'
+
+const skins = ['rocky_terrain_02', 'coast_sand_01', 'coast_land_rocks_01', 'grass_ground']
+export const terrainAssets = skins.flatMap((name) => materialPair('land/' + name))
+
+export function terrainHeight(s, outward, side, altitude) {
+  const v = outward
+  const ripple =
+    0.061 * sin(0.55 * s + 0.841 * v) + 0.029 * sin(1.591 * s + 3.68 * v) + 0.022 * cos(2.752 * s - 2.079 * v)
+  const lift = smooth(0, 0.82, v)
+  if (side < 0) {
+    const h = 0.186 + 0.182 * sin(0.311 * s) + 0.091 * cos(0.629 * s)
+    const span = 10.716 + 2.34 * sin(0.089 * s) + 0.627 * cos(0.197 * s) + 1.13 * cos(s * 0.039)
+    const swell = h * lift * (1 - smooth(0.67, 2.28, v)) + 0.071 * smooth(0.073, 0.39, v)
+    const shelf = (altitude + 2.161) * smooth(1.426, span, v)
+    const crag = (0.669 * sin(s * 0.137 + v * 0.873) + 0.372 * cos(0.574 * s - v * 0.338)) * smooth(1, 4, v)
+    return -0.0172 + swell - shelf + ripple * lift + crag - 0.215 * smooth(0.91, 2.718, v)
+  }
+  const cliff = sin(s * 0.0273 + 1.73) * 0.5 + 0.5
+  const hills =
+    2.47 * sin(0.049 * s + 0.102 * v) + 1.69 * cos(0.131 * s - 0.247 * v) + 0.944 * sin(0.299 * s - v * 0.118)
+  const shoulderLift = 0.18 + 0.114 * sin(0.391 * s) + 0.073 * sin(1.291 * s)
+  return (
+    -0.0271 +
+    lift * (ripple + shoulderLift) +
+    (2.35 + cliff * 7.48 + 0.66 * cos(0.157 * s)) * smooth(1.71, 14.37 + cliff * 7.8, v) +
+    smooth(1.91, 19.38, v) * hills +
+    smooth(13, 49, v) * (8.41 + 4.34 * sin(0.094 * s + 0.271 * v) + 0.341 * hills)
+  )
+}
+export function terrainPoint(s, v, side) {
+  const station = track(s)
+  const edge = side > 0 ? inland : shoulder
+  const height = terrainHeight(s, v, side, station.origin.y)
+  return station.locate(edge + v * side, height)
+}
+
+const turfNormal = `
+ vec2 bump=(detail.xy-.5)*2.;
+ normal=normalize(tbn*normalize(vec3(bump*vec2(.763,-.763),sqrt(max(.04,1.-dot(bump,bump))))));
+`
+function terrainSurface() {
+  const rock = packedMaps('land/coast_land_rocks_01')
+  const grit = packedMaps('land/coast_sand_01')
+  const grass = packedMaps('land/grass_ground')
+  const uniforms = {
+    plates: { value: rock.map },
+    platesN: { value: rock.normalMap },
+    shingle: { value: grit.map },
+    shingleN: { value: grit.normalMap },
+    lawn: { value: grass.map },
+    lawnN: { value: grass.normalMap },
+    loamNoise: { value: grain() },
+    winter: { value: 0 },
+    dried: { value: 0 },
+    rain: { value: 0 },
+  }
+  const m = new T.MeshStandardMaterial({
+    name: 'Verge and escarpment',
+    ...packedMaps('land/rocky_terrain_02'),
+    side: T.DoubleSide,
+    color: 0xffffff,
+    metalness: 0,
+  })
+  m.customProgramCacheKey = () => 'headland-material'
+  m.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms)
+    const varying = 'varying vec3 vStrata;\n'
+    shader.vertexShader =
+      varying +
+      'attribute vec3 strata;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `
+     #include <begin_vertex>
+     vStrata=strata;
+   `,
+      )
+    shader.fragmentShader =
+      varying +
+      `
+    uniform sampler2D plates,platesN,shingle,shingleN,lawn,lawnN,loamNoise;
+    uniform float winter,dried,rain;
+` +
+      shader.fragmentShader
+        .replace(
+          '#include <map_fragment>',
+          `
+       #include <map_fragment>
+       vec2 soilCoord=vStrata.xy;
+       float border=abs(soilCoord.y);
+       float coastal=1.-step(0.,soilCoord.y);
+       vec4 reach=texture2D(loamNoise,soilCoord*vec2(1./384.,.0054));
+       vec4 clump=texture2D(loamNoise,soilCoord*vec2(5./384.,.0193)+reach.xy*.0037);
+       vec4 detailNoise=texture2D(loamNoise,soilCoord*vec2(88./384.,.426)+clump.xz*.0072);
+       float ridge=clamp(.63*reach.x+.22*clump.y+.15*detailNoise.g,0.,1.);
+       float bank=coastal*smoothstep(.73,2.61,border)+(1.-coastal)*smoothstep(1.38,7.73,border);
+       float bare=clamp(.28+ridge-.227*clump.w+.371*bank,.0,1.);
+       float edge=1.-smoothstep(.018,.798,border+.188*clump.b);
+       float rock=smoothstep(.468,.824,bare)*(1.-.77*edge);
+       float meadow=smoothstep(.047,.98,border-.286*detailNoise.b)*(1.-.766*bank)*(1.-dried);
+       float beach=clamp(edge+.58*dried+.612*coastal*smoothstep(4.61,10.73,border),.0,1.);
+       vec2 pathUV=soilCoord/2.+vec2(.0041*clump.y,.00237*reach.x);
+       vec2 sandUV=soilCoord/2.+.017*reach.wx;
+       vec2 outcropUV=soilCoord*.25+vec2(.001*detailNoise.b,.031*reach.y);
+       vec3 turf=texture2D(lawn,pathUV).rgb;
+       vec3 grit=texture2D(shingle,sandUV).rgb;
+       vec3 outcrop=texture2D(plates,outcropUV).rgb;
+       vec3 earth=diffuseColor.rgb*vec3(1.01,.97,1.14);
+       vec3 tone=mix(earth,turf,.661*meadow);
+       tone=mix(tone,outcrop*vec3(.872,.83,.794),rock);
+       tone=mix(tone,grit*vec3(.721,.681,.65),beach*.621);
+       tone*=mix(1.,.67,rain)*(.824+.327*ridge);
+       tone*=mix(vec3(1.),vec3(1.72,.811,.386),dried);
+       float chalk=clamp(winter*(.411+1.16*reach.w+.21*detailNoise.b-.28*bank),.0,.92);
+       diffuseColor.rgb=mix(tone,vec3(.585,.677,.717)*(.821+.26*ridge),chalk);
+       vec3 detail=texture2D(normalMap,vNormalMapUv).rgb;
+       detail=mix(detail,texture2D(lawnN,pathUV).rgb,meadow*.697);
+       detail=mix(detail,texture2D(platesN,outcropUV).rgb,rock);
+       detail=mix(detail,texture2D(shingleN,sandUV).rgb,beach*.671);
+      `,
+        )
+        .replace(
+          '#include <roughnessmap_fragment>',
+          `
+       float roughnessFactor=clamp(.526+.407*detail.b-.211*rain,.219,1.);
+      `,
+        )
+        .replace('#include <normal_fragment_maps>', turfNormal)
+  }
+  return { m, uniforms }
+}
+
+const runouts = [
+  [
+    -0.059, -0.019, 0.037, 0.079, 0.199, 0.357, 0.631, 1.053, 1.38, 1.739, 2.169, 2.768, 3.368, 4.31, 5.17,
+    6.48, 7.41, 8.79, 10.9, 13.5, 16.5,
+  ],
+  [
+    -0.059, -0.019, 0.037, 0.079, 0.199, 0.357, 0.631, 1.053, 1.31, 1.82, 2.78, 3.64, 4.71, 6.09, 7.33, 9.28,
+    11.03, 13.46, 16.51, 20.67, 26.84, 34.82, 46.11, 61.07,
+  ],
+]
+function bedrock(start, side, origin) {
+  const n = 112
+  const rows = runouts[side < 0 ? 0 : 1]
+  const sections = Array.from({ length: n + 1 }, (_, j) => track(start + (sectionLength * j) / n))
+  const surface = [],
+    uv = []
+  const g = grid(
+    (u, v) => {
+      const i = Math.round(u * n),
+        s = start + (i * sectionLength) / n
+      const line = sections[i]
+      const distance = rows[Math.round((rows.length - 1) * v)]
+      const z = (side > 0 ? inland : shoulder) + side * distance
+      const height = terrainHeight(s, distance, side, line.origin.y)
+      const point = line.locate(z, height)
+      const x = wrap(start, 384) + (i * sectionLength) / n
+      surface.push(x, (distance + 0.062) * side, height)
+      uv.push(x / 2, (side * distance + height * 0.13) / 2)
+      return point.sub(origin)
+    },
+    n,
+    rows.length - 1,
+    { flip: side > 0 },
+  )
+  g.setAttribute('strata', attr(surface))
+  g.setAttribute('uv', attr(uv, 2))
+  return g
+}
+
+export function coastline(parent, reach = 5) {
+  const root = group(parent, 'Coastal terraces')
+  const { m, uniforms } = terrainSurface()
+  const pieces = new Map()
+  let last = NaN
+  function place(d, pose, { ice = 0, desert = 0, wet = 0.76 } = {}) {
+    const tile = Math.floor(d / sectionLength)
+    root.position.copy(pose.origin).negate()
+    uniforms.winter.value = ice
+    uniforms.dried.value = desert
+    uniforms.rain.value = wet
+    if (tile === last) return
+    for (const [key, list] of pieces) {
+      if (Math.abs(key - tile) > reach) {
+        for (const mesh of list) {
+          mesh.removeFromParent()
+          mesh.geometry.dispose()
+        }
+        pieces.delete(key)
+      }
+    }
+    for (let k = tile - reach; k <= tile + reach; k++) {
+      if (pieces.has(k)) continue
+      const start = k * sectionLength
+      const anchor = centre(start)
+      const pair = [-1, 1].map((side) => {
+        const g = bedrock(start, side, anchor)
+        const mesh = part(root, side < 0 ? 'Shelf' : 'Upland', g, m, ...anchor, false)
+        return mesh
+      })
+      pieces.set(k, pair)
+    }
+    last = tile
+  }
+  return { root, place, pieces }
+}

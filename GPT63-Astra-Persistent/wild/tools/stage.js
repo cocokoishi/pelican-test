@@ -1,3 +1,8 @@
+import { firstPromontory, lighthouse } from '../coast/beacon.js'
+import { buildingAssets } from '../coast/architecture.js'
+import { flora, herbAssets } from '../coast/botany.js'
+import { coastline, terrainAssets } from '../coast/terrain.js'
+import { cliffs, geoAssets } from '../coast/geology.js'
 import { roadAssets, roadSurface, pavingRing } from '../coast/asphalt.js'
 import { roadPose } from '../coast/track.js'
 import { reflected, roadMirror } from '../coast/reflection.js'
@@ -80,9 +85,13 @@ function floor(root, cloth = 0x313534) {
 }
 window.studyAssets = (s) => {
   const all = [daylightSpec(s.light || 'surf').file]
+  if (['coast', 'pioneer'].includes(s.subject))
+    all.push(...terrainAssets, ...geoAssets, ...buildingAssets, ...herbAssets)
   if (s.subject && !['sea', 'tarmac', 'coast'].includes(s.subject)) all.push(...sheet)
-  if (['road', 'sea', 'tarmac', 'coast'].includes(s.subject)) all.push(...waterAssets, ...roadAssets)
-  if (['wheel', 'drive', 'frame', 'cycle', 'team', 'road'].includes(s.subject)) all.push(...rideTextures)
+  if (['road', 'sea', 'tarmac', 'coast', 'pioneer'].includes(s.subject))
+    all.push(...waterAssets, ...roadAssets)
+  if (['wheel', 'drive', 'frame', 'cycle', 'team', 'road', 'pioneer'].includes(s.subject))
+    all.push(...rideTextures)
   return all.filter((k) => !(k in store))
 }
 let mode = null,
@@ -125,7 +134,7 @@ window.study = async (s, images) => {
       const bird = makeHead(stage, biological())
       bird.hinge.position.set(0, 0.5, 0)
       motion = (t, a, s) => bird.pose(t, s.nod || 0, s.lookAround || 0, s.incline ?? -0.176)
-    } else if (['sea', 'tarmac', 'road'].includes(subject)) {
+    } else if (['sea', 'tarmac', 'road', 'coast', 'pioneer'].includes(subject)) {
       const mirror = roadMirror(gl, scene)
       const water = ocean(stage, lighting)
       const road = roadSurface(mirror)
@@ -133,7 +142,17 @@ window.study = async (s, images) => {
       const subjectRoot = new T.Group()
       stage.add(subjectRoot)
       let model
-      if (subject === 'road') model = courier(subjectRoot)
+      const landscape = ['coast', 'pioneer'].includes(subject)
+      const land = landscape ? coastline(stage) : null
+      const boulders = landscape ? cliffs(stage) : null
+      const islands = [firstPromontory()]
+      const tower = landscape ? lighthouse(stage, islands[0]) : null
+      const plants = landscape ? flora(stage) : null
+      if (landscape) {
+        camera.near = 0.045
+        camera.updateProjectionMatrix()
+      }
+      if (subject === 'road' || subject === 'pioneer') model = courier(subjectRoot)
       if (subject === 'tarmac') {
         const material = new T.MeshStandardMaterial({ color: 0x186251, metalness: 0.442, roughness: 0.221 })
         const cube = new T.Mesh(new T.BoxGeometry(0.661, 0.801, 0.66), material)
@@ -150,7 +169,12 @@ window.study = async (s, images) => {
         surface.root.visible = subject !== 'sea'
         surface.place(distance, pose.origin)
         road.set(pose, t, s)
-        water.move(t, pose, s, s.reefs)
+        land?.place(distance, pose, s)
+        const reefs = boulders?.place(distance, pose, s, camera, s.height || 700, islands)
+        const dark = s.light === 'stars' ? 1 : s.light === 'dusk' ? 0.72 : 0.017
+        plants?.place(distance, pose, s, camera, s.height || 700, t)
+        tower?.update(t, camera, pose, dark)
+        water.move(t, pose, s, reefs || s.reefs, tower?.echo)
         lighting.advance(t)
         mirror.capture(camera, pose.up, subject !== 'sea' && s.mirror !== false)
       }
