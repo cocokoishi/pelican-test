@@ -8,10 +8,10 @@ import { parade } from './parade.js'
 import { visitors } from './pilots.js'
 import { wardrobe } from './colors.js'
 import { coast } from './coast.js'
-import { T, group } from './shape.js'
+import { T, group, instanceDetails } from './shape.js'
 import { bicycle } from './bike.js'
 import { pelican } from './bird.js'
-export function createScene(renderer) {
+export function createScene(renderer, { instanceRider = false } = {}) {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(30, 1, 0.1, 220)
   renderer.shadowMap.enabled = true
@@ -31,9 +31,12 @@ export function createScene(renderer) {
   scene.add(sun, sky, rim, sun.target)
   const bikePivot = group(scene, 0, dock, 0)
   const rider = group(bikePivot, 0, -dock, 0)
-  const ride = bicycle(rider),
-    pedal = pelican(rider),
-    wear = wardrobe(rider)
+  const ride = bicycle(rider)
+  if (instanceRider) instanceDetails(rider)
+  const pedal = pelican(rider)
+  // The two sets of leg bones are animated meshes at the root. Keep them independent.
+  if (instanceRider) instanceDetails(rider, false)
+  const wear = wardrobe(rider)
   const world = coast(scene, sun, sky, rim),
     fly = visitors(scene),
     celebrate = parade(scene)

@@ -89,3 +89,44 @@ export function loft(p, c, sections) {
   geo.computeVertexNormals()
   return mesh(p, geo, c)
 }
+
+// Only call this for rigid children. The wheel, crank, feet and head move
+// as parent groups, so their individual fasteners can share one draw call.
+export function instanceDetails(root, includeRoot = true) {
+  const parents = []
+  root.traverse((parent) => {
+    if (parent.isGroup && (parent !== root || includeRoot)) parents.push(parent)
+  })
+  for (const parent of parents) {
+    const sets = new Map()
+    for (const m of parent.children) {
+      if (
+        !m.isMesh ||
+        m.name ||
+        !m.visible ||
+        m.children.length ||
+        m.isInstancedMesh ||
+        m.material.transparent ||
+        m.scale.x * m.scale.y * m.scale.z <= 0
+      )
+        continue
+      const key = [m.geometry.id, m.material.id, +m.castShadow, +m.receiveShadow, m.renderOrder].join('/')
+      if (!sets.has(key)) sets.set(key, [])
+      sets.get(key).push(m)
+    }
+    for (const parts of sets.values()) {
+      if (parts.length < 2) continue
+      const m = parts[0],
+        draw = new T.InstancedMesh(m.geometry, m.material, parts.length)
+      draw.castShadow = m.castShadow
+      draw.receiveShadow = m.receiveShadow
+      draw.renderOrder = m.renderOrder
+      parts.forEach((child, i) => {
+        child.updateMatrix()
+        draw.setMatrixAt(i, child.matrix)
+        parent.remove(child)
+      })
+      parent.add(draw)
+    }
+  }
+}

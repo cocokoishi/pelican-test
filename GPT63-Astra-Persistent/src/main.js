@@ -23,7 +23,7 @@ if (context) {
   fallback(cover, cinema())
 }
 function start(renderer) {
-  const { scene, camera, pose, landscape } = createScene(renderer)
+  const { scene, camera, pose, landscape } = createScene(renderer, { instanceRider: true })
   document.body.appendChild(canvas)
   const trip = journey(),
     sound = audio(),
@@ -69,6 +69,12 @@ function start(renderer) {
     const dt = Math.max(0, Math.min(0.25, (now - last) / 1000))
     last = now
     if (lost || document.hidden) {
+      requestAnimationFrame(draw)
+      return
+    }
+    if (hud.open && document.querySelector('dialog .printActions')) {
+      // Keep the exact pose and lighting of the exposed frame while a high-resolution copy is prepared.
+      sound.tick(0, false, false)
       requestAnimationFrame(draw)
       return
     }

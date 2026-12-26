@@ -48,11 +48,13 @@ export function transmission(p) {
     for (let j = 0; j < n; j++) {
       sample(j * h + shift, point)
       sample((j + 1) * h + shift, next)
+      // Each pin belongs to its outgoing link. Do not inherit the previous
+      // frame's last orientation when seeking backwards or replaying.
+      m.rotation.z = Math.atan2(next.y - point.y, next.x - point.x)
       m.position.set(point.x, point.y, 0.175)
       m.updateMatrix()
       pins.setMatrixAt(j, m.matrix)
       m.position.set((point.x + next.x) / 2, (point.y + next.y) / 2, 0.175)
-      m.rotation.z = Math.atan2(next.y - point.y, next.x - point.x)
       m.updateMatrix()
       plates.setMatrixAt(j, m.matrix)
     }

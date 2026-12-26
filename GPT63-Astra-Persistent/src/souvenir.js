@@ -1,3 +1,4 @@
+import { addPrintButton } from './print.js'
 // Draw the current WebGL frame and route record onto a print-style keepsake.
 export function photograph(renderer, scene, camera, state) {
   renderer.render(scene, camera)
@@ -60,6 +61,7 @@ export function photograph(renderer, scene, camera, state) {
   thumb.height = Math.round((thumb.width * photo.height) / photo.width)
   thumb.getContext('2d').drawImage(photo, 0, 0, thumb.width, thumb.height)
   return {
+    mountPrint: addPrintButton(renderer, scene, camera, state),
     small: thumb.toDataURL('image/jpeg', 0.78),
     print: paper.toDataURL('image/jpeg', 0.955),
     clean: photo.toDataURL('image/jpeg', 0.96),

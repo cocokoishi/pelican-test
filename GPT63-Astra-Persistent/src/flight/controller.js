@@ -354,13 +354,14 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
   }
   function photo() {
     if (!flightState) return
-    const { print, clean } = photograph(renderer, scene, camera, flightState)
+    const { mountPrint, print, clean } = photograph(renderer, scene, camera, flightState)
     const name = flightState.route.name
     releaseControls()
     hud.show(
       '飞行快照',
       `<img class="snapshot" src="${print}" alt="飞行纪念照"><a href="${print}" download="Pelican-${name}-飞邮.jpg">保存飞行明信片 ↓</a>　 <a href="${clean}" download="Pelican-${name}-飞行.jpg">原图 ↓</a>`,
     )
+    mountPrint(dialog)
   }
   function toggleSound() {
     const enabled = sound.toggle()

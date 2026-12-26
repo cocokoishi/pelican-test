@@ -262,12 +262,13 @@ export function ui(trip, options, sound) {
       dialog.close()
   }
   function photo() {
-    const { print, clean, discovered } = options.photo(),
+    const { mountPrint, print, clean, discovered } = options.photo(),
       name = trip.state().route.name
     open(
       discovered ? '已收录旅伴 · ' + pilots[trip.state().route.region][1] : '沿途快照',
       `<img class="snapshot" alt="${name}骑行照片" src="${print}"><a href="${print}" download="Pelican-${name}.jpg">保存「${name}」明信片 ↓</a>　 <a href="${clean}" download="Pelican-${name}-3D.jpg">原图 ↓</a>`,
     )
+    mountPrint(dialog)
   }
   const lights = ['随行光线', '晴昼', '落日', '月夜']
   const actions = {
