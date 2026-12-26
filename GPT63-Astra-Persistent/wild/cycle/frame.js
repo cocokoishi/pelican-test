@@ -1,15 +1,13 @@
 import { T, V, TAU, sin, cos, lerp, group, part, grid, torus, wire, axisZ } from '../lib/space.js'
 import { batch } from '../lib/batch.js'
 import { badge, illustrated, type } from '../lib/lettering.js'
-import { axle, radius, center, bottom } from './fit.js'
+import { axle, radius, center, bottom, headLow, headTop, steerAxis } from './fit.js'
 import { aligned, tube, collar, box, plate, hole, machineScrew, rivet, lathe, spindleCap } from './machine.js'
 import { lockNut } from './wheels.js'
 
 export const bb = V(center, bottom)
 export const seatLug = V(-0.201, 0.645)
-export const headLow = V(0.395, 0.722)
-export const headTop = V(0.354, 0.861)
-export const steerAxis = headTop.clone().sub(headLow).normalize()
+export { headLow, headTop, steerAxis }
 export const seatAxis = seatLug.clone().sub(bb).normalize()
 export const frontCrown = headLow.clone().addScaledVector(steerAxis, -0.033)
 

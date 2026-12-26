@@ -1,6 +1,23 @@
 // Touring frame in SI units. A half-inch roller chain with an even link
 // count fixes the chainstay length and the positions of both pedal spindles.
 import { TAU, PI, sqrt, sin, cos, V } from '../lib/space.js'
+export const headLow = V(0.395, 0.722)
+export const headTop = V(0.354, 0.861)
+export const steerAxis = headTop.clone().sub(headLow).normalize()
+export function handleAxis(s) {
+  return { start: V(0.222, 1.0028, s * 0.204), axis: V(-0.155, 0.0054, -s * 0.017).normalize() }
+}
+// The folded carpus rests on the top of the leather wrap, 79 mm aft of
+// the brake collar. Compression includes a small allowance for the down.
+export function contactPatch(s, angle, brake = 0) {
+  const { start, axis } = handleAxis(s)
+  return start
+    .addScaledVector(axis, 0.079)
+    .add(V(-0.004 * brake, 0.01577 - 0.00237 * brake, s * 0.0047 * brake))
+    .sub(headLow)
+    .applyAxisAngle(steerAxis, angle)
+    .add(headLow)
+}
 export const radius = 0.343,
   axle = 0.564,
   crank = 0.139

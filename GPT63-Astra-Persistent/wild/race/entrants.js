@@ -246,7 +246,23 @@ function secondBird(root, white, id) {
   }
 }
 
-function cues(p, config) {
+// Follow a nearby rival with a glance before turning the whole bicycle.
+// The gaze is expressed in road space so looking back cannot swap sides.
+export function glance(p, others) {
+  let look = 0
+  for (const q of others) {
+    if (p === q) continue
+    const dx = q.d - p.d,
+      dz = q.lane - p.lane
+    const attention =
+      smooth(7.3, 1.17, Math.abs(dx - 0.31)) *
+      smooth(4.54, 1.07, Math.abs(dz)) *
+      smooth(1.86, 0.36, Math.abs(p.lift - q.lift))
+    look -= attention * clamp(dz, -1, 1) * 0.296
+  }
+  return clamp(look, -0.321, 0.321) * smooth(0, 0.727, p.clock) * (1 - 0.81 * p.flight)
+}
+function cues(p, config, others) {
   const t = p.clock
   const dip = p.pump * 0.673 + (0.33 + 0.28 * p.boost) * p.effort
   return {
@@ -257,7 +273,17 @@ function cues(p, config) {
     braking: p.braking,
     bellTime: t - p.bell,
     lamps: Math.max(0.119, config.dark),
-    look: 0.049 * sin(t * 1.71) - p.lean * 0.37 + 0.0178 * cos(t * 2.53),
+    look: clamp(
+      0.049 * sin(t * 1.71) - p.lean * 0.296 + 0.0178 * cos(t * 2.53) + glance(p, others),
+      -0.387,
+      0.387,
+    ),
+    tuck: clamp((p.boost * 0.777 + p.pump * 0.41 + 0.266 * smooth(0.1, 0.86, p.burst)) * (1 - p.flight)),
+    squint: Math.max(
+      smooth(0.432, 0.592, p.damage),
+      0.251 * smooth(36, 42, p.v),
+      0.314 * p.landing * Math.exp(-p.landed * 15.431),
+    ),
     nod: clamp(dip + p.landing * 0.63 * Math.exp(-p.landed * 8.22), -0.123, 1),
     flight: p.flight,
     attitude: p.pitch,
@@ -302,10 +328,10 @@ export function entrants(parent) {
       const distance = camera.position.distanceTo(root.position)
       const phase = crankAngle(p.driveDistance)
       ride(p, phase)
-      fly(s.clock + 0.337 * p.id, phase, cues(p, config), distance)
+      fly(s.clock + 0.337 * p.id, phase, cues(p, config, s.all), distance)
     }
     positionRider(hero.root, s, ground, ground.origin)
-    hero.animate(s.clock, s.odometer, cues(s, config))
+    hero.animate(s.clock, s.odometer, cues(s, config, s.all))
   }
   return { hero, rest, pose }
 }

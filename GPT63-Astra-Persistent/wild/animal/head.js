@@ -170,8 +170,8 @@ function skull(parent, m) {
   g1.finish(crest, 'Nape feathers', m.tufts, false)
   g2.finish(crest, 'Fine crest strands', m.quills, false)
   const eyes = [eye(parent, 1, m), eye(parent, -1, m)]
-  return (t) => {
-    for (const blink of eyes) blink(t)
+  return (t, squint = 0) => {
+    for (const blink of eyes) blink(t, squint)
     crest.rotation.z = 0.021 * sin(8.12 * t) + 0.017 * cos(4.19 * t)
     crest.rotation.x = 0.014 * sin(5.29 * t)
   }
@@ -359,9 +359,10 @@ function lower(parent, m) {
       26,
     )
   }
-  return (t, nod) => {
-    joint.rotation.z = -0.0004 - 0.0021 * (1 + cos(2.04 * t)) - 0.056 * nod
-    pouch.scale.y = 1 + 0.012 * sin(2.2 * t) + 0.033 * nod
+  return (t, nod, wind) => {
+    const flutter = wind * (0.732 * sin(11.97 * t) + 0.268 * sin(19.71 * t + 1.912))
+    joint.rotation.z = -0.0004 - 0.0021 * (1 + cos(2.04 * t)) - 0.056 * nod - 0.00369 * flutter
+    pouch.scale.y = 1 + 0.012 * sin(2.2 * t) + 0.033 * nod + 0.0142 * flutter - 0.041 * wind
   }
 }
 
@@ -372,11 +373,11 @@ export function makeHead(parent, materials) {
   const blink = skull(head, materials)
   upper(head, materials)
   const jaw = lower(head, materials)
-  function pose(t, nod = 0, look = 0, slope = -0.176) {
+  function pose(t, nod = 0, look = 0, slope = -0.176, squint = 0, wind = 0) {
     hinge.rotation.order = 'YXZ'
     hinge.rotation.set(0.015 * sin(2.852 * t), look, slope + 0.018 * cos(t * 1.46) + nod * 0.083, 'YXZ')
-    blink(t)
-    jaw(t, nod)
+    blink(t, squint)
+    jaw(t, nod, wind)
   }
   return { hinge, head, pose }
 }

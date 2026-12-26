@@ -8,6 +8,7 @@
     "controls": "node wild/tools/check-desk.mjs",
     "sound": "node wild/tools/check-score.mjs",
     "field": "node wild/tools/check-field.mjs",
+    "release-check": "node wild/tools/check-release.mjs",
     "terrain": "node wild/tools/field-check.mjs",
     "fonts": "node wild/tools/letterpress.mjs"
   },

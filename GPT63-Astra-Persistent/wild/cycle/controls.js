@@ -1,4 +1,5 @@
 import { V, PI, TAU, sin, cos, group, torus, wire } from '../lib/space.js'
+import { handleAxis } from './fit.js'
 import { batch } from '../lib/batch.js'
 import { aligned, box, tube, collar, ferrule, lathe, machineScrew, rivet, spindleCap } from './machine.js'
 import { headTop, steerAxis, seatLug } from './frame.js'
@@ -106,8 +107,7 @@ function lever(root, m, s) {
   return { bow, hose: V(x + 0.038, y - 0.012, z + s * 0.008) }
 }
 function wrap(root, m, s) {
-  const start = V(0.222, 1.0028, s * 0.204)
-  const axis = V(-0.155, 0.0054, -s * 0.017).normalize()
+  const { start, axis } = handleAxis(s)
   const leather = aligned(root, 'Hand-stitched grips', start, axis)
   const L = 0.155
   lathe(

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { T, V, PI, TAU } from '../lib/space.js'
-import { spindle, crankAngle, pedalPitch } from '../cycle/fit.js'
+import { spindle, crankAngle, pedalPitch, contactPatch } from '../cycle/fit.js'
 import { deck } from '../animal/legs.js'
 import { courier } from '../trail/rider.js'
 
@@ -42,6 +42,36 @@ test('The fully assembled courier remains finite and attached through motion', (
       }
   }
   world.traverse(geometryCheck)
+  // Sample the actual animated surface at the two feather pads. Interpolate
+  // between the four adjacent vertices before comparing to the metal frame.
+  const u = (69 * 9) / 11,
+    v = 54 * 0.419
+  function wrist(mesh) {
+    const vertex = (i, j) => mesh.getVertexPosition((Math.floor(u) + i) * 55 + Math.floor(v) + j, V())
+    const edge = (i) => vertex(i, 0).lerp(vertex(i, 1), v % 1)
+    return mesh.localToWorld(edge(0).lerp(edge(1), u % 1))
+  }
+  let worst = 0
+  for (let k = 0; k < 41; k++) {
+    const steering = 0.178 * Math.sin(k * 0.213),
+      braking = 0.5 + 0.5 * Math.sin(k * 0.578)
+    actor.animate(k * 0.088, k * 0.31, {
+      speed: 33,
+      effort: 1.279,
+      steering,
+      braking,
+      bank: 0.58 * Math.cos(0.196 * k),
+    })
+    world.updateMatrixWorld(true)
+    for (const s of [-1, 1]) {
+      const joint = animal.root.getObjectByName(s > 0 ? 'Right shoulder' : 'Left shoulder')
+      const actual = wrist(joint.getObjectByName('Scapular contour'))
+      const target = bike.steer.assembly.localToWorld(contactPatch(s, 0, braking))
+      worst = Math.max(worst, actual.distanceTo(target))
+    }
+  }
+  console.log('Maximum folded wing gap in mm:', (worst * 1000).toFixed(3))
+  assert.ok(worst < 0.0024)
   for (let i = 0; i < 64; i++) {
     const t = (i * TAU) / 64,
       d = i === 63 ? 69120 : 0.033 * t + 0.56 * i

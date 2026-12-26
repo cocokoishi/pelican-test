@@ -203,7 +203,11 @@ export function trunk(parent, m = biological()) {
     torso,
     crown,
     m,
-    pose(t, phase, { look = 0.04, nod = 0, flight = 0, effort = 1, attitude = 0 } = {}) {
+    pose(
+      t,
+      phase,
+      { look = 0.04, nod = 0, flight = 0, effort = 1, attitude = 0, tuck = 0, squint = 0 } = {},
+    ) {
       const bob = 0.0053 * sin(phase * 2 - 0.43) * effort + 0.00187 * cos(1.73 * t)
       const shift =
         0.29 * sin(2.02 * t) +
@@ -215,13 +219,19 @@ export function trunk(parent, m = biological()) {
       torso.rotation.x = 0.0085 * effort * sin(phase + 0.43)
       tail.position.y = 0.009 * sin(2.59 * t + 0.29) + 0.0038 * sin(phase * 2)
       crown.hinge.position.copy(headBase).addScaledVector(V(0.035, -0.016, 0.004), shift)
+      // The neck reaches into a sprint and extends above the leading edge
+      // in flight. This moves the atlas and all weighted cervical bones.
+      crown.hinge.position.x += 0.061 * tuck + 0.037 * flight
+      crown.hinge.position.y += -0.048 * tuck + 0.019 * flight
+      crown.hinge.position.z -= 0.035 * look
       const angle =
-        restingTilt -
-        0.03 * flight +
+        restingTilt +
+        0.081 * flight -
+        0.035 * tuck +
         0.022 * sin(t * 0.586) +
         0.012 * effort * sin(2 * phase) -
         attitude * 0.65
-      crown.pose(t, nod, look, angle)
+      crown.pose(t, nod, look, angle, squint, 0.61 * tuck + 0.37 * flight)
       lean(crown.hinge)
     },
   }

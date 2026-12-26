@@ -15,6 +15,7 @@ import {
   shell,
   attr,
 } from '../lib/space.js'
+import { contactPatch } from '../cycle/fit.js'
 import { nap, Vanes } from './plumage.js'
 
 const section = spline([
@@ -35,6 +36,17 @@ function mantle(t, v, side) {
   const [x, y, h, w, z] = section(t)
   const a = v * TAU
   return V(x - 0.019 * sin(t * 2.96) * cos(a), y + h * cos(a), side * (z + w * sin(a)))
+}
+// A measured point on the ventral carpal feathers. Track this point in
+// the moving wing's local frame, so the back can bob independently of the bars.
+export const carpus = (s) => mantle(9 / 11, 0.419, s)
+function gradient(a, b, x) {
+  const v = clamp((x - a) / (b - a))
+  return (6 * v * (1 - v)) / (b - a)
+}
+const range = 0.081
+export function braceWeight(x, y) {
+  return smooth(-0.229, 0.096, x) * smooth(1.226, 1.079, y)
 }
 function wingNormal(t, v, s) {
   const a = v * TAU
@@ -253,6 +265,29 @@ function articulation(mesh, s) {
   }
   g.morphAttributes.position = [attr(reach), attr(flex)]
   g.morphAttributes.normal = [attr(outNormal), attr(flexNormal)]
+  // Three small positional bases distribute the wrist displacement
+  // over the folded coverts. The primaries beyond the elbow stay free.
+  g.computeBoundingBox()
+  if (g.boundingBox.max.x > -0.229) {
+    for (let axis = 0; axis < 3; axis++) {
+      const shift = new Float32Array(3 * p.count)
+      const slope = new Float32Array(3 * p.count)
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i),
+          y = p.getY(i)
+        if (x <= -0.229 || y >= 1.226) continue
+        const w = braceWeight(x, y)
+        shift[3 * i + axis] = range * w
+        const normal = -range * sourceNormal.getComponent(i, axis)
+        slope[3 * i] = normal * gradient(-0.229, 0.096, x) * smooth(1.226, 1.079, y)
+        slope[3 * i + 1] = normal * gradient(1.226, 1.079, y) * smooth(-0.229, 0.096, x)
+      }
+      g.morphAttributes.position.push(attr(shift))
+      g.morphAttributes.normal.push(attr(slope))
+    }
+  }
+  g.boundingBox = null
+  g.boundingSphere = null
   g.morphTargetsRelative = true
   mesh.updateMorphTargets()
 }
@@ -303,7 +338,10 @@ function wing(parent, m, s) {
     meshes.push(mesh)
     articulation(mesh, s)
   })
-  return (t, spread, bank, effort) => {
+  const rest = carpus(s)
+  const reverse = shoulder.quaternion.clone()
+  const contact = V()
+  return (t, spread, bank, effort, turn, braking) => {
     const effortLevel = 0.128 + 0.872 * smooth(-0.661, 0.294, sin(t * 0.884 + 0.681))
     const phase = 7.24 * t + 0.41 * sin(t * 0.57) + s * 0.019
     const beat = effortLevel * (sin(phase) + 0.137 * sin(2 * phase - 0.671))
@@ -312,13 +350,27 @@ function wing(parent, m, s) {
     shoulder.rotation.y = s * (g * 1.524 + 0.0095 * sin(t * 1.613 + s * 0.33) * (1 - g))
     shoulder.rotation.z = g * (-1.362 + 0.046 * sin(t * 4)) - 0.009 * cos(3.76 * t) * effort * (1 - g)
     shoulder.rotation.x = -s * g * (0.167 + 0.347 * beat) + bank * 0.13
+    const seated = 1 - smooth(0.013, 0.217, spread)
+    if (seated > 0) {
+      contact.copy(contactPatch(s, turn, braking))
+      contact.sub(parent.position).applyQuaternion(reverse.copy(parent.quaternion).invert())
+      contact.sub(pivot).applyQuaternion(reverse.copy(shoulder.quaternion).invert()).add(pivot)
+      contact.sub(rest).multiplyScalar(seated / range)
+    } else contact.set(0, 0, 0)
     for (const mesh of meshes) {
-      mesh.morphTargetInfluences[0] = g
-      mesh.morphTargetInfluences[1] = g * flex
+      const weights = mesh.morphTargetInfluences
+      weights[0] = g
+      weights[1] = g * flex
+      if (weights.length > 2) {
+        weights[2] = contact.x
+        weights[3] = contact.y
+        weights[4] = contact.z
+      }
     }
   }
 }
 export function wings(parent, m) {
   const pair = [wing(parent, m, -1), wing(parent, m, 1)]
-  return (t, spread = 0, bank = 0, effort = 1) => pair.forEach((update) => update(t, spread, bank, effort))
+  return (t, spread = 0, bank = 0, effort = 1, turn = 0, braking = 0) =>
+    pair.forEach((update) => update(t, spread, bank, effort, turn, braking))
 }
