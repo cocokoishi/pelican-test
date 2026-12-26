@@ -109,7 +109,7 @@ export function canPreload(p) {
     Math.abs(mark.z - p.lane) < mark.width * 0.5
   )
 }
-function flightLeft(p) {
+export function flightLeft(p) {
   const localV = p.vy - p.v * slopeAt(p.d, p.lane)
   return (localV + Math.sqrt(Math.max(0, localV * localV + 2 * gravity * p.lift))) / gravity
 }

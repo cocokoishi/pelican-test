@@ -10,7 +10,7 @@ export function filmTime(t) {
   return 0.221 * t + 0.129 * (1 - Math.exp(-6.04 * t)) + 0.023 * t * t
 }
 function copyRider(p) {
-  return { ...p, spin: p.spin ? { ...p.spin } : null }
+  return { ...p, spin: p.spin ? { ...p.spin } : null, wakePlan: p.wakePlan ? { ...p.wakePlan } : null }
 }
 export function runout(s, on) {
   const picture = copyRider(s)

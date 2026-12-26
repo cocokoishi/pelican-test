@@ -1,6 +1,7 @@
 import { clamp, smooth, sin, lerp } from '../lib/space.js'
 import { racer, stepRider, rollBeyond, fieldSize, jump, canTrick } from './motion.js'
 import { follow, passRider } from './wake.js'
+import { inspectRun, paceWheel, wheelChoice, spotLanding } from './tactics.js'
 import { splitLength, total } from './course.js'
 
 export const colors = [0x0c494b, 0xe38414, 0x992a21, 0x21516c]
@@ -13,6 +14,9 @@ export function pack(d) {
     const id = k + 1
     const p = racer(id, Math.min(d + initial[id], total - 1), lanes[id])
     p.decided = -1
+    p.wakePlan = wheelChoice()
+    p.breakaways = 0
+    p.plan = null
     p.moveAt = 0
     p.windup = 0
     p.hop = false
@@ -44,6 +48,10 @@ function think(p, leader, all, dt) {
   const scout = p.id === 1
   const jumper = p.id === 2
   const finisher = p.id === 3
+  if (p.plan?.sector !== sector) p.plan = inspectRun(sector)
+  const mature = smooth(126, 485, p.d)
+  const slip = scout ? paceWheel(p, all, home, dt) : null
+  const attackLane = p.wakePlan.release > 0
   if (next && p.decided !== next.id) {
     p.decided = next.id
     const pick = sin(next.id * 4.37 + p.id * 36.501)
@@ -60,12 +68,22 @@ function think(p, leader, all, dt) {
         ? p.id - 1.6
         : (next?.z ?? 0)
   const tow = leader.d - p.d
-  const slip = scout && !p.air && tow > 3.37 && tow < 16.83 && distance > 38 && home > 151
-  const natural = slip ? leader.lane + wind * 0.189 : lanes[p.id] * 0.786 + 0.455 * wind
+  const natural = slip ?? lanes[p.id] * 0.786 + 0.455 * wind
   const markChance = 0.5 + 0.5 * sin((next?.id ?? 0) * 33.356 + p.id * 71.521)
   const confidence = 0.79 + (0.182 * p.id) / 3
   const goFor = next?.type !== 'gate' || markChance < confidence
-  let goal = lerp(natural, goFor ? desired : natural, approach * (p.id === 3 ? 0.821 : 0.698))
+  const aimWeight = attackLane
+    ? 0.104
+    : slip != null && distance > 38
+      ? 0.291
+      : finisher
+        ? 0.821
+        : jumper
+          ? 0.841
+          : 0.742
+  let goal = lerp(natural, goFor ? desired : natural, approach * aimWeight)
+  const approachJump = jumper && p.air ? spotLanding(p, goal, distance, home) : null
+  if (approachJump) goal = approachJump.aim
   let cover = 0
   for (const other of all) {
     if (other === p || Math.abs(other.lift - p.lift) > 1.29) continue
@@ -76,7 +94,8 @@ function think(p, leader, all, dt) {
     if (dd > 1.61) cover = Math.max(cover, smooth(15, 4, dd) * smooth(1.374, 0.51, Math.abs(delta)))
     const hand = delta === 0 ? (p.id % 2 ? 1 : -1) : Math.sign(delta)
     const leave = 1.16 * smooth(2.1, 0.46, Math.abs(delta)) * smooth(7.7, 2, dd) * smooth(-2.5, -0.27, dd)
-    goal += hand * leave * 1.87
+    const hold = scout && p.wakePlan.id === other.id && !attackLane
+    goal += hand * leave * (hold ? 0.783 : attackLane ? 1.164 : 1.87)
   }
   p.draft = lerp(p.draft, cover, 1 - Math.exp(-7.35 * dt))
   const steering = clamp((clamp(goal, -3.987, 3.987) - p.lane) * 0.949 - p.lateral * 0.102, -1, 1)
@@ -89,26 +108,37 @@ function think(p, leader, all, dt) {
   const leadOut = 1 + (sector % 3)
   const role = leadOut === p.id ? 0.717 : -0.281
   const effort = 1.181 * sin(t * 0.479 + p.id * 7.42) + 0.762 * wind + 0.548 * seed
-  const target = p.base + effort + load + role + 1.317 * stage - 1.171 * novice - 0.463
+  const form = p.plan.terrain[p.id] + (scout ? 0.051 : jumper ? 0.028 : -0.186)
+  const target = p.base + form * mature + effort + load + role + 1.317 * stage - 1.171 * novice - 0.463
   const wave = sin(t * (scout ? 0.532 : jumper ? 0.637 : 0.473) + p.id * 5.82 + seed * 1.275)
   const early = smooth(0, 3.27, t)
-  const close = home < (finisher ? 111 + 19 * seed : scout ? 59 + 16 * seed : 41 + 14 * seed)
+  const close = home < (finisher ? 111 + 19 * seed : scout ? 64 + 19 * seed : 68 + 21 * seed)
   const chase = tow > 6.92 && wave > -0.116 && p.energy > 23
   const strike = p.energy > (finisher && !close ? 34 : 24) && wave > (scout ? 0.51 : jumper ? 0.59 : 0.577)
-  const attack =
-    ((close && p.energy > 4.71 && (finisher || wave > -0.529)) || chase || strike) &&
-    early > 0.877 &&
-    gap < 37
-  const glide = p.airTime > 0.14 && p.launch > 7.2 && wind > 0.194 && home > 94
+  const onWheel = scout && p.wakePlan.charge > 0.237 && p.wakePlan.charge < 0.94 && tow < 12 && home > 149
+  const lastPush =
+    close &&
+    p.energy > (p.charged ? 0.01 : 5.41) &&
+    (finisher || attackLane || wave > -0.796 || p.energy > 36)
+  const attack = (lastPush || attackLane || (!onWheel && (chase || strike))) && early > 0.877 && gap < 37
+  const glide = approachJump
+    ? approachJump.glide
+    : p.airTime > 0.14 && p.launch > 7.2 && wind > 0.194 && home > 94
   if (!p.air && p.stun === 0) {
     if (p.hop && distance < p.moveAt && home > 65) jump(p, 0, receive)
     else if (p.windup && !p.pump && distance < 0.417 * p.v) jump(p, 0, receive)
-  } else if (p.rampFlight && p.airTime > 0.37 && p.flips === 0 && p.stunt && canTrick(p)) {
+  } else if (
+    approachJump?.flip ||
+    (!jumper && p.rampFlight && p.airTime > 0.37 && p.flips === 0 && p.stunt && canTrick(p))
+  ) {
     jump(p, jumper && wind < 0.435 ? (wind < 0 ? -1 : 1) : 0, receive)
   }
-  return { side: steering, target, boost: attack, jump: glide }
+  return { side: steering, target, boost: attack, jump: glide, brake: !!approachJump?.tuck }
 }
 function receive(type, p, data) {
+  if (type === 'line') p.energy = Math.min(100, p.energy + 40)
+  if (type === 'touch' && data.linked && data.skill)
+    p.energy = Math.min(100, p.energy + (data.perfect ? 13 : 8))
   if (type === 'lift') {
     p.stunt = data.ramp && (p.id === 2 || sin(p.d * 0.29 + 5.19 * p.id) > 0.631)
     p.hop = false

@@ -5,8 +5,8 @@ import { archive } from '../race/archive.js'
 import { race } from '../race/run.js'
 import { sprint, verge } from '../race/lines.js'
 import { routes, total, splits, splitLength } from '../race/course.js'
-import { canPreload, canTrick, ceiling } from '../race/motion.js'
-import { clamp, sin } from '../lib/space.js'
+import { ceiling } from '../race/motion.js'
+import { testPilot } from './test-pilot.js'
 import { roadPose } from '../coast/track.js'
 const store = new Map()
 const browser = { getItem: (k) => store.get(k), setItem: (k, v) => store.set(k, v) }
@@ -22,7 +22,7 @@ const stats = {
   lines: 0,
   finish: 0,
 }
-const wins=[0,0,0,0]
+const wins = [0, 0, 0, 0]
 const places = [0, 0, 0, 0],
   regions = new Set()
 let cumulative = 0,
@@ -50,14 +50,14 @@ const game = race(book, (type, s, data) => {
   assert.ok(Number.isFinite(data.time) && data.time >= splitLength / ceiling && data.time < 101)
   places[data.rank - 1]++
   const fastest = s.all
-    .filter(p=>p.lastLine===s.lastLine)
-    .sort((a,b)=>a.lineTime-b.lineTime||a.id-b.id)[0]
+    .filter((p) => p.lastLine === s.lastLine)
+    .sort((a, b) => a.lineTime - b.lineTime || a.id - b.id)[0]
   wins[fastest.id]++
-  assert.equal(data.entry.winner,fastest.id)
-  assert.equal(data.entry.seconds,data.time)
-  assert.equal(data.entry.rank,data.rank)
-  assert.equal(s.cup.count,i+1)
-  for(const row of s.cup.table)assert.equal(row.wins,wins[row.id])
+  assert.equal(data.entry.winner, fastest.id)
+  assert.equal(data.entry.seconds, data.time)
+  assert.equal(data.entry.rank, data.rank)
+  assert.equal(s.cup.count, i + 1)
+  for (const row of s.cup.table) assert.equal(row.wins, wins[row.id])
   gold += Number(data.rank === 1)
   cumulative += data.round
   milliseconds += data.time * 1000
@@ -66,9 +66,9 @@ const game = race(book, (type, s, data) => {
   assert.ok(Math.abs(milliseconds / 1000 - s.lineTime) < 0.0001)
   const loaded = archive(browser)
   assert.equal(loaded.at, ((i + 1) % splits) * splitLength)
-  const sheet=i===splits-1?loaded.data.previous.results:loaded.data.results
-  assert.equal(sheet.length,i+1)
-  assert.deepEqual(sheet[i],s.results[i])
+  const sheet = i === splits - 1 ? loaded.data.previous.results : loaded.data.results
+  assert.equal(sheet.length, i + 1)
+  assert.deepEqual(sheet[i], s.results[i])
   assert.equal(loaded.data.places[i], data.rank)
   assert.equal(loaded.data.times[i], data.time)
   assert.equal(loaded.data.points[i], data.round)
@@ -79,8 +79,8 @@ const game = race(book, (type, s, data) => {
     assert.equal(loaded.data.score, 0)
     assert.equal(loaded.data.best, cumulative)
     assert.equal(loaded.data.runs, 1)
-    assert.equal(loaded.data.fastest,s.cup.seconds)
-    assert.equal(loaded.data.titles,Number(s.cup.rider.place===1))
+    assert.equal(loaded.data.fastest, s.cup.seconds)
+    assert.equal(loaded.data.titles, Number(s.cup.rider.place === 1))
   }
   if ((i + 1) % 12 === 0) {
     const count = 1 + Math.floor(i / 12)
@@ -99,25 +99,12 @@ const game = race(book, (type, s, data) => {
 const s = game.state
 const dt = 1 / 30
 let frame = 0,
-  last = 0,
-  previousJump = -3
+  last = 0
+const ride = testPilot(game)
 while (s.phase === 'run' && frame < 30 * 3600 * 8) {
   const next = s.next
   assert.ok(next && next.at > s.d - 1e-6)
-  const length = next.at - s.d
-  const hurdle = next.type === 'hurdle'
-  const planned = next.id % 13 !== 6
-  const inside = hurdle ? (next.z >= 0 ? -2.313 : 2.313) : next.z
-  const target = (planned ? inside : 0) + 0.31 * sin(s.clock * 2.311)
-  const side = clamp((target - s.lane) * 0.82 - 0.118 * s.lateral, -1, 1)
-  const boost = s.charged || s.energy > 18 || game.left < 144
-  const jumpInput = s.air && s.airTime < 0.92 && !s.flips
-  const tap =
-    (canPreload(s) && !s.pump && length < 0.35 * s.v) ||
-    (canTrick(s) && s.rampFlight && s.airTime > 0.244) ||
-    (hurdle && !s.air && Math.abs(s.lane - next.z) < 1.557 && length < 0.593 * s.v)
-  if (tap && s.clock - previousJump > 0.247 && game.leap(next.id % 2 ? side : 0)) previousJump = s.clock
-  game.update(dt, { boost, jump: jumpInput, side })
+  ride(dt)
   frame++
   regions.add(s.route.i)
   if (s.pack.some((p) => Math.abs(p.d - s.d) < 15)) near++
@@ -148,9 +135,9 @@ assert.equal(s.phase, 'finish')
 assert.equal(regions.size, routes.length)
 assert.ok(s.clock >= 10800)
 assert.equal(gold, places[0])
-assert.equal(wins[0],gold)
-assert.ok(s.cup.complete&&Math.abs(s.cup.seconds-milliseconds*.001)<1e-6)
-assert.equal(book.data.previous.score,s.score)
+assert.equal(wins[0], gold)
+assert.ok(s.cup.complete && Math.abs(s.cup.seconds - milliseconds * 0.001) < 1e-6)
+assert.equal(book.data.previous.score, s.score)
 assert.ok(places[0] > 0 && places[0] < splits)
 assert.ok(s.highSpeed <= ceiling + 0.00001)
 console.log(
@@ -158,7 +145,7 @@ console.log(
     stats,
     places,
     wins,
-    standing:s.cup.rider.place,
+    standing: s.cup.rider.place,
     nearby: near / frame,
     seconds: s.clock,
     km: total / 1000,
@@ -173,8 +160,8 @@ game.restart(true)
 assert.equal(game.state.d, 0)
 assert.equal(game.state.phase, 'run')
 assert.equal(book.data.best, cumulative)
-assert.equal(book.data.results.length,0)
-assert.equal(book.data.previous.results.length,splits)
-assert.ok(book.data.fastest>=10800)
+assert.equal(book.data.results.length, 0)
+assert.equal(book.data.previous.results.length, splits)
+assert.ok(book.data.fastest >= 10800)
 assert.ok(book.data.times.every((t) => t > 0))
 console.log('Restarted with all personal records intact.')
