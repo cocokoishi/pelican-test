@@ -599,3 +599,35 @@ body.hideTrail #ridge :is(#trailTop, #trailFeedback, #trailJump, #trailCue) {
     padding: 3px 9px 3px 3px;
   }
 }
+
+.trailInfo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+.trailInfo > * {
+  white-space: nowrap;
+}
+@media (max-width: 515px) {
+  #content .trailInfo,
+  #content .trailLaunch {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px 9px;
+    text-align: center;
+  }
+  #content .trailInfo {
+    padding: 0 9px;
+    margin: 15px 0;
+    gap: 2px 9px;
+    font-size: 13px;
+    text-align: left;
+  }
+  #content .trailInfo span:nth-child(even) {
+    text-align: right;
+  }
+  #content .trailLaunch button {
+    margin: 0;
+    width: 100%;
+  }
+}

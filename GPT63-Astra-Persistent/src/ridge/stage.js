@@ -39,13 +39,21 @@ export function lookAhead(camera, r, shot) {
   const shoulder = shot === 1
   const scenic = shot === 2
   const portrait = Math.min(1, aspect / 0.938)
-  const yaw = shoulder ? -0.921 : scenic ? -0.475 + 0.17 * Math.sin(r.t * 0.212) : 0.153
-  const tilt = shoulder ? 0.387 : scenic ? 0.303 : 0.164
+  const rising = Math.max(0, Math.min(1, (r.altitude - 0.84) / 3.2))
+  const loft = rising * rising * (3 - 2 * rising)
+  const yaw = shoulder ? -0.921 : scenic ? -0.475 + 0.17 * Math.sin(r.t * 0.212) : 0.153 + 0.217 * loft
+  const tilt = shoulder ? 0.342 : scenic ? 0.303 : 0.164 + 0.081 * loft
   const h = (scenic ? 17.9 : shoulder ? 14.9 : 13.46) / portrait
   const distance = h / (2 * Math.tan((camera.fov * Math.PI) / 360))
-  const lead = (shoulder ? 5.71 : scenic ? 4.52 : 3.86) * (1 - 0.61 * Math.max(0, 1 - aspect))
+  const lead = (shoulder ? 4.68 : scenic ? 4.52 : 3.86) * (1 - 0.61 * Math.max(0, 1 - aspect))
   const ground = road.at(r.x + lead * 0.72).cy
-  const aim = 0.56 * ground + 0.44 * (r.cy - r.altitude) + 2.304 + r.altitude * 0.432
+  // Leave the rear wheel clear of the timing bar at the steepest crest.
+  const weight = shoulder ? 0.227 : 0.56
+  const aim =
+    weight * ground +
+    (1 - weight) * (r.cy - r.altitude) +
+    (shoulder ? 1.31 : 2.304) +
+    r.altitude * (shoulder ? 0.511 : 0.432)
   camera.position.set(
     lead + distance * Math.cos(tilt) * Math.sin(yaw),
     aim + distance * Math.sin(tilt),

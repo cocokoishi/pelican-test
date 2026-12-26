@@ -101,8 +101,8 @@ export function trailRaces(scene, trip, sound, options, hud, invalidate) {
        .slice(a.route.region * 3, a.route.region * 3 + 3)
        .map(tile)
        .join('')}</div>
-     <p><strong>${a.name}</strong>　${Math.round(a.length)} m · ${clock(a.duration)}　最佳 ${trip.ridges[i]} 分　全岛三星 ${notes}/24</p>
-     <nav><button data-trail="start" class="accent">开始挑战</button><button data-trail="watch">看派洛示范</button><button data-trail="all">连看 24 站</button><button data-trail="scores">越野成绩</button></nav>
+     <p class="trailInfo"><strong>${a.name}</strong><span>${Math.round(a.length)} m · ${clock(a.duration)}</span><span>最佳 ${trip.ridges[i]} 分</span><span>全岛三星 ${notes} / 24</span></p>
+     <nav class="trailLaunch"><button data-trail="start" class="accent">开始挑战</button><button data-trail="watch">看派洛示范</button><button data-trail="all">连看 24 站</button><button data-trail="scores">越野成绩</button></nav>
      <div class="trailHow"><span><b>短按</b> 越坡</span><span><b>按住</b> 展翅滑翔</span><span><b>平骑</b> 松开按键</span></div>
      <p>在指针到达右侧白线时按空格或点屏幕，让派洛接住空中的信。滑翔时按住直到收信。每封信 60 分，击中中心 100 分。示范不计分。Esc 暂停。</p>
     </div>`,

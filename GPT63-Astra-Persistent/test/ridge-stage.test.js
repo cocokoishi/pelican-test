@@ -51,3 +51,59 @@ test('The real trail builds visible bridge spans, pads and winged mail without r
   viewer.close()
   scene.traverseVisible((m) => assert.ok(!m.isMesh))
 })
+
+import { lookAhead } from '../src/ridge/stage.js'
+import { routes } from '../src/routes.js'
+test('Wheel contact points and beak stay in frame and clear of the lower timing bar on all 24 tracks', () => {
+  const sizes = [
+    [1920, 1080],
+    [1080, 675],
+    [810, 615],
+    [390, 844],
+    [844, 390],
+    [360, 640],
+    [720, 720],
+    [560, 348],
+  ]
+  const setups = sizes.map(([w, h]) => {
+    const horizontal = w > h && h < 536
+    const gap = horizontal ? 12 : w <= 720 ? 14 : Math.min(46, 0.03 * w)
+    const height = horizontal ? 62 : w <= 710 ? 85 : 78 + Math.max(18, h * 0.04)
+    const width = horizontal
+      ? 224
+      : w <= 710
+        ? Math.min(0.62 * w, 250)
+        : Math.min(415, Math.max(300, 0.28 * w))
+    return { w, h, cam: new T.PerspectiveCamera(30, w / h, 0.1, 220), gap, height, width }
+  })
+  const v = new T.Vector3()
+  const points = [
+    [-axle, -radius],
+    [-axle - radius, 0],
+    [axle, -radius],
+    [axle + radius, 0],
+    [0.1, 4.12],
+    [2.693, 3.23],
+    [-2.1, 2.56],
+  ]
+  for (const { i } of routes) {
+    const ride = runTrail(stage(i), true)
+    while (!ride.state.done) {
+      const s = ride.advance(0.33)
+      const a = Math.sin(s.pitch),
+        b = Math.cos(s.pitch)
+      for (const { w, h, cam, gap, height, width } of setups) {
+        for (let shot = 0; shot < 3; shot++) {
+          lookAhead(cam, s, shot)
+          for (const [x, y] of points) {
+            v.set(x * b - y * a, s.cy + x * a + y * b, 0).project(cam)
+            const u = ((v.x + 1) * w) / 2,
+              r = ((1 - v.y) * h) / 2
+            if (u < 0 || u > w || r < 0 || r > h || (u >= gap && u <= gap + width && r > h - height))
+              assert.fail(JSON.stringify({ route: i, shot, t: s.t, w, h, u, r, x, y }))
+          }
+        }
+      }
+    }
+  }
+})
