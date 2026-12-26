@@ -60,10 +60,10 @@ export function parade(scene) {
     bursts.push(sparks)
   }
   return (s, t) => {
-    const remaining = 2880 - s.local
-    root.visible = !s.retry && remaining < 148
+    const remaining = s.flight ? (s.duration - s.flightTime) * s.velocity : 2880 - s.local
+    root.visible = !s.retry && remaining < (s.flight ? 85 : 148)
     if (!root.visible) return
-    display.visible = s.route.i % 3 === 2
+    display.visible = s.flight || s.route.i % 3 === 2
     gates(remaining, s.d)
     ribbons.visible = remaining < 92
     if (ribbons.visible)

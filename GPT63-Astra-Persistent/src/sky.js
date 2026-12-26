@@ -65,6 +65,7 @@ export function atmosphere(scene, sun, sky, rim) {
   scene.add(dome)
   return (s, camera, light, t) => {
     dome.position.copy(camera.position)
+    dome.rotation.y = s.flight ? -1.26 : 0
     const phase = light
       ? light - 1
       : Math.min(2, Math.max(0, times[s.route.i] + 0.34 * Math.sin(s.ratio * Math.PI * 2)))

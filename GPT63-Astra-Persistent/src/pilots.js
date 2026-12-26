@@ -100,7 +100,7 @@ export function visitors(scene) {
     body = V(0, 0, 0)
   return (s, t, camera) => {
     for (const m of cache.values()) m.visible = false
-    const f = flightAt(s)
+    const f = s.flight ? null : flightAt(s)
     if (!f) return false
     const i = s.route.region
     if (!cache.has(i)) cache.set(i, model(scene, i))

@@ -163,32 +163,42 @@ function occlusion(scene, x, w, h, a) {
   m.rotation.x = -Math.PI / 2
   m.position.set(x, 0.012, 0)
   scene.add(m)
+  return m
 }
 export const curvature = (d) => 0.155 * Math.sin(d * 0.0062) + 0.091 * Math.sin(d * 0.0179)
 export function terrain(scene, ground) {
   // Ground and edge details share one bend field, with a straight tangent at the wheels.
-  const bend = { value: 0 }
+  const bend = { value: 0 },
+    rim = { value: new T.Vector2(-200, 200) }
   function deform(m) {
     m.material = m.material.clone()
     m.material.onBeforeCompile = (program) => {
       program.uniforms.bend = bend
+      program.uniforms.rim = rim
       program.vertexShader =
-        'uniform float bend;\n' +
+        'uniform float bend; uniform vec2 rim;\n' +
         program.vertexShader.replace(
           '#include <begin_vertex>',
           `
     #include <begin_vertex>
     float xRoad=(modelMatrix*vec4(position,1.)).x;
+    transformed.y-=clamp(max(xRoad-rim.y,rim.x-xRoad)*3.,0.,4.);
     transformed.z+=bend*xRoad*xRoad*inversesqrt(529.+xRoad*xRoad);
    `,
         )
     }
   }
   deform(ground)
-  occlusion(scene, 0, 6, 2.545, 0.18)
-  for (const x of [-1.37, 1.37]) occlusion(scene, x, 1.763, 0.612, 0.64)
+  const shadows = [occlusion(scene, 0, 6, 2.545, 0.18)]
+  for (const x of [-1.37, 1.37]) shadows.push(occlusion(scene, x, 1.763, 0.612, 0.64))
   const bank = new Map()
-  return (r, d) => {
+  return (r, d, s = {}) => {
+    rim.value.set(-200, 200)
+    if (s.flight) {
+      if (s.flightTime < s.duration / 2) rim.value.y = (4.07 - s.flightTime) * s.velocity
+      else rim.value.x = (s.land - s.flightTime - 1.34) * s.velocity
+    }
+    for (const shadow of shadows) shadow.visible = !(s.altitude > 0.08)
     bend.value = curvature(d)
     if (!bank.has(r)) {
       const root = group(scene),

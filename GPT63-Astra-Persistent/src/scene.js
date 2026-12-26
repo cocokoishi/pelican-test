@@ -1,3 +1,6 @@
+import { contrails } from './flight/trails.js'
+import { portals } from './flight/gates.js'
+import { dock } from './flight/course.js'
 import { parade } from './parade.js'
 import { visitors } from './pilots.js'
 import { wardrobe } from './colors.js'
@@ -22,8 +25,9 @@ export function createScene(renderer) {
   const sky = new T.HemisphereLight(0xe4faff, 0xffdfda, 1.63)
   const rim = new T.DirectionalLight(0xfff1c5, 1.44)
   rim.position.set(-4, 4, -5)
-  scene.add(sun, sky, rim)
-  const rider = group(scene)
+  scene.add(sun, sky, rim, sun.target)
+  const bikePivot = group(scene, 0, dock, 0)
+  const rider = group(bikePivot, 0, -dock, 0)
   const ride = bicycle(rider),
     pedal = pelican(rider),
     wear = wardrobe(rider)
@@ -31,13 +35,29 @@ export function createScene(renderer) {
     fly = visitors(scene),
     celebrate = parade(scene)
 
-  function pose(s, t, phase, outfit, nod) {
+  function pose(s, t, phase, outfit, nod, flight = null) {
+    const y = flight?.y || 0,
+      z = flight?.z || 0
+    bikePivot.position.set(0, dock + y, z)
+    bikePivot.rotation.set(flight?.roll || 0, flight?.yaw || 0, flight?.pitch || 0, 'YXZ')
+    sun.position.set(5, 8 + y, 4 + z)
+    sun.target.position.set(0, y, z)
     rider.rotation.x = 0.014 * Math.sin(t * 3.75) + 0.032 * Math.sin(s.d * 0.0062)
     wear(outfit)
     ride(s.d, phase)
-    pedal(t, phase, nod)
+    pedal(t, phase, nod, flight)
   }
+  let rings
   function landscape(s, t, light) {
+    if (s.run && !rings) {
+      const show = portals(scene),
+        streaks = contrails(scene, rider)
+      rings = (f) => {
+        show(f)
+        streaks(f)
+      }
+    }
+    rings?.(s.run)
     const night = world(s.d, t, camera, s, light)
     celebrate(s, t)
     const inFrame = fly(s, t, camera)

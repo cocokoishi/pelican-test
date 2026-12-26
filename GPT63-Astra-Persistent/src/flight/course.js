@@ -83,6 +83,7 @@ export function segment(c, t) {
     ratio,
     preview: true,
     flight: true,
+    velocity: c.speed,
     flightTime: t,
     duration: c.duration,
     land: c.land,

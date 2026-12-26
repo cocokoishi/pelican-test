@@ -52,11 +52,16 @@ export function coast(scene, sun, sky, rim) {
   hills.material = hills.material.clone()
   return (d, t, camera, s, light) => {
     const night = skyTime(s, camera, light, t)
+    scene.fog.density = s.flight ? 0.0138 : 0.018
+    clouds.position.y = s.flight ? 7.5 : 0
+    distant.position.y = s.flight ? -1.95 : 0
+    distant.scale.setScalar(s.flight ? 1.46 : 1)
+    distant.rotation.y = s.flight ? t * 0.003 : 0
     ocean.material.color.set(s.region.water)
     ground.material.color.set(s.region.road)
     hills.material.color.set(s.region.hill).lerp(new T.Color(0xffffff), 0.35)
     clouds.rotation.y = t * 0.006 + 0.026
-    surroundings(s.route.region, d)
+    surroundings(s.route.region, d, s)
     water(s, t, sky, night)
     ocean.visible = [2, 3, 5].includes(s.route.region)
     features(s, t, camera.aspect)

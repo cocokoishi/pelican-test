@@ -1,3 +1,4 @@
+import { flightWings } from './flight/wings.js'
 import { T, group, egg, rod, ring, loft, mesh, link } from './shape.js'
 import { crank } from './bike.js'
 const snow = 0xfff9e9,
@@ -205,13 +206,20 @@ export function pelican(scene) {
   egg(p, red, -0.7, 3.376, 0.218, 0.201, 0.173, 0.171)
   const tails = [streamer(p, 3.37, 0.22, 1.57, 0.223, 0.8), streamer(p, 3.316, 0.18, 1.27, 0.184, -1.3)]
   const look = face(p)
-  return (t, a, nod) => {
+  let flying
+  return (t, a, nod, flight) => {
+    const spread = flight?.spread || 0
+    if (spread && !flying) flying = flightWings(p)
+    flying?.(flight?.t ?? 0, spread, flight?.roll ?? 0)
     p.position.y = 0.027 * Math.sin(2 * a)
     const wave = Math.pow(Math.max(0, Math.sin(t * 0.193 - 0.61)), 22)
     shoulders.forEach((joint, i) => {
-      const greet = i ? wave : 0
+      const greet = i ? wave * (1 - spread) : 0
+      joint.visible = spread < 0.98
+      joint.scale.x = 1 - 0.77 * spread
+      joint.scale.y = 1 - 0.49 * spread
       joint.rotation.z = -p.position.y * 0.59 + greet * (0.416 + 0.107 * Math.sin(t * 11))
-      joint.rotation.y = -greet * 0.683
+      joint.rotation.y = -greet * 0.683 + (i ? -1 : 1) * spread * 1.49
     })
     legs.forEach((fn) => fn(a, p.position.y))
     look(t, a, nod)

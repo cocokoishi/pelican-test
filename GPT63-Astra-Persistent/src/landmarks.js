@@ -370,11 +370,20 @@ export function landmarks(scene) {
       )
       m.root.scale.setScalar(j === 1 ? 0.88 : 1)
       m.root.rotation.y = j === 2 ? Math.PI : 0
+      if (s.flight) {
+        const period = 174
+        const x = 126 - ((s.d * 0.708 + 107 - j * 57) % period)
+        const dir = j === 1 ? 1 : -1
+        m.root.position.set(x, 0, dir * (22 + 4 * Math.sin(t * 0.33 + j)))
+        m.root.rotation.y = dir === 1 ? -2.19 : -0.75
+        m.root.scale.setScalar((kind === 'train' ? 1.06 : 1.635) + 0.09 * j)
+      }
       m.animate(t)
     }
     boats.forEach((m, i) => {
       m.visible = [0, 1, 4, 7].includes(r)
       m.position.x = 27 - ((s.local * 0.206 + [24, 52, 2, 30, 10, 45][i]) % 54)
+      if (s.flight) m.position.x = 92 - ((s.d * 0.81 + i * 31) % 135)
       m.position.y = 0.039 * Math.sin(t * 2 + i)
       m.rotation.z = 0.03 * Math.sin(t * 1.7 + i)
     })

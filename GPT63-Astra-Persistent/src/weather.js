@@ -48,12 +48,14 @@ export function weather(scene) {
     [0xffc856, 0xff721b],
   ]
   return (s, t, night) => {
-    lamp.intensity = night * 34
-    cone.visible = night > 0.04
+    const halfAir = s.altitude > 0.1
+    lamp.intensity = halfAir ? 0 : night * 34
+    cone.visible = !halfAir && night > 0.04
     cone.material.uniforms.intensity.value = night
     const r = s.route.region,
       winter = r === 6
     const m = winter ? flakes : petals
+    m.position.set(0, s.altitude || 0, s.lateral || 0)
     flakes.visible = winter
     petals.visible = !winter
     const cycle = Math.sin(t * 0.153 + r * 1.6)
