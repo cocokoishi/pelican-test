@@ -100,13 +100,30 @@ function occlusion(scene,x,w,h,a){
  }))
  m.rotation.x=-Math.PI/2;m.position.set(x,.012,0);scene.add(m)
 }
-export function terrain(scene){
+export const curvature=d=>.155*Math.sin(d*.0062)+.091*Math.sin(d*.0179)
+export function terrain(scene,ground){
+ // Ground and edge details share one bend field, with a straight tangent at the wheels.
+ const bend={value:0}
+ function deform(m){
+  m.material=m.material.clone()
+  m.material.onBeforeCompile=program=>{
+   program.uniforms.bend=bend
+   program.vertexShader='uniform float bend;\n'+program.vertexShader.replace('#include <begin_vertex>',`
+    #include <begin_vertex>
+    float xRoad=(modelMatrix*vec4(position,1.)).x;
+    transformed.z+=bend*xRoad*xRoad*inversesqrt(529.+xRoad*xRoad);
+   `)
+  }
+ }
+ deform(ground)
  occlusion(scene,0,6,2.545,.18)
  for(const x of [-1.37,1.37])occlusion(scene,x,1.763,.612,.64)
  const bank=new Map()
  return (r,d)=>{
+  bend.value=curvature(d)
   if(!bank.has(r)){
    const root=group(scene),a=roadside(r),b=wilderness(r)
+   deform(a.children[0])
    const road=[],land=[]
    for(let j=-2;j<=2;j++){
     const m=a.clone();root.add(m);road.push(m)

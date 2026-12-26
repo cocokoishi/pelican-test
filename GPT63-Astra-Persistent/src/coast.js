@@ -8,11 +8,11 @@ import {wildlife} from './wildlife.js'
 import {terrain} from './terrain.js'
 export function coast(scene,sun,sky,rim){
  scene.fog=new T.FogExp2(0xc2edf7,.018)
- const ground=box(scene,0xeeb68d,0,-.71,0,220,1.42,5.12)
+ const ground=mesh(scene,new T.BoxGeometry(220,1.42,5.12,220,1,1),0xeeb68d,0,-.71,0)
  ground.castShadow=false
  const ocean=box(scene,0x0dbdc9,0,-1.24,0,230,.2,230)
  ocean.castShadow=ocean.receiveShadow=false
- const surroundings=terrain(scene)
+ const surroundings=terrain(scene,ground)
  const distant=group(scene)
  for(let i=0;i<55;i++){
   const a=i*2.4,r=57+rand()*17
@@ -32,7 +32,7 @@ export function coast(scene,sun,sky,rim){
  const water=waves(scene)
  const skyTime=atmosphere(scene,sun,sky,rim)
  const features=landmarks(scene),animals=wildlife(scene),season=weather(scene)
- ground.material=ground.material.clone();ocean.material=ocean.material.clone()
+ ocean.material=ocean.material.clone()
  const hills=distant.children[0];hills.material=hills.material.clone()
  return (d,t,camera,s,light)=>{
   const night=skyTime(s,camera,light,t)

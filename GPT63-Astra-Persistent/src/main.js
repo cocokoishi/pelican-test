@@ -57,6 +57,7 @@ function draw(now){
  else if(old.route!==s.route)hud.arrived(old.route,s.route)
  const t=s.d/6,phase=-s.d/.8*.5-.9
  nod=Math.max(0,nod-dt*1.7)
+ rider.rotation.x=.014*Math.sin(t*3.75)+.032*Math.sin(s.d*.0062)
  wear(trip.outfit);ride(s.d,phase);pedal(t,phase,Math.sin(nod*Math.PI))
  cam.update(dt,t);const night=world(s.d,t,camera,s,options.light)
  celebrate(s,t);s.inFrame=fly(s,t,camera);options.inFrame=s.inFrame

@@ -1,3 +1,4 @@
+import {curvature} from './terrain.js'
 import {T,group,rod,mesh,box} from './shape.js'
 import {batch,round,cone} from './scenery.js'
 // Short arrival procession. Pennants pass above both sides of the rider.
@@ -18,7 +19,7 @@ export function parade(scene){
   flag.computeVertexNormals();mesh(gate,flag,colors[i%colors.length])
  }
  batch(gate)
- const portals=Array.from({length:5},()=>{const g=gate.clone();root.add(g);return g})
+ const portals=Array.from({length:6},()=>{const g=gate.clone();root.add(g);return g})
  const ribbons=new T.InstancedMesh(new T.PlaneGeometry(.052,.126),new T.MeshLambertMaterial({side:T.DoubleSide}),320)
  const tmp=new T.Object3D()
  for(let i=0;i<ribbons.count;i++)ribbons.setColorAt(i,new T.Color(colors[i%5]))
@@ -38,7 +39,7 @@ export function parade(scene){
   root.visible=!s.retry&&remaining<148
   if(!root.visible)return
   display.visible=s.route.i%3===2
-  gates(remaining)
+  gates(remaining,s.d)
   ribbons.visible=remaining<92
   if(ribbons.visible)for(let i=0;i<ribbons.count;i++){
    const x=8-(i*3.342+6*t)%16
@@ -60,8 +61,11 @@ export function parade(scene){
    p.needsUpdate=true
   })
  }
- function gates(rem){
-  gate.position.x=rem-109
-  portals.forEach((m,i)=>m.position.x=rem-87+i*18)
+ function gates(rem,d){
+  gate.visible=false
+  portals.forEach((m,i)=>{
+   const x=rem-105+i*18
+   m.position.set(x,0,curvature(d)*x*x/Math.sqrt(529+x*x))
+  })
  }
 }
