@@ -363,3 +363,85 @@ body.unavailable #cover span {
 #storyBook .storyActions .miniMovie:hover {
   background: #235677;
 }
+
+#storyBook .filmStrip {
+  display: grid;
+  grid-template-columns: 1.39fr repeat(3, 1fr);
+  align-items: stretch;
+  gap: 4px;
+  margin: 0 0 13px;
+  border-radius: 17px;
+  padding: 5px;
+  background: #123550;
+}
+#storyBook .filmStrip button {
+  border-radius: 12px;
+  padding: 9px 4px;
+  gap: 9px;
+  font-size: 15px;
+  background: #204664;
+  color: white;
+}
+#storyBook .filmStrip button:hover {
+  background: #315e7b;
+}
+#storyBook .filmStrip button:first-child {
+  background: #ffda77;
+  color: #123550;
+}
+#storyBook .filmStrip button:first-child:hover {
+  background: #ffe59e;
+}
+#storyBook .filmStrip svg {
+  width: 20px;
+  height: 20px;
+}
+#storyBook .filmStrip small {
+  color: inherit;
+  opacity: 0.81;
+  font:
+    14px/1.1 Ride,
+    sans-serif;
+}
+#storyBook.expanded .filmStrip {
+  display: none;
+}
+@media (max-width: 589px) {
+  #storyBook .filmStrip {
+    grid-template-columns: 1.3fr repeat(3, 1fr);
+    gap: 3px;
+    padding: 4px;
+  }
+  #storyBook .filmStrip button {
+    flex-direction: column;
+    gap: 3px;
+    font-size: 13px;
+    padding: 7px 0;
+  }
+  #storyBook .filmStrip small {
+    font-size: 12px;
+  }
+  #storyBook .filmStrip svg {
+    display: none;
+  }
+}
+
+@media (min-width: 801px) and (max-height: 830px) {
+  dialog:has(#storyBook:not(.expanded) .filmStrip) {
+    width: min(94vw, 950px, max(752px, 151dvh - 222px));
+  }
+  dialog:has(#storyBook .filmStrip) #dialogHead {
+    padding-top: 10px;
+  }
+  dialog:has(#storyBook .filmStrip) #content {
+    padding-bottom: 14px;
+  }
+  #storyBook .filmStrip {
+    margin-bottom: 9px;
+  }
+  #storyBook:has(.filmStrip) .storyCaption,
+  #storyBook:has(.filmStrip) .storyActions,
+  #storyBook:has(.filmStrip) #storyGuide {
+    margin-top: 8px;
+  }
+}

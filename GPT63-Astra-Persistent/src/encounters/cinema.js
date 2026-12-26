@@ -1,12 +1,12 @@
 import { clock as stamp } from '../clock.js'
 import record from './story.mp3'
+import ride from './coast.mp3'
+import flight from './flight.mp3'
 import letter from './letter.webp'
 import stills from './stills.json' with { type: 'json' }
-import { stories } from './schedule.js'
-import { fps, frames, shoot, shots, take } from './timeline.js'
+import { projection, screening, normalLens } from './reels.js'
 
-const duration = frames / fps
-const clamp = (t) => Math.max(0, Math.min(duration, t))
+const music = { coast: ride, air: flight, trailer: record }
 const pad = (n) => String(n).padStart(2, '0')
 const svg = (path) => '<svg aria-hidden="true" viewBox="0 0 24 24">' + path + '</svg>'
 const icons = {
@@ -37,7 +37,7 @@ export function cinema(stage = null, trip = null, invalidate = () => {}) {
   const layer = document.createElement('section')
   layer.id = 'cinema'
   layer.hidden = true
-  layer.setAttribute('aria-label', stage ? '一分钟环岛电影' : '一分钟配乐相册')
+  layer.setAttribute('aria-label', stage ? '环岛放映室' : '一分钟配乐相册')
   layer.innerHTML = `
  <img id="cinemaStill" alt="" hidden>
  <div id="cinemaBar">
@@ -66,13 +66,16 @@ export function cinema(stage = null, trip = null, invalidate = () => {}) {
     play = $('#cinemaPlay')
   let active = false,
     close,
-    prior = -1,
+    prior = null,
+    program = screening(),
+    clip = program.clips[0],
+    project,
     last = -1,
     fade,
     off = false,
     suspended = false,
     drawn = false
-  const current = () => clamp(media.currentTime)
+  const current = () => clip.start + Math.max(0, Math.min(clip.seconds, media.currentTime))
   function reveal() {
     layer.classList.remove('asleep')
     clearTimeout(fade)
@@ -90,20 +93,21 @@ export function cinema(stage = null, trip = null, invalidate = () => {}) {
     const t = current()
     if (t === last && !invalidated) return
     last = t
-    const id = stage ? shoot(stage, t * fps, trip.outfit) : take(t * fps).id
+    const chapter = program.chapter(t)
+    if (stage) project(chapter.clip.id, t - chapter.clip.start, trip.outfit)
     drawn = true
-    if (id !== prior) {
-      const caption = stories[id]?.name ?? '最后一封信'
-      $('#cinemaTitle').textContent = pad(id + 1) + '　' + caption
+    if (prior !== chapter) {
+      const { label, number, index } = chapter
+      $('#cinemaTitle').textContent = pad(number) + '　' + label
       if (!stage) {
-        still.src = stills[id] || letter
-        still.alt = caption
+        still.src = stills[index] || letter
+        still.alt = label
         still.hidden = false
       }
-      prior = id
+      prior = chapter
     }
     bar.value = t
-    const text = stamp(t) + ' / 1:00'
+    const text = stamp(t) + ' / ' + stamp(program.duration)
     $('#cinemaTime').textContent = text
     bar.setAttribute('aria-valuetext', text)
   }
@@ -111,6 +115,8 @@ export function cinema(stage = null, trip = null, invalidate = () => {}) {
     if (!active) return
     active = false
     media.pause()
+    if (stage) normalLens(stage.camera)
+    project = null
     clearTimeout(fade)
     document.body.classList.remove('showing')
     layer.hidden = true
@@ -126,20 +132,42 @@ export function cinema(stage = null, trip = null, invalidate = () => {}) {
       reveal()
     })
   }
-  function launch(whenDone) {
-    if (!media.hasAttribute('src')) media.src = record
+  function place(t, playing) {
+    t = program.clamp(t)
+    const part = program.chapter(t).clip
+    const switched = media.dataset.film !== part.id
+    clip = part
+    if (switched) {
+      media.pause()
+      media.preload = 'auto'
+      media.dataset.film = part.id
+      media.src = music[part.id]
+      media.load()
+    }
+    // Setting currentTime before metadata sets the default start position.
+    // Keep chapter jumps paused when the user was looking at a still.
+    media.currentTime = Math.max(0, t - clip.start)
+    last = -1
+    if (playing && media.paused) resume()
+    if (!stage) draw()
+    else invalidate()
+  }
+  function launch(whenDone, selection = 'trailer') {
+    program = screening(stage ? selection : 'trailer')
+    project = stage ? projection(stage) : null
+    bar.max = String(program.duration)
+    bar.value = 0
     close = whenDone
-    prior = last = -1
+    prior = null
+    last = -1
     drawn = false
     suspended = off = false
     active = true
     layer.hidden = false
     document.body.classList.add('showing')
-    media.currentTime = 0
     setMuted(media.muted)
-    resume()
+    place(0, true)
     play.focus({ preventScroll: true })
-    if (!stage) draw()
     reveal()
   }
   function toggle() {
@@ -153,14 +181,11 @@ export function cinema(stage = null, trip = null, invalidate = () => {}) {
     if (active) reveal()
   }
   function seek(t) {
-    media.currentTime = clamp(t)
-    if (!stage) draw()
+    place(t, !media.paused)
     reveal()
   }
   function skip(direction) {
-    const index = take(current() * fps).id
-    const next = Math.max(0, Math.min(shots.length - 1, index + direction))
-    seek(shots[next].offset / fps)
+    seek(program.shift(current(), direction))
   }
   function save() {
     if (!drawn) return
@@ -170,12 +195,7 @@ export function cinema(stage = null, trip = null, invalidate = () => {}) {
       renderer.render(scene, camera)
       link.href = renderer.domElement.toDataURL('image/jpeg', 0.97)
     } else link.href = still.src
-    link.download =
-      'Pelican-' +
-      pad(prior + 1) +
-      '-' +
-      (stories[prior]?.name || '最后一封信') +
-      (stage ? '.jpg' : '.webp')
+    link.download = 'Pelican-' + pad(prior.number) + '-' + prior.label + (stage ? '.jpg' : '.webp')
     link.click()
   }
   async function full() {
@@ -209,7 +229,12 @@ export function cinema(stage = null, trip = null, invalidate = () => {}) {
       else reveal()
     }
   }
-  media.onended = stop
+  media.onended = () => {
+    if (!active || !media.ended) return
+    const next = program.clips[clip.number + 1]
+    if (next) place(next.start, true)
+    else stop()
+  }
   media.onpause = media.onplay = transport
   if (!stage) media.ontimeupdate = () => draw()
   document.addEventListener('visibilitychange', () => {

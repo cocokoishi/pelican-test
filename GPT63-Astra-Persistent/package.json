@@ -20,6 +20,7 @@
     "stories": "node scripts/check-stories.mjs",
     "storyfilm": "node scripts/story-film.mjs",
     "cinema": "node scripts/check-cinema.mjs",
+    "reels": "node scripts/check-reels.mjs",
     "print": "node scripts/check-print.mjs",
     "viewfinder": "node scripts/check-viewfinder.mjs",
     "assemble": "node scripts/assemble.mjs",

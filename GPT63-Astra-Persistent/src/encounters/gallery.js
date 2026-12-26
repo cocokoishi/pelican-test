@@ -68,12 +68,26 @@ export function gallery(open, trip, options) {
           : canPlay
             ? '沿途奇遇'
             : '环岛剧照'
-    const trailer = options?.cinema
-      ? '<button data-show="trailer" class="miniMovie">' +
-        control('M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6m3-9q6 6 0 12') +
-        (canPlay ? '60 秒电影' : '60 秒配乐相册') +
-        '</button>'
-      : ''
+    const trailer =
+      options?.cinema && !canPlay
+        ? '<button data-show="trailer" class="miniMovie">' +
+          control('M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6m3-9q6 6 0 12') +
+          '60 秒配乐相册' +
+          '</button>'
+        : ''
+    const cinema =
+      canPlay && options?.cinema
+        ? `
+      <nav class="filmStrip" aria-label="3D 电影放映">
+        <button data-show="reels" title="三部有声电影连续放映">
+          ${control('M3 9h18v11H3ZM3 9l-1-4 18-3 1 4ZM7 5l3 3m3-4 3 3M10 12l5 2.5-5 2.5Z')}
+          <b>三部连映</b><small>2:07</small>
+        </button>
+        <button data-show="coast" title="晴湾启程 · 39 秒电影">骑行<small>0:39</small></button>
+        <button data-show="air" title="飞邮小队 · 28 秒电影">飞邮<small>0:28</small></button>
+        <button data-show="trailer" title="环岛奇遇 · 60 秒电影">奇遇<small>1:00</small></button>
+      </nav>`
+        : ''
     const actions = canPlay
       ? '<button class="accent" data-show="one">' +
         control('M7 4l13 8-13 8z') +
@@ -87,6 +101,7 @@ export function gallery(open, trip, options) {
       `
     <div id="storyBook">
      <section>
+      ${cinema}
       <div class="still">
        <button type="button" id="enlarge" data-show="enlarge" title="放大或缩小剧照"><img id="storyImage" alt=""></button>
        <button type="button" class="turn previous" data-show="prev" title="上一张 (←)" aria-label="上一张">${control('M15 5l-7 7 7 7')}</button>
@@ -112,9 +127,12 @@ export function gallery(open, trip, options) {
         return
       }
       switch (b.dataset.show) {
+        case 'coast':
+        case 'air':
+        case 'reels':
         case 'trailer':
           dialog.close()
-          options.cinema.launch(() => show(position))
+          options.cinema.launch(() => show(position), b.dataset.show)
           break
         case 'prev':
           choose(position - 1)

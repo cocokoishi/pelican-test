@@ -145,6 +145,16 @@ try {
       [1188, 768],
     ]) {
       await p.setViewportSize({ width, height })
+      // Viewport emulation can resolve before the page's resize event.
+      // Wait until the renderer and the cue layout receive the new size.
+      await p.waitForFunction(
+        ([w, h]) => {
+          const canvas = document.querySelector('body > canvas')
+          return canvas.width === w && canvas.height === h
+        },
+        [width, height],
+        { polling: 50 },
+      )
       const fits = await p.evaluate(() => {
         const box = (s) => document.querySelector(s).getBoundingClientRect()
         const event = box('#event'),
