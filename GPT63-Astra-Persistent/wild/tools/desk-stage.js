@@ -2,7 +2,7 @@
 // The separate field test uses full real WebGL draws from the same poses.
 import { client } from '../ui/client.js'
 import { chase } from '../film/chase.js'
-import { locationAt } from '../race/course.js'
+import { locationAt, splits } from '../race/course.js'
 import { saveKey } from '../race/archive.js'
 const app = client(),
   rig = chase()
@@ -34,6 +34,9 @@ function info() {
     pause: s.pause,
     leg: s.route.i,
     split: s.split,
+    counted: s.cup.count,
+    standing: s.cup.rider.place,
+    wins: s.cup.rider.wins,
     boost: s.charged,
     lens: rig.current,
     muted: app.book.data.muted,
@@ -97,8 +100,36 @@ function layout() {
   collide('steering', 'turbo')
   collide('jump', 'turbo')
   collide('load', 'pad')
+  const sheet = find('sheet')
+  if (on(sheet)) {
+    const bar = find('league')
+    const wide = innerWidth >= 1061
+    if (sheet.scrollWidth > sheet.clientWidth + 1) warnings.push('Scoreboard horizontal scroll')
+    if (bar.scrollWidth > bar.clientWidth + 1) warnings.push('League horizontal scroll')
+    if (!wide && on(find('guide'))) warnings.push('Instructions should fold away')
+    if (wide) {
+      const rect = sheet.getBoundingClientRect()
+      if (rect.right > innerWidth + 0.5 || rect.top < -0.5 || rect.bottom > innerHeight + 0.5)
+        warnings.push('Sheet clipping')
+      collide('sheet', 'guide')
+    }
+  }
   return warnings
 }
 document.getElementById('print').style.opacity = '1'
 app.ui.progress(0.712, '组装 072 号赛车')
-window.testRace = { app, info, tick, start, layout }
+function runIn() {
+  const data = app.book.data
+  data.checkpoint = splits - 1
+  data.results = Array.from({ length: splits - 1 }, (_, index) => {
+    const id = [0, 1, 0, 3, 2, 0, 1, 0][index % 8]
+    return { winner: id, rank: id === 0 ? 1 : 3, seconds: 45.024 + (index % 9), points: 78231, gap: 0.123 }
+  })
+  data.medals = data.results.filter((x) => x.winner === 0).length
+  data.score = data.checkpoint * 78231
+  data.peak = 972
+  data.fastest = 17729.9271
+  app.game.restart()
+  return tick(95)
+}
+window.testRace = { app, info, tick, start, layout, runIn }

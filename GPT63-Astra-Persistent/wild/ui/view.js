@@ -3,6 +3,7 @@ import { digits, total, splitLength } from '../race/course.js'
 import { canTrick, canPreload } from '../race/motion.js'
 import { listControls, timecode, gap, shortScore } from './guide.js'
 import { controls } from './input.js'
+import { showBoard, toggleBoard, splitMargin, gain } from './standings.js'
 import { setIcon, engrave } from './icons.js'
 
 const $ = (id) => document.getElementById(id)
@@ -155,14 +156,14 @@ export function view({ game, book, sound, canvas, mark }) {
       text('resume', end ? '再跑一场' : '继续骑行')
       text(
         'distanceRun',
-        (s.d * 0.001).toFixed(2) +
-          ' / ' +
-          (total * 0.001).toFixed(1) +
+        (end
+          ? '全程 ' + (total * 0.001).toFixed(1)
+          : (s.d * 0.001).toFixed(2) + ' / ' + (total * 0.001).toFixed(1)) +
           ' km　' +
           printable(s.score) +
           ' 分　' +
           s.medals +
-          ' 次领跑冲线',
+          ' 胜',
       )
       const storage = book.canSave ? '通过计时线后自动保存。' : '这次浏览器未开放自动保存。'
       text(
@@ -173,6 +174,7 @@ export function view({ game, book, sound, canvas, mark }) {
               ' 本段最佳 ' +
               (book.data.times[s.split] ? book.data.times[s.split].toFixed(2) + ' 秒' : '—'),
       )
+      showBoard(s, book)
       text('reset', '回到起点')
       hide('retry', end)
       hide('reset', end || book.at === 0)
@@ -233,6 +235,10 @@ export function view({ game, book, sound, canvas, mark }) {
       return
     }
     if (!stage) return
+    if (name === 'sheet' && s.pause) {
+      toggleBoard()
+      return
+    }
     if (name === 'new') {
       if (performance.now() > timeReset) {
         timeReset = performance.now() + 3350
@@ -329,9 +335,18 @@ export function view({ game, book, sound, canvas, mark }) {
       text('place', extra.rank === 1 ? '率先冲线' : '第 ' + extra.rank + ' 名冲线')
       text('splitScore', extra.time.toFixed(2) + ' 秒　+' + printable(extra.points))
       const pb = extra.improved && extra.best > 0
-      hide('pb', !pb)
-      if (pb) text('pb', '刷新纪录  −' + (extra.best - extra.time).toFixed(2) + ' 秒')
+      const close = extra.entry?.gap != null && extra.entry.gap < 0.377
+      const cup = s.cup.rider
+      const place = cup.wins ? '总榜第 ' + cup.place + ' · ' + cup.wins + ' 胜' : ''
+      if (extra.leaderChanged && cup.place === 1) text('place', '登上总榜第一')
+      hide('pb', !(pb || close || place))
+      if (pb) text('pb', '刷新纪录  −' + gain(extra.best - extra.time))
+      else text('pb', close ? splitMargin(extra.entry) : place)
       flagEnd = s.clock + 2.62
+    }
+    if (kind === 'photo' && s.clock < flagEnd) {
+      text('pb', splitMargin(extra.entry))
+      hide('pb', false)
     }
     if (kind === 'coast') toast(s.route.area.name + ' · ' + s.route.name, 2341)
     if (kind === 'finish' || kind === 'pause' || kind === 'restart') {

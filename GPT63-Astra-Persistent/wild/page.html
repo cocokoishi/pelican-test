@@ -68,9 +68,22 @@
       <div class="play-row">
         <button data-act="resume" class="main-action"><i data-icon="play"></i><b id="resume">继续骑行</b></button>
         <button data-act="retry" id="retry"><i data-icon="undo"></i>重跑本段</button>
+        <button data-act="sheet" id="sheetButton" aria-controls="sheet" aria-expanded="false" hidden>看总榜</button>
       </div>
+      <aside id="sheet" aria-label="四辆车的总榜和最近的冲线成绩" hidden>
+        <div id="leagueHeader"><h2 id="rankingName">总榜</h2><strong id="personalRank"></strong><span id="leagueCount"></span></div>
+        <div class="time-stats"><span id="timeLabel">累计用时</span><time id="tourTime"></time></div>
+        <ol id="league"></ol>
+        <p class="rules">每条计时线决出一胜。同胜场时，最近拿过第一的车手领先。</p>
+        <div id="splitLedger">
+          <h3 id="coastName"></h3>
+          <ol id="splitPlaces"></ol>
+          <div class="lastResult"><span id="lastPosition"></span><span id="lastMargin"></span></div>
+        </div>
+        <p id="fastest" hidden></p>
+      </aside>
       <div id="explain">
-        <p>抢在其他鹈鹕前面冲过计时线。沿金色箭头加速，穿过旗门、超车和做特技都能补充冲刺能量。</p>
+        <p>每条计时线争一胜，胜场最多的车手夺冠。沿金色箭头加速，穿旗、超车和做特技都能补充冲刺能量。</p>
         <dl id="guide"></dl>
         <p id="checkpoint"></p>
       </div>
