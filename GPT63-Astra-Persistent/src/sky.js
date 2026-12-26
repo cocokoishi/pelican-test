@@ -66,9 +66,10 @@ export function atmosphere(scene, sun, sky, rim) {
   return (s, camera, light, t) => {
     dome.position.copy(camera.position)
     dome.rotation.y = s.flight ? -1.26 : 0
-    const phase = light
+    let phase = light
       ? light - 1
       : Math.min(2, Math.max(0, times[s.route.i] + 0.34 * Math.sin(s.ratio * Math.PI * 2)))
+    if (!light && s.encounter?.id >= 20) phase += (2 - phase) * s.encounter.focus
     const a = Math.min(1, phase),
       b = Math.max(0, phase - 1)
     const gradient = (dst, day, dusk, night) => dst.set(day).lerp(C(dusk), a).lerp(C(night), b)

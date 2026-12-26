@@ -38,15 +38,15 @@ try {
   const log = await p.evaluate(() => {
     const list = []
     for (let i = 0; i < 24; i++) {
-      deck.draw(0, true)
+      window.deck.draw(0, true)
       list.push(document.querySelector('#airName').textContent)
-      deck.draw(110, true)
+      window.deck.draw(110, true)
     }
     return {
       list,
-      d: trip.progress,
+      d: window.trip.progress,
       summary: document.querySelector('h2').textContent,
-      scores: trip.records,
+      scores: window.trip.records,
     }
   })
   assert.equal(log.d, 0)
@@ -54,7 +54,9 @@ try {
   assert.ok(log.scores.every((v) => !v))
   assert.equal(log.summary, '环岛观光完成')
   await select('[data-fly=menu]')
-  await p.evaluate(() => trip.records.forEach((_, i) => trip.logFlight(i, [900, 1900, 2400][i % 3])))
+  await p.evaluate(() =>
+    window.trip.records.forEach((_, i) => window.trip.logFlight(i, [900, 1900, 2400][i % 3])),
+  )
   await select('[data-fly=log]')
   assert.equal(await p.locator('[data-fly=select]').count(), 24)
   await select('[data-fly=export]')

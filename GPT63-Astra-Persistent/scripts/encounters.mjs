@@ -1,6 +1,6 @@
 import { build } from 'esbuild'
 import { chromium } from 'playwright-core'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 const bundle = await build({
   stdin: {
     resolveDir: process.cwd() + '/src',
@@ -47,6 +47,7 @@ try {
   mkdirSync('checks/encounters', { recursive: true })
   const list = process.argv.slice(2)
   for (const item of list.length ? list : Array.from({ length: 24 }, (_, i) => i + ',16')) {
+    if (process.env.RESUME_SHOTS && existsSync('checks/encounters/' + item + '.jpg')) continue
     const [i, s, w = 960, h = 580, act = 0] = item.split(',').map(Number)
     const data = await page.evaluate((a) => window.capture(a), [i, s, w, h, act])
     writeFileSync('checks/encounters/' + item + '.jpg', Buffer.from(data, 'base64'))

@@ -43,3 +43,51 @@ test('Each route has three separate roadside stories between existing events', (
   }
   assert.ok(counts.every((n) => n === 3))
 })
+
+import { T } from '../src/shape.js'
+import { encounters } from '../src/encounters/stage.js'
+
+test('All 72 roadside performances have finite geometry, articulated poses and usable instance data', () => {
+  const scene = new T.Scene()
+  const draw = encounters(scene)
+  const camera = new T.PerspectiveCamera()
+  camera.position.set(4, 3, 14)
+  const checked = new Set()
+  let bytes = 0
+  for (let act = 0; act < 3; act++) {
+    camera.aspect = [16 / 9, 390 / 844, 4 / 3][act]
+    for (const { i, name } of stories) {
+      const r = i - (i % 3) + ((3 + i - act) % 3)
+      for (const t of [0.02, 6.144, 14.382, 21, 28.17, 33.94]) {
+        const s = moment(r * LEG + (intervals[act] + t) * SPEED)
+        s.encounter = encounterAt(s)
+        assert.equal(s.encounter.id, i)
+        draw(s, camera)
+        scene.updateMatrixWorld(true)
+        let n = 0
+        scene.traverseVisible((m) => {
+          assert.ok(m.matrixWorld.elements.every(Number.isFinite), name)
+          if (!m.isMesh) return
+          n++
+          if (m.isInstancedMesh) {
+            assert.ok(m.count <= m.instanceMatrix.count, name)
+            assert.ok(m.instanceMatrix.array.every(Number.isFinite), name)
+          }
+          if (!checked.has(m.geometry)) {
+            m.geometry.computeBoundingSphere()
+            assert.ok(Number.isFinite(m.geometry.boundingSphere.radius), name)
+            for (const a of Object.values(m.geometry.attributes)) bytes += a.array.byteLength
+            checked.add(m.geometry)
+          }
+        })
+        assert.ok(n > 0, name)
+      }
+      draw({}, camera)
+      assert.ok(
+        scene.children.every((m) => !m.visible),
+        name,
+      )
+    }
+  }
+  console.log('Roadside geometry MB', Math.round(bytes / 1e6))
+})
