@@ -1,4 +1,20 @@
-import { T, V, C, PI, TAU, sin, cos, lerp, group, part, bar, block, wire, torus } from '../lib/space.js'
+import {
+  T,
+  V,
+  C,
+  PI,
+  TAU,
+  sin,
+  cos,
+  lerp,
+  smooth,
+  group,
+  part,
+  bar,
+  block,
+  wire,
+  torus,
+} from '../lib/space.js'
 import {
   yardMaterials,
   drum,
@@ -230,16 +246,16 @@ function lighthouseBeam(parent) {
   const axis = V(0, 1, 0),
     direction = V(),
     frame = new T.Quaternion()
-  function orient(time, camera, relative, yaw, dark) {
+  function orient(time, camera, relative, yaw, dark, scale = 1, visibility = 1) {
     const angle = time * 0.557 + 0.24
     direction.set(sin(angle), -0.034, cos(angle)).normalize()
     light.quaternion.setFromUnitVectors(axis, direction)
-    uniforms.radianceBeam.value = 0.132 + 1.514 * dark
+    uniforms.radianceBeam.value = (0.132 + 1.514 * dark) * visibility
     const world = direction.applyAxisAngle(axis, yaw)
     const offset = camera.position
       .clone()
       .sub(relative)
-      .add(V(0, -15.84, 0))
+      .add(V(0, -15.84 * scale, 0))
       .normalize()
     const direct = Math.max(0, world.dot(offset))
     const response = 0.029 + direct ** 133
@@ -248,7 +264,7 @@ function lighthouseBeam(parent) {
     glint.position.copy(offset).applyAxisAngle(axis, -yaw).multiplyScalar(1.64)
     glint.position.y += 15.84
     const power = 0.341 + 3.34 * dark + 31.27 * response
-    flare.opacity = 0.53 + 0.23 * dark
+    flare.opacity = (0.53 + 0.23 * dark) * visibility
     flare.color.copy(C(0xffc678)).multiplyScalar(0.218 * power)
     glint.scale.setScalar(0.63 + 0.45 * dark + 0.621 * response)
     return power
@@ -297,12 +313,32 @@ export function lighthouse(parent, item) {
   return {
     root,
     echo,
-    update(time, camera, pose, dark) {
-      root.position.copy(item.origin).sub(pose.origin)
-      const power = beam.orient(time, camera, root.position, item.yaw, dark)
-      lens.emissiveIntensity = power
+    update(time, camera, pose, dark, site = item) {
+      root.position.copy(site.origin).sub(pose.origin)
+      const distance = root.position.length()
+      root.visible = distance < 736
+      echo.glow = 0
+      if (!root.visible) return
+      const scale = site.shrink ?? 1
+      root.scale.setScalar(scale)
+      root.rotation.y = site.yaw
+      m.scarlet.color.set(site.paint ?? 0xad3723)
+      echo.x = site.origin.x
+      echo.z = site.origin.z
+      echo.y = site.origin.y + 15.84 * scale
+      const fade = 1 - smooth(369, 728, distance)
+      const power = beam.orient(
+        time + (site.variant || 0) * 3.35,
+        camera,
+        root.position,
+        site.yaw,
+        dark,
+        scale,
+        fade,
+      )
+      lens.emissiveIntensity = power * fade
       m.window.emissiveIntensity = 0.025 + 1.96 * dark
-      echo.glow = power * 0.774
+      echo.glow = power * 0.774 * fade
     },
   }
 }

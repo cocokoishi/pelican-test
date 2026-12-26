@@ -5,6 +5,7 @@ import { grove } from './instances.js'
 import { track, zoneAt } from './track.js'
 import { terrainPoint } from './terrain.js'
 import { sectionLength } from './asphalt.js'
+import { reservedWater } from '../venues/survey.js'
 import { shippingLane } from '../venues/regatta.js'
 
 const names = [
@@ -258,7 +259,8 @@ export function cliffs(parent) {
           region = zoneAt(s0)
         if (Math.abs(k - tile) <= 3) bank.collect(k, (add) => fragments(add, s0, region))
         bank.collect('berm' + k, (add) => berm(add, s0, region))
-        if (k % 2 === 0 && !shippingLane(s0 - 91) && !shippingLane(s0 + 91)) oceanRocks(bank.add, s0, reefs)
+        if (k % 2 === 0 && !reservedWater(s0 + 18) && !shippingLane(s0 - 91) && !shippingLane(s0 + 91))
+          oceanRocks(bank.add, s0, reefs)
       }
       if (islands) for (const item of islands) headland(bank.add, item, reefs)
       shapeVersion = islands

@@ -92,6 +92,9 @@ const waterField = `
  uniform vec4 wakes[5];
  uniform vec3 sailInk[5];
  uniform int wakeCount;
+ uniform vec4 waterQuays[4];
+ uniform vec4 quayAxis[4];
+ uniform int quayCount;
  uniform vec4 lampRefl;
  uniform vec4 upwelling;
  varying vec3 seaPoint;
@@ -128,6 +131,32 @@ const waterField = `
    vec2 p=seaPoint.xz;
    float bed=-dot(landSide,p)-13.77;
    for(int i=0;i<10;i++)bed=min(bed,reefDistance(shelves[i],p));
+   // Wet footprints of the harbour walls. Keep the reflected lamps
+   // anchored in their own local frame when the road turns a corner.
+   vec3 lamps=vec3(0.);
+   for(int j=0;j<4;j++){
+     if(j>=quayCount)break;
+     vec4 basin=waterQuays[j],axis=quayAxis[j];
+     vec2 forward=vec2(-axis.y,axis.x);
+     vec2 rel=p-basin.xy;
+     vec2 port=vec2(dot(rel,axis.xy),dot(rel,forward));
+     vec2 delta=abs(port)-basin.zw;
+     float wall=length(max(vec2(0.),delta))+min(.0,max(delta.x,delta.y));
+     bed=min(bed,wall);
+     float along=dot(reflected.xz,forward);
+     if(axis.w>.03&&along<-.057){
+      float k=(basin.w-port.y+1.909)/along;
+      if(k>0.&&k<81.){
+       float x=port.x+k*dot(reflected.xz,axis.xy);
+       float y=elevation+reflected.y*k-axis.z;
+       float pitch=mod(x+basin.z-2.815,9.184)-4.592;
+       float edge=1.-smoothstep(basin.z-.53,basin.z+4.,abs(x));
+       float light=exp(-1.131*pitch*pitch-.331*(y-4.14)*(y-4.14));
+       float windowLight=exp(-.862*pow(abs(mod(x,3.061)-1.532),2.));
+       lamps+=vec3(1.,.431,.087)*axis.w*edge*(light+windowLight*.227*smoothstep(.1,2.81,y)*smoothstep(-12.,-7.,-y))/(1.+.032*k);
+      }
+     }
+   }
    float nearLedge=1.-smoothstep(1.,21.,bed+elevation*3.);
    float crest=.78*elevation+.29*a.z+.167*b.z+.15*c.z+.085*ripples.z;
    float ridge=sin(bed*1.55+t*1.771+crest*4.42);
@@ -210,6 +239,7 @@ const waterField = `
    vec3 beacon=vec3(lampRefl.x,seaLevel+lampRefl.z,lampRefl.y)-seaPoint;
    float beam=pow(max(.0,dot(reflected,normalize(beacon))),181.);
    color+=vec3(1.,.629,.227)*lampRefl.w*beam*fresnel/(1.+dot(beacon,beacon)*.0009);
+   color+=lamps*(.442+.974*fresnel);
    float haze=1.-exp(-max(.0,d-26.)*.00371);
    vec3 mist=mix(marineAir,min(skyRadiance(normalize(vec3(ray.x,.002,ray.z))),vec3(1.5)),.35);
    mist+=solarColor*solarFlux*forwardLens*.109;
@@ -256,6 +286,9 @@ export function ocean(parent, daylight) {
     lampRefl: { value: new T.Vector4(1000, 1000, 1, 0) },
     wakes: { value: Array.from({ length: 5 }, () => new T.Vector4(0, 0, 1, 0)) },
     wakeCount: { value: 0 },
+    waterQuays: { value: Array.from({ length: 4 }, () => new T.Vector4()) },
+    quayAxis: { value: Array.from({ length: 4 }, () => new T.Vector4()) },
+    quayCount: { value: 0 },
     sailInk: { value: Array.from({ length: 5 }, () => C(0xffffff)) },
     seaLevel: { value: 0 },
     oceanEnergy: { value: 1 },

@@ -11,7 +11,8 @@ import { roadMirror } from '../coast/reflection.js'
 import { coastline } from '../coast/terrain.js'
 import { cliffs } from '../coast/geology.js'
 import { flora } from '../coast/botany.js'
-import { lighthouse, firstPromontory } from '../coast/beacon.js'
+import { lighthouse } from '../coast/beacon.js'
+import { lightSites, nearestLight } from '../venues/survey.js'
 import { entrants } from '../race/entrants.js'
 import { markers } from '../race/markers.js'
 import { locationAt, routes } from '../race/course.js'
@@ -19,6 +20,7 @@ import { chase } from '../film/chase.js'
 import { barriers } from '../coast/barriers.js'
 import { highlands } from '../venues/highlands.js'
 import { forest } from '../venues/forest.js'
+import { harbour } from '../venues/harbour.js'
 import { regatta } from '../venues/regatta.js'
 import { gulls } from '../venues/gulls.js'
 import { breach } from '../venues/humpback.js'
@@ -75,6 +77,7 @@ export async function world(canvas, state, progress = () => {}, fault = console.
   const birds = gulls(scene)
   const oceanLife = breach(scene)
   const flotilla = regatta(scene, water)
+  const port = harbour(scene, water)
   const road = roadSurface(mirror)
   const surface = pavingRing(scene, road.coating, 9)
   const ridges = highlands(scene)
@@ -83,9 +86,10 @@ export async function world(canvas, state, progress = () => {}, fault = console.
   const banks = cliffs(scene)
   const plants = flora(scene)
   const woods = forest(scene)
-  const islands = [firstPromontory()]
-  const tower = lighthouse(scene, islands[0])
-  const shadowBanks = [woods.bank, banks.bank, rails.metalwork]
+  const lights = new Map(lightSites.map((site) => [site, [site]]))
+  const openSea = []
+  const tower = lighthouse(scene, lightSites[0])
+  const shadowBanks = [woods.bank, banks.bank, rails.metalwork, port.bank]
   const shadowSets = [land.root, signals.host, tower.root]
   let lastRegion = null
   const metrics = { w: 0, h: 0, scale: 1 }
@@ -133,12 +137,15 @@ export async function world(canvas, state, progress = () => {}, fault = console.
     rails.move(s.d, bank, camera, h)
     road.set(bank, t, { ...config, lift })
     land.place(s.d, bank, config)
+    const lamp = nearestLight(s.d)
+    const islands = Math.abs(lamp.at - s.d) < 834 ? lights.get(lamp) : openSea
     const reefs = banks.place(s.d, bank, config, camera, h, islands)
     plants.place(s.d, bank, config, camera, h, t)
     woods.place(s, bank, config, camera, h)
-    tower.update(t, camera, bank, config.dark)
+    tower.update(t, camera, bank, config.dark, lamp)
     water.uniforms.upwelling.value.copy(oceanLife.update(s, bank, config.dark))
     flotilla.update(s, bank, config, camera, h)
+    port.update(s, bank, config, camera, h)
     birds.update(s, bank, camera)
     water.move(t, bank, config, reefs, tower.echo)
     sun.center(0, 0.896 + lift, 0)
