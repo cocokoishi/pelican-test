@@ -8,6 +8,7 @@ import { coveAt } from '../race/lines.js'
 import { routeAt, routes } from '../race/course.js'
 import { landform } from '../coast/headlands.js'
 import { clearing } from './highcountry.js'
+import { flowerSpurs, blossom } from './blossom.js'
 
 // Trunks, branches and leaf clusters share a bending field. The samples
 // at the roots are held fixed. Small branches respond to a second gust.
@@ -62,7 +63,8 @@ function sway(material, uniforms, canopy, depth = false) {
         vec3 autumn=gold*(.122+3.47*luma);
         vec3 petals=mix(vec3(.892,.301,.386),vec3(.966,.819,.771),glade);
         diffuseColor.rgb=mix(diffuseColor.rgb,autumn,russet*(.92+.078*east));
-        diffuseColor.rgb=mix(diffuseColor.rgb,petals*(.268+luma*3.614),orchard*(.886+.113*east));
+        float petalMass=mix(.592,.901,smoothstep(8.,31.,length(vViewPosition)));
+        diffuseColor.rgb=mix(diffuseColor.rgb,petals*(.268+luma*3.614),orchard*(petalMass+.094*east));
         float snow=rime*smoothstep(.374,.688,.82*glade+.173*east+.217*canopyLevel);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.791,.861,.942)*(.479+1.47*luma),snow*.96);
       `,
@@ -192,6 +194,33 @@ function palette(uniforms) {
     far: 46,
     pad: 0.6,
   }
+  let crown = null
+  Object.defineProperty(entries, 'blossom', {
+    get() {
+      if (!crown) {
+        const spurs = flowerSpurs(scan('shrub')[6])
+        const m = new T.MeshStandardMaterial({
+          name: 'Five-petal cherry blossom',
+          roughness: 0.697,
+          side: T.DoubleSide,
+          vertexColors: true,
+          emissive: 0xe7a1a3,
+          emissiveIntensity: 0.046,
+        })
+        crown = {
+          geometry: [0, 1, 2].map((i) => blossom(spurs, i)),
+          material: sway(m, uniforms, false),
+          thresholds: [348, 94],
+          far: 57,
+          pad: 0.46,
+          cast: false,
+          mirror: true,
+          penumbra: false,
+        }
+      }
+      return crown
+    },
+  })
   return entries
 }
 
@@ -242,6 +271,7 @@ function tree(add, rng, sp, s, d, side, size, angle, tint, fruit = false) {
   add(sp + '-branch', base, xyz, scale)
   add(sp + '-leaf', base, xyz, scale, tint)
   if (fruit) add('oranges', base, xyz, scale)
+  if (sp === 'shrub' && routeAt(s).kind === 'sakura') add('blossom', base, xyz, scale, tint)
 }
 function wildwood(add, start) {
   const r = seed(start * 811 + 341)
