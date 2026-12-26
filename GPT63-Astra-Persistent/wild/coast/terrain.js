@@ -1,7 +1,8 @@
-import { T, sin, cos, smooth, attr, grid, wrap, part, group } from '../lib/space.js'
+import { T, V, sin, cos, smooth, attr, grid, wrap, part, group } from '../lib/space.js'
 import { grain } from '../lib/grain.js'
 import { materialPair, packedMaps } from '../lib/pbr.js'
 import { track, centre, shoulder, inland } from './track.js'
+import { landform, upland } from './headlands.js'
 import { coveAt } from '../race/lines.js'
 import { sectionLength } from './asphalt.js'
 
@@ -33,21 +34,27 @@ function rawHeight(s, outward, side, altitude) {
     smooth(13, 49, v) * (8.41 + 4.34 * sin(0.094 * s + 0.271 * v) + 0.341 * hills)
   )
 }
-export function terrainHeight(s, outward, side, altitude) {
-  const h = rawHeight(s, outward, side, altitude)
+export function terrainHeight(s, outward, side, altitude, form = landform(s)) {
+  const h = upland(s, outward, rawHeight(s, outward, side, altitude), side, form)
   const gap = coveAt(s)
   if (!gap) return h
   const coast = side < 0
-  const extent = coast ? 1 : smooth(21.45, 8.505, outward)
+  const extent = coast ? smooth(53, 19.41, outward) : smooth(21.45, 8.505, outward)
   const k = smooth(gap.from - 8.68, gap.from + 1, s) * smooth(gap.to + 8.84, gap.to - 0.914, s) * extent
   const gully = -altitude - 4.37 + 0.913 * sin(0.36 * s + outward * 1.73)
   return h * (1 - k) + gully * k
+}
+function surfacePoint(line, z, height) {
+  const wing = Math.max(0, -z - 29.12)
+  const point = line.locate(z + wing, height)
+  point.z -= wing
+  return point
 }
 export function terrainPoint(s, v, side) {
   const station = track(s)
   const edge = side > 0 ? inland : shoulder
   const height = terrainHeight(s, v, side, station.origin.y)
-  return station.locate(edge + v * side, height)
+  return surfacePoint(station, edge + v * side, height)
 }
 
 const turfNormal = `
@@ -80,15 +87,16 @@ function terrainSurface() {
   m.customProgramCacheKey = () => 'headland-material'
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms)
-    const varying = 'varying vec3 vStrata;\n'
+    const varying = 'varying vec3 vStrata; varying vec3 vPatch;\n'
     shader.vertexShader =
       varying +
-      'attribute vec3 strata;\n' +
+      'attribute vec3 strata; attribute vec3 allotment;\n' +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
         `
      #include <begin_vertex>
      vStrata=strata;
+     vPatch=allotment;
    `,
       )
     shader.fragmentShader =
@@ -129,6 +137,18 @@ function terrainSurface() {
        tone*=mix(vec3(1.),vec3(1.72,.811,.386),dried);
        float chalk=clamp(winter*(.411+1.16*reach.w+.21*detailNoise.b-.28*bank),.0,.92);
        diffuseColor.rgb=mix(tone,vec3(.585,.677,.717)*(.821+.26*ridge),chalk);
+       float land=vPatch.x;
+       float coverage=land*smoothstep(.59,3.21,border)*(1.-smoothstep(81.,104.,border));
+       float stems=.347+.379*sin(soilCoord.y*6.711+.341*reach.b+.232*soilCoord.x);
+       float lanes=smoothstep(.968,1.,cos(soilCoord.x*.491+reach.y*.471));
+       float taper=1.-smoothstep(106.,287.,length(vViewPosition));
+       vec3 gold=mix(vec3(.314,.202,.067),vec3(.604,.418,.114),.41*clump.y+.596*ridge);
+       gold*=.741+.214*reach.a+(.129*stems-.14*lanes)*taper;
+       vec3 thicket=turf*vec3(.64,.894,.414)*(.65+.746*clump.b)+vec3(.027,.043,.014);
+       vec3 sandBed=mix(grit*vec3(1.931,.854,.347),outcrop*vec3(1.311,.879,.451),.273+.376*ridge);
+       vec3 cover=mix(thicket,gold,vPatch.y);
+       cover=mix(cover,sandBed,vPatch.z);
+       diffuseColor.rgb=mix(diffuseColor.rgb,cover,coverage*(1.-.973*winter));
        vec3 detail=texture2D(normalMap,vNormalMapUv).rgb;
        detail=mix(detail,texture2D(lawnN,pathUV).rgb,meadow*.697);
        detail=mix(detail,texture2D(platesN,outcropUV).rgb,rock);
@@ -149,7 +169,8 @@ function terrainSurface() {
 const runouts = [
   [
     -0.059, -0.019, 0.037, 0.079, 0.199, 0.357, 0.631, 1.053, 1.38, 1.739, 2.169, 2.768, 3.368, 4.31, 5.17,
-    6.48, 7.41, 8.79, 10.9, 13.5, 16.5,
+    6.48, 7.41, 8.79, 10.9, 13.5, 16.5, 18.77, 21.291, 24, 26.667, 29.164, 32.307, 35.61, 39.87, 43.15, 47.67,
+    52.9, 58.7, 63.8, 69.7, 76.3, 81.35, 86.62, 91.44, 97.617, 103.1, 109.17, 115.13, 123,
   ],
   [
     -0.059, -0.019, 0.037, 0.079, 0.199, 0.357, 0.631, 1.053, 1.31, 1.82, 2.78, 3.64, 4.71, 6.09, 7.33, 9.28,
@@ -158,6 +179,7 @@ const runouts = [
   ],
 ]
 export const landSteps = 112
+const liveSlopes = new Map()
 // The analytic erosion field can rise above the straight line between
 // two survey samples. Place roots directly on the triangle rendered under
 // them so steep cross-slopes cannot leave a tree hanging in the air.
@@ -174,6 +196,25 @@ export function terrainContact(s, distance, side) {
     hi = rows[k]
   const u = place - i,
     v = (distance - lo) / (hi - lo)
+  const cached = liveSlopes.get(2 * start + side)
+  if (cached) {
+    const { vertices, anchor } = cached
+    const id = i * rows.length + k - 1
+    const point = (j) => V().fromBufferAttribute(vertices, j)
+    const dx = point(id + rows.length)
+    const dz = point(id + 1)
+    const result =
+      u + v <= 1
+        ? point(id)
+            .multiplyScalar(1 - u - v)
+            .addScaledVector(dx, u)
+            .addScaledVector(dz, v)
+        : point(id + rows.length + 1)
+            .multiplyScalar(u + v - 1)
+            .addScaledVector(dx, 1 - v)
+            .addScaledVector(dz, 1 - u)
+    return result.add(anchor)
+  }
   const along = terrainPoint(b, lo, side)
   const out = terrainPoint(a, hi, side)
   if (u + v <= 1)
@@ -190,7 +231,9 @@ export function bedrock(start, side, origin) {
   const n = landSteps
   const rows = runouts[side < 0 ? 0 : 1]
   const sections = Array.from({ length: n + 1 }, (_, j) => track(start + (sectionLength * j) / n))
+  const forms = sections.map((_, i) => landform(start + (i * sectionLength) / n))
   const surface = [],
+    allotment = [],
     uv = []
   const g = grid(
     (u, v) => {
@@ -199,8 +242,10 @@ export function bedrock(start, side, origin) {
       const line = sections[i]
       const distance = rows[Math.round((rows.length - 1) * v)]
       const z = (side > 0 ? inland : shoulder) + side * distance
-      const height = terrainHeight(s, distance, side, line.origin.y)
-      const point = line.locate(z, height)
+      const form = forms[i]
+      const height = terrainHeight(s, distance, side, line.origin.y, form)
+      const point = surfacePoint(line, z, height)
+      allotment.push(side < 0 ? form.shelf : form.farm, form.farm, form.desert)
       const x = wrap(start, 384) + (i * sectionLength) / n
       surface.push(x, (distance + 0.062) * side, height)
       uv.push(x / 2, (side * distance + height * 0.13) / 2)
@@ -211,6 +256,7 @@ export function bedrock(start, side, origin) {
     { flip: side > 0 },
   )
   g.setAttribute('strata', attr(surface))
+  g.setAttribute('allotment', attr(allotment))
   g.setAttribute('uv', attr(uv, 2))
   return g
 }
@@ -233,6 +279,8 @@ export function coastline(parent, reach = 5) {
           mesh.removeFromParent()
           mesh.geometry.dispose()
         }
+        liveSlopes.delete(2 * key * sectionLength - 1)
+        liveSlopes.delete(2 * key * sectionLength + 1)
         pieces.delete(key)
       }
     }
@@ -242,6 +290,7 @@ export function coastline(parent, reach = 5) {
       const anchor = centre(start)
       const pair = [-1, 1].map((side) => {
         const g = bedrock(start, side, anchor)
+        liveSlopes.set(2 * start + side, { vertices: g.attributes.position, anchor })
         const mesh = part(root, side < 0 ? 'Shelf' : 'Upland', g, m, ...anchor, false)
         return mesh
       })

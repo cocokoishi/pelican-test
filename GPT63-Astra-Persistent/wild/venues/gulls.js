@@ -17,6 +17,7 @@ import {
 } from '../lib/space.js'
 import { kit } from './kit.js'
 import { centre, bearing } from '../coast/track.js'
+import { landform } from '../coast/headlands.js'
 import { routeAt } from '../race/course.js'
 import { wetLayer } from '../coast/reflection.js'
 
@@ -244,7 +245,8 @@ export function flight(b, t) {
   const h = t * 0.765 + b.flap
   const bob = 0.477 * sin(h) + 0.454 * cos(a * 2.21) + 0.061 * cos(16.22 * t + b.flap)
   const inland = b.start + b.wide * sin(a)
-  const lift = b.level + bob
+  const shelf = landform(station).shelf
+  const lift = Math.max(b.level + bob, (pos.y + 21.737 + bob) * smooth(0.084, 0.721, shelf))
   pos.y = lift + smooth(-32.9, -10.41, inland) * Math.max(0, pos.y + 13.71 - lift)
   pos.z += inland
   const bank = -clamp(0.334 * (b.pace / 9.46) ** 2 * (0.632 + cos(a) ** 2) + 0.047 * cos(h), 0.041, 0.784)

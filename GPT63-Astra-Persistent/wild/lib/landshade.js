@@ -152,6 +152,7 @@ export function landshade(renderer, scene) {
   const sphere = new T.Sphere()
   const bounds = new T.Frustum()
   function fillBank(bank, origin) {
+    if (!bank.root.visible) return
     for (const item of bank.all) {
       const f = item.family
       if (f.penumbra === false || item.sphere.radius < 0.347 || f.material.transparent) continue
