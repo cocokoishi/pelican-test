@@ -1,6 +1,7 @@
 import { T, V, clamp, smooth } from '../lib/space.js'
 import { warmTextures, assetList, decode } from '../lib/stock.js'
 import { warmScan } from '../lib/scan.js'
+import { landshade } from '../lib/landshade.js'
 import { daylight, daylightSpec } from '../lib/daylight.js'
 import { lens, rendererFor } from '../lib/lens.js'
 import { roadPose } from '../coast/track.js'
@@ -69,6 +70,7 @@ export async function world(canvas, state, progress = () => {}, fault = console.
   progress(0.718, '整理鹈鹕的飞羽')
   await yieldPaint()
   const mirror = roadMirror(gl, scene)
+  const shade = landshade(gl, scene)
   const water = ocean(scene, sun)
   const birds = gulls(scene)
   const oceanLife = breach(scene)
@@ -83,6 +85,8 @@ export async function world(canvas, state, progress = () => {}, fault = console.
   const woods = forest(scene)
   const islands = [firstPromontory()]
   const tower = lighthouse(scene, islands[0])
+  const shadowBanks = [woods.bank, banks.bank, rails.metalwork]
+  const shadowSets = [land.root, signals.host, tower.root]
   let lastRegion = null
   const metrics = { w: 0, h: 0, scale: 1 }
   let preflight = -1
@@ -139,6 +143,7 @@ export async function world(canvas, state, progress = () => {}, fault = console.
     water.move(t, bank, config, reefs, tower.echo)
     sun.center(0, 0.896 + lift, 0)
     sun.advance(t)
+    shade.update(s, bank, sun.current, shadowBanks, shadowSets)
     const pressure = clamp(s.boost * 0.783 + s.flash * 0.33 + 0.314 * smooth(0.05, 0.741, s.burst))
     const exposure = s.since < 0.44 ? smooth(0, 0.44, s.since) : 1
     const shutter = (options.shutter ?? 1) * exposure * (0.00457 + 0.00343 * pressure)
@@ -208,6 +213,7 @@ export async function world(canvas, state, progress = () => {}, fault = console.
     rig,
     signals,
     film,
+    shade,
     metrics,
     fit,
     draw,
