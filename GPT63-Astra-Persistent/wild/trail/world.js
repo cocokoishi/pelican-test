@@ -18,6 +18,7 @@ import { chase } from '../film/chase.js'
 import { barriers } from '../coast/barriers.js'
 import { highlands } from '../venues/highlands.js'
 import { forest } from '../venues/forest.js'
+import { regatta } from '../venues/regatta.js'
 import { breach } from '../venues/humpback.js'
 import { velocityEffects } from '../effects/velocity.js'
 
@@ -69,6 +70,7 @@ export async function world(canvas, state, progress = () => {}, fault = console.
   const mirror = roadMirror(gl, scene)
   const water = ocean(scene, sun)
   const oceanLife = breach(scene)
+  const flotilla = regatta(scene, water)
   const road = roadSurface(mirror)
   const surface = pavingRing(scene, road.coating, 9)
   const ridges = highlands(scene)
@@ -130,6 +132,7 @@ export async function world(canvas, state, progress = () => {}, fault = console.
     woods.place(s, bank, config, camera, h)
     tower.update(t, camera, bank, config.dark)
     water.uniforms.upwelling.value.copy(oceanLife.update(s, bank, config.dark))
+    flotilla.update(s, bank, config, camera, h)
     water.move(t, bank, config, reefs, tower.echo)
     sun.center(0, 0.896 + lift, 0)
     sun.advance(t)

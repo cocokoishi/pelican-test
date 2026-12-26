@@ -9,10 +9,10 @@ export function fuse(objects, name = 'Joined geometry') {
     color = false,
     useUv = false,
     uv1 = false
-  for (const { geometry: g } of objects) {
+  for (const { geometry: g, tint } of objects) {
     count += g.attributes.position.count
     corners += g.index?.count ?? g.attributes.position.count
-    color ||= !!g.attributes.color
+    color ||= !!g.attributes.color || !!tint
     useUv ||= !!g.attributes.uv
     uv1 ||= !!g.attributes.uv1
   }
@@ -39,7 +39,7 @@ export function fuse(objects, name = 'Joined geometry') {
     identity = new T.Matrix4()
   let head = 0,
     k = 0
-  for (const { geometry: g, matrix = identity } of objects) {
+  for (const { geometry: g, matrix = identity, tint } of objects) {
     if (!g.attributes.normal) g.computeVertexNormals()
     normal.getNormalMatrix(matrix)
     const flip = matrix.determinant() < 0
@@ -63,6 +63,11 @@ export function fuse(objects, name = 'Joined geometry') {
       } else if (key === 'color') {
         attr.array.fill(1, head * step, (head + position.count) * step)
       }
+      if (key === 'color' && tint)
+        for (let i = 0; i < position.count; i++) {
+          const j = head + i
+          attr.setXYZ(j, attr.getX(j) * tint.r, attr.getY(j) * tint.g, attr.getZ(j) * tint.b)
+        }
     }
     const old = g.index?.array,
       total = old?.length ?? position.count

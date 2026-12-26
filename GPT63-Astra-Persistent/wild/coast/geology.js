@@ -5,6 +5,7 @@ import { grove } from './instances.js'
 import { track, zoneAt } from './track.js'
 import { terrainPoint } from './terrain.js'
 import { sectionLength } from './asphalt.js'
+import { shippingLane } from '../venues/regatta.js'
 
 const names = [
   'coastal_cliff_01',
@@ -215,7 +216,7 @@ function berm(add, s0, zone) {
 function oceanRocks(add, s0, site) {
   const rng = seed(84291 + s0 * 93)
   const station = track(s0 + 18)
-  const view = station.locate(-43.81 - 66.48 * rng())
+  const view = station.locate(-43.81 - 48.78 * rng())
   view.y = -0.347
   const k = 0.34 + 0.4 * rng()
   add(
@@ -257,7 +258,7 @@ export function cliffs(parent) {
           region = zoneAt(s0)
         if (Math.abs(k - tile) <= 3) bank.collect(k, (add) => fragments(add, s0, region))
         bank.collect('berm' + k, (add) => berm(add, s0, region))
-        if (k % 2 === 0) oceanRocks(bank.add, s0, reefs)
+        if (k % 2 === 0 && !shippingLane(s0 - 91) && !shippingLane(s0 + 91)) oceanRocks(bank.add, s0, reefs)
       }
       if (islands) for (const item of islands) headland(bank.add, item, reefs)
       shapeVersion = islands

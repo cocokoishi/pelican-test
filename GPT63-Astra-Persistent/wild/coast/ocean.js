@@ -1,4 +1,4 @@
-import { T, C, TAU, cos, sin, sqrt, wrap, part, group } from '../lib/space.js'
+import { T, C, TAU, cos, sin, sqrt, smooth, wrap, part, group } from '../lib/space.js'
 import { imageMap } from '../lib/stock.js'
 import { skyGLSL } from '../lib/daylight.js'
 
@@ -16,6 +16,38 @@ const spectrum = [
   [4.579, 0.036, 0.324, 0.961],
   [3.791, 0.028, -0.409, 0.148],
 ]
+const carrier = spectrum.map(([length, amp, angle, seed]) => {
+  const k = TAU / length
+  return { k, amp, x: k * sin(angle), z: k * cos(angle), speed: sqrt(9.81 * k), seed }
+})
+// A floating hull asks for the height at a world coordinate, but the
+// surface renderer also displaces wave crests horizontally. Invert that
+// displacement first, using the same steepness and distance filter.
+export function swellAt(x, z, t, energy = 1, range = 0, iterations = 4) {
+  let u = x,
+    v = z,
+    dx = 0,
+    dz = 0,
+    h = 0
+  for (let n = 0; n < iterations; n++) {
+    dx = 0
+    dz = 0
+    h = 0
+    for (const wave of carrier) {
+      const a = wave.amp * energy * (1 - smooth(157, 417, range * wave.k))
+      const phase = u * wave.x + v * wave.z - t * wave.speed + wave.seed
+      const drift = ((0.623 * a) / wave.k) * cos(phase)
+      h += a * sin(phase)
+      dx += wave.x * drift
+      dz += wave.z * drift
+    }
+    if (n + 1 < iterations) {
+      u = x - dx
+      v = z - dz
+    }
+  }
+  return { h, u, v, dx, dz }
+}
 const waveField = `
  uniform vec4 swell[${spectrum.length}];
  uniform vec2 origin;
@@ -57,6 +89,9 @@ const waterField = `
  uniform vec2 landSide;
  uniform float seaLevel;
  uniform vec4 shelves[10];
+ uniform vec4 wakes[5];
+ uniform vec3 sailInk[5];
+ uniform int wakeCount;
  uniform vec4 lampRefl;
  uniform vec4 upwelling;
  varying vec3 seaPoint;
@@ -111,6 +146,51 @@ const waterField = `
      float force=mix(1.,.38,smoothstep(.38,1.62,clock));
      white=clamp(white+upwelling.w*(.78*force*swell+.71*ring)*(.36+1.05*bubbles+.336*c.z),.0,1.);
    }
+   // Converging bow spray, two diverging Kelvin ridges and a turbulent
+   // stern track, evaluated against the displaced sea in boat space.
+   float shade=0.;
+   float onWater=0.;
+   vec3 mirrorInk=vec3(.0);
+   for(int i=0;i<5;i++){
+    if(i>=wakeCount)break;
+    vec4 boat=wakes[i];
+    vec2 rel=p-boat.xy;
+    float extent=length(boat.zw);
+    vec2 f=boat.zw/max(.01,extent);
+    vec2 hull=vec2(dot(rel,f),dot(rel,vec2(-f.y,f.x)))/extent;
+    float x=5.23-hull.x;
+    float lateral=abs(hull.y+.456*b.y+.42*c.z);
+    float transverse=abs(lateral-.31*x-.29*sin(.58*x)-.42*elevation);
+    float tip=smoothstep(-.46,2.1,x);
+    float fade=1.-smoothstep(12.,42.,x+2.6*a.z);
+    float ribs=smoothstep(.29,.818,bubbles+.119*sin(x*3.1+t*.69));
+    float Vwake=1.-smoothstep(.13,.68+.056*max(.0,x),transverse);
+    float washPath=(1.-smoothstep(.37,1.74+.043*max(.0,x),lateral))*smoothstep(7.764,11.46,x);
+    float foamLayer=tip*fade*(.358+.774*ribs)*(.82*Vwake+.669*washPath);
+    white=clamp(white+foamLayer,.0,1.);
+    shade=max(shade,1.-smoothstep(.39,1.29,length(hull/vec2(6.44,2.98))));
+    // Reflected ray through the rig plane. Its position is deflected by
+    // the long heave and the three fine-scale normals above.
+    vec2 across=vec2(-f.y,f.x);
+    float div=dot(reflected.xz,across);
+    if(abs(div)>.038){
+      float along=-hull.y/div;
+      if(along>0. && along<176.){
+        float rest=hull.x+along*dot(reflected.xz,f);
+        float y=elevation/extent+reflected.y*along;
+        float u=clamp((y-2.51)/12.83,0.,1.);
+        float rear=mix(-4.744,-.53,u)-.45*sin(3.142*u);
+        float stem=mix(5.71,.29,u);
+        float panel=1.-smoothstep(.0,.47,max(max(rear-rest,rest-stem),max(y-15.47,-y)));
+        float pigment=step(.738,u)*step(u,.952);
+        vec3 voile=mix(vec3(.97,.94,.86),sailInk[i],pigment);
+        voile=mix(vec3(.121,.157,.141),voile,smoothstep(1.1,3.11,y));
+        float weight=panel*(1.-smoothstep(29.,151.,along));
+        mirrorInk=mix(mirrorInk,voile,weight);
+        onWater=max(onWater,weight);
+      }
+    }
+   }
    float scattered=mix(1.,.117,nightTime);
    float sunSide=clamp(dot(solarDir,N),.0,1.);
    vec3 water=mix(deepWater,shoalWater,nearLedge*.834);
@@ -118,6 +198,7 @@ const waterField = `
    float forwardLens=pow(max(0.,dot(ray,solarDir)),8.);
    water+=vec3(.018,.114,.117)*forwardLens*(.49+crest)*scattered;
    vec3 reflection=min(skyRadiance(reflected),vec3(4.71));
+   reflection=mix(reflection,mirrorInk*(.463+.614*sunSide)*scattered,onWater*.813);
    float glint=max(0.,1.-dot(reflected,solarDir));
    float blur=1.+12.*smoothstep(49.,321.,d);
    float ping=exp(-4217.*glint/blur)*18.79/blur+exp(-411.*glint)*1.173;
@@ -125,6 +206,7 @@ const waterField = `
    vec3 color=mix(water,reflection*.728,fresnel)+sun*(.128+.896*fresnel);
    vec3 foam=mix(vec3(.573,.638,.641),vec3(.914,.941,.902),bubbles);
    color=mix(color,foam*scattered*(.657+.53*sunSide)+.29*sun,.829*white);
+   color*=1.-.435*shade;
    vec3 beacon=vec3(lampRefl.x,seaLevel+lampRefl.z,lampRefl.y)-seaPoint;
    float beam=pow(max(.0,dot(reflected,normalize(beacon))),181.);
    color+=vec3(1.,.629,.227)*lampRefl.w*beam*fresnel/(1.+dot(beacon,beacon)*.0009);
@@ -160,10 +242,7 @@ function oceanMesh() {
 }
 export function ocean(parent, daylight) {
   const root = group(parent, 'Tidal shelf')
-  const phases = spectrum.map(([wavelength, amp, theta]) => {
-    const k = TAU / wavelength
-    return new T.Vector4(k * sin(theta), k * cos(theta), 0, amp)
-  })
+  const phases = carrier.map((wave) => new T.Vector4(wave.x, wave.z, 0, wave.amp))
   const charts = Array.from({ length: 10 }, () => new T.Vector4(10000, 10000, 1, 1))
   const uniforms = {
     ...daylight.sky,
@@ -175,6 +254,9 @@ export function ocean(parent, daylight) {
     shoalWater: { value: C(0x318888) },
     upwelling: { value: new T.Vector4(0, 0, 0, 0) },
     lampRefl: { value: new T.Vector4(1000, 1000, 1, 0) },
+    wakes: { value: Array.from({ length: 5 }, () => new T.Vector4(0, 0, 1, 0)) },
+    wakeCount: { value: 0 },
+    sailInk: { value: Array.from({ length: 5 }, () => C(0xffffff)) },
     seaLevel: { value: 0 },
     oceanEnergy: { value: 1 },
     waterTime: { value: 0 },
@@ -205,10 +287,9 @@ export function ocean(parent, daylight) {
     uniforms.seaLevel.value = -origin.y
     root.position.y = -origin.y
     for (let i = 0; i < phases.length; i++) {
-      const [wl, , , phase] = spectrum[i],
-        k = TAU / wl
+      const wave = carrier[i]
       const q = phases[i]
-      q.z = wrap(origin.x * q.x + origin.z * q.y - t * sqrt(9.81 * k) + phase, TAU)
+      q.z = wrap(origin.x * q.x + origin.z * q.y - t * wave.speed + wave.seed, TAU)
     }
     for (let i = 0; i < charts.length; i++) {
       const ledge = reefs[i]
