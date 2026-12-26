@@ -72,3 +72,23 @@ test('Precision stamps, missed deliveries and kit unlocks are independent of pre
   assert.equal(trip.outfit, 1)
   assert.equal(trip.progress, LEG)
 })
+test('Viewing a past delivery returns to the exact main or preview distance', () => {
+  memory = null
+  const trip = journey()
+  trip.advance(1610.25)
+  const saved = trip.progress
+  trip.visit(0, true)
+  assert.equal(trip.state().local, LEG - 65)
+  assert.equal(trip.advance(8).route.i, 0)
+  const after = trip.advance(3)
+  assert.equal(after.replayed, 0)
+  assert.equal(after.d, saved)
+  assert.equal(after.preview, false)
+  trip.visit(12)
+  const trialPosition = trip.advance(53).d
+  trip.visit(2, true)
+  const back = trip.advance(11.2)
+  assert.equal(back.preview, true)
+  assert.equal(back.d, trialPosition)
+  assert.equal(trip.progress, saved)
+})

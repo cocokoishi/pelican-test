@@ -122,6 +122,7 @@ export function ui(trip, options, sound) {
           .join(''),
     )
   }
+  let beforeDelivery = false
   function letters() {
     const n = Math.floor(trip.progress / LEG)
     open(
@@ -133,7 +134,7 @@ export function ui(trip, options, sound) {
           .reverse()
           .map(
             (a) =>
-              `<article class="post"><img class="place" src="${cards[a.i]}" alt="${a.name}">${stamp(a.region)}<strong>${num(a.i + 1)} / ${a.name}　致${a.to}</strong><p>${a.letter}</p>—— 派洛　·　${(((a.i + 1) * LEG) / 1000).toFixed(2)} km</article>`,
+              `<article class="post"><img class="place" src="${cards[a.i]}" alt="${a.name}">${stamp(a.region)}<strong>${num(a.i + 1)} / ${a.name}　致${a.to}</strong><p>${a.letter}</p>—— 派洛　·　${(((a.i + 1) * LEG) / 1000).toFixed(2)} km<button class="replay" data-action="delivery" data-i="${a.i}">重看投递</button></article>`,
           )
           .join(''),
     )
@@ -205,7 +206,14 @@ export function ui(trip, options, sound) {
     const btn = e.target.closest('button')
     if (!btn) return
     const a = btn.dataset.action
-    if (a === 'portrait') {
+    if (a === 'delivery') {
+      beforeDelivery = options.paused
+      trip.visit(+btn.dataset.i, true)
+      options.resetView()
+      options.changeRoute()
+      dialog.close()
+      toast('投递重演 · 播完返回手记')
+    } else if (a === 'portrait') {
       const i = +btn.dataset.i,
         src = trip.portraits[i],
         station = routes[i].name
@@ -393,6 +401,12 @@ export function ui(trip, options, sound) {
   return {
     draw,
     show: open,
+    returnLetter(i) {
+      options.paused = beforeDelivery
+      letters()
+      const selected = content.querySelector('[data-action="delivery"][data-i="' + i + '"]')
+      selected?.closest('article').scrollIntoView({ block: 'center' })
+    },
     finish,
     arrived,
     get open() {

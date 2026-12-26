@@ -1,3 +1,4 @@
+import { mailFraming } from './delivery.js'
 import { flightDeck } from './flight/controller.js'
 import { createScene } from './scene.js'
 import { T } from './shape.js'
@@ -31,6 +32,7 @@ function start(renderer) {
     speed: 1,
     light: 0,
     changeView: cam.next,
+    resetView: cam.reset,
     chirp: () => (nod = 1),
     changeRoute: () => {
       options.paused = trip.state().finished
@@ -83,7 +85,8 @@ function start(renderer) {
     }
     invalidated = false
     const s = moving ? trip.advance(dt * options.speed) : old
-    if (s.finished && !old.finished) {
+    if (s.replayed !== undefined) hud.returnLetter(s.replayed)
+    else if (s.finished && !old.finished) {
       options.paused = true
       hud.finish()
     } else if (old.route !== s.route) hud.arrived(old.route, s.route)
@@ -91,7 +94,7 @@ function start(renderer) {
       phase = (-s.d / 0.8) * 0.5 - 0.9
     nod = Math.max(0, nod - dt * 1.7)
     pose(s, t, phase, trip.outfit, Math.sin(nod * Math.PI))
-    cam.update(dt, t)
+    cam.update(dt, t, mailFraming(s))
     const { night, inFrame } = landscape(s, t, options.light)
     options.inFrame = s.inFrame = inFrame
     document.body.classList.toggle('night', night > 0.55)

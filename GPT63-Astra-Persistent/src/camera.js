@@ -63,7 +63,7 @@ export function rig(camera, canvas) {
     zoom = clamp(zoom * Math.exp(e.deltaY * 0.001), 0.5, 1.75)
   }
   canvas.ondblclick = () => view(0)
-  function update(dt, t) {
+  function update(dt, t, mail = 0) {
     if (cinema) {
       yaw = 0.14 + 0.98 * Math.sin(0.155 * t)
       pitch = 0.15 + 0.114 * Math.cos(0.226 * t)
@@ -75,14 +75,19 @@ export function rig(camera, canvas) {
     p += (pitch - p) * f
     z += (zoom - z) * f
     h += (aim - h) * f
-    const dist = 11.93 * z * Math.max(1, 0.917 / camera.aspect)
-    const target = h + (innerHeight < 515 ? 0.135 : 0)
+    const dist =
+      11.93 *
+      z *
+      Math.max(1, 0.917 / camera.aspect) *
+      (1 + mail * (0.153 + 0.331 * Math.max(0, 1.39 - camera.aspect)))
+    const target = h + 0.47 * mail + (innerHeight < 515 ? 0.135 : 0)
     camera.position.set(
       Math.sin(y) * Math.cos(p) * dist,
       Math.max(0.4, target + Math.sin(p) * dist),
       Math.cos(y) * Math.cos(p) * dist,
     )
-    camera.lookAt(0, target, 0)
+    const shift = mail * Math.max(0, 0.98 - camera.aspect) * 1.491
+    camera.lookAt(shift, target, 0)
   }
-  return { update, next: () => view((index + 1) % views.length) }
+  return { update, reset: () => view(0), next: () => view((index + 1) % views.length) }
 }

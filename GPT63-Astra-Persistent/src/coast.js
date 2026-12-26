@@ -64,7 +64,7 @@ export function coast(scene, sun, sky, rim) {
     surroundings(s.route.region, d, s)
     water(s, t, sky, night)
     ocean.visible = [2, 3, 5].includes(s.route.region)
-    features(s, t, camera.aspect)
+    features(s, t, camera)
     animals(s, t)
     season(s, t, night)
     return night

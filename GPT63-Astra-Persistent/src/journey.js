@@ -51,6 +51,7 @@ export function journey() {
   } catch {
     canSave = false
   }
+  let replayReturn = null
   let progress = bounded(saved.distance, total),
     preview = null,
     retry = null
@@ -122,6 +123,12 @@ export function journey() {
       const center = position(retry)
       preview = center - 54 + ((preview - center + 54 + step) % 108)
     } else if (preview !== null) {
+      if (replayReturn && prev.local + step >= LEG) {
+        preview = replayReturn.preview
+        retry = replayReturn.retry
+        replayReturn = null
+        return { ...state(), replayed: prev.route.i }
+      }
       preview = prev.route.i * LEG + ((prev.local + step) % LEG)
     } else {
       progress = Math.min(progress + step, total)
@@ -205,7 +212,7 @@ export function journey() {
       obj.portraits.forEach((src, i) => {
         if (src && !portraits[i]) storeShot(i, src)
       })
-      retry = preview = null
+      replayReturn = retry = preview = null
       save()
       return true
     },
@@ -214,12 +221,15 @@ export function journey() {
       storeShot(i, src)
       return true
     },
-    visit(i) {
+    visit(i, replay = false) {
+      if (replay) replayReturn ??= { preview, retry }
+      else replayReturn = null
       retry = null
-      preview = i === null ? null : i * LEG
+      preview = i === null ? null : i * LEG + (replay ? LEG - 65 : 0)
     },
     retry(id) {
       if (!valid(id) || progress < position(id) - 55) return
+      replayReturn = null
       retry = id
       preview = position(id) - 54
     },

@@ -355,7 +355,15 @@ export function landmarks(scene) {
     if (!cache.has(kind)) cache.set(kind, build(scene, kind))
     return cache.get(kind)
   }
-  return (s, t, aspect) => {
+  const sight = new T.Vector3()
+  return (s, t, camera) => {
+    const { aspect } = camera
+    camera.getWorldDirection(sight)
+    // Leave the space in front of the rider clear when orbiting or framing
+    // the whole delivery on narrow screens. The islands remain on the far side.
+    function background(p) {
+      return s.flight || p.dot(sight) > -6.5
+    }
     for (const m of cache.values()) m.root.visible = false
     const r = s.route.region
     for (let j = 0; j < 3; j++) {
@@ -378,6 +386,7 @@ export function landmarks(scene) {
         m.root.rotation.y = dir === 1 ? -2.19 : -0.75
         m.root.scale.setScalar((kind === 'train' ? 1.06 : 1.635) + 0.09 * j)
       }
+      m.root.visible = background(m.root.position)
       m.animate(t)
     }
     boats.forEach((m, i) => {
@@ -385,6 +394,7 @@ export function landmarks(scene) {
       m.position.x = 27 - ((s.local * 0.206 + [24, 52, 2, 30, 10, 45][i]) % 54)
       if (s.flight) m.position.x = 92 - ((s.d * 0.81 + i * 31) % 135)
       m.position.y = 0.039 * Math.sin(t * 2 + i)
+      m.visible = m.visible && background(m.position)
       m.rotation.z = 0.03 * Math.sin(t * 1.7 + i)
     })
   }

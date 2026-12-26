@@ -1,3 +1,4 @@
+import { delivery } from './delivery.js'
 import { fleet } from './flight/fleet.js'
 import { contrails } from './flight/trails.js'
 import { portals } from './flight/gates.js'
@@ -48,7 +49,7 @@ export function createScene(renderer) {
     ride(s.d, phase)
     pedal(t, phase, nod, flight)
   }
-  let rings, traffic
+  let rings, traffic, post
   function landscape(s, t, light) {
     if (s.run && !rings) {
       const show = portals(scene),
@@ -61,6 +62,8 @@ export function createScene(renderer) {
     rings?.(s.run)
     if (!traffic) traffic = fleet(scene)
     traffic(s, t)
+    if (!s.flight && s.local > 2820 && !post) post = delivery(scene)
+    post?.(s)
     const night = world(s.d, t, camera, s, light)
     celebrate(s, t)
     const inFrame = fly(s, t, camera)
