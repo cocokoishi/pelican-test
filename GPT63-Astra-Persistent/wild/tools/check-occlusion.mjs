@@ -35,6 +35,8 @@ const shader = await build({
  import {canyon} from './wild/venues/sandstone.js'
  import {campsite} from './wild/venues/campsite.js'
  import {cascades} from './wild/venues/falls.js'
+ import {easternRidge} from './wild/venues/eastern.js'
+ import {observatories} from './wild/venues/observatory.js'
  import {weather} from './wild/effects/weather.js'
  import {warmScan} from './wild/lib/scan.js'
  window.check=async function(media){
@@ -118,6 +120,8 @@ const shader = await build({
  const redStone=canyon(study)
  const tents=campsite(study)
  const streams=cascades(study)
+ const mountains=easternRidge(study)
+ const scopes=observatories(study)
  const gust=weather(study)
  const course=markers(study)
  function district(d) {
@@ -138,7 +142,7 @@ const shader = await build({
    for(const [id,wind] of Object.entries(gust.fields))if(wind.mesh.visible)crossed.push(id)
    train.update(s,p,trainState,season.dark)
    const banks=[crossing.bank]
-   for(const site of [grain,mill,silk,succulent,redStone,tents,streams]) {
+   for(const site of [grain,mill,silk,succulent,redStone,tents,streams,mountains,scopes]) {
      site.update(s,p,view,480)
      if(site.bank?.root.visible)banks.push(site.bank)
    }
@@ -156,6 +160,9 @@ const shader = await build({
  district(10*LEG+412)
  district(13*LEG+768)
  district(14*LEG+126)
+ district(15*LEG+41)
+ district(16*LEG+68)
+ district(17*LEG+63)
  survey.dispose()
  const info={crossed:[...new Set(crossed)],parts:[...new Set(parts)],mid,bright,issues:problems,programs:renderer.info.programs.length,error:gl.getError()}
  shade.dispose()
@@ -213,6 +220,14 @@ try {
     'curtain',
     'basin',
     'spindrift',
+    'tower',
+    'torii',
+    'slate',
+    'stoneLamp',
+    'drum',
+    'vault',
+    'telescope',
+    'lens',
     'escarpment',
   ])
     assert.ok(stats.crossed.includes(id), id + ' was missing')
