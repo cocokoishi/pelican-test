@@ -2,7 +2,11 @@ import {coast} from './coast.js'
 import {T,V,group,box,egg} from './shape.js'
 import {bicycle} from './bike.js'
 import {pelican} from './bird.js'
-const scene=new T.Scene(),camera=new T.PerspectiveCamera(30,1,.1,200)
+import {journey} from './journey.js'
+import {ui,toast} from './ui.js'
+import {rig} from './camera.js'
+import {audio} from './audio.js'
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(30,1,.1,220)
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
 document.body.appendChild(renderer.domElement)
 renderer.shadowMap.enabled=true
@@ -10,26 +14,51 @@ renderer.shadowMap.type=T.PCFSoftShadowMap
 scene.background=new T.Color(0x87dff8)
 const sun=new T.DirectionalLight(0xffecd0,2.16)
 sun.position.set(5,8,4)
-sun.castShadow=true;sun.shadow.mapSize.set(1024,1024)
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048)
 Object.assign(sun.shadow.camera,{left:-4,right:4,top:6,bottom:-3,near:.5,far:20})
-sun.shadow.normalBias=.013;sun.shadow.bias=-.0002
+sun.shadow.normalBias=.009;sun.shadow.bias=-.00016;sun.shadow.intensity=.76
 const sky=new T.HemisphereLight(0xe4faff,0xffdfda,1.63)
-scene.add(sun,sky)
+const rim=new T.DirectionalLight(0xfff1c5,1.44);rim.position.set(-4,4,-5)
+scene.add(sun,sky,rim)
 const ride=bicycle(scene),pedal=pelican(scene)
-const world=coast(scene)
+const world=coast(scene,sun,sky,rim)
+const trip=journey(),sound=audio(),cam=rig(camera,renderer.domElement)
+const options={
+ paused:matchMedia('(prefers-reduced-motion: reduce)').matches,speed:1,light:0,
+ changeView:cam.next,
+ chirp:()=>nod=1,
+ changeRoute:()=>{options.paused=trip.state().finished},
+ photo:()=>{
+  renderer.render(scene,camera)
+  return renderer.domElement.toDataURL('image/jpeg',.95)
+ }
+}
+const hud=ui(trip,options,sound)
 function resize(){
  renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight)
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
 }
 resize();addEventListener('resize',resize)
-let t=0,last=0
+let last=0,nod=0
 function draw(now){
- t+=Math.min(.06,(now-last)/1000);last=now
- let dist=t*6,phase=-dist/.8*.5
- ride(dist,phase);pedal(t,phase)
- camera.position.set(4.2,3.15,10.6);camera.lookAt(0,2.31,0)
- world(dist,t,camera)
+ const dt=Math.min(.25,(now-last)/1000)
+ last=now
+ const old=trip.state()
+ const moving=!options.paused&&!hud.open&&!document.hidden&&!old.finished
+ const s=moving?trip.advance(dt*options.speed):old
+ if(s.finished&&!old.finished){options.paused=true;hud.finish()}
+ else if(old.route!==s.route)toast('明信片已送达　·　下一站 '+s.route.name)
+ const t=s.d/6,phase=-s.d/.8*.5+1.04
+ nod=Math.max(0,nod-dt*1.7)
+ ride(s.d,phase);pedal(t,phase,Math.sin(nod*Math.PI))
+ cam.update(dt,t);world(s.d,t,camera,s,options.light)
+ hud.draw(s);sound.tick(t,moving,![2,3,5].includes(s.route.region))
  renderer.render(scene,camera)
  requestAnimationFrame(draw)
 }
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){trip.save();sound.tick(0,false,false)}
+ last=performance.now()
+})
+addEventListener('pagehide',trip.save)
 draw(0)

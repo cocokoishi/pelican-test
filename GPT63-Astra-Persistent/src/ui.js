@@ -1,0 +1,121 @@
+import {LEG,total,routes,regions,section} from './routes.js'
+const $=q=>document.querySelector(q)
+const icons={
+ sound:'<path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6m3-9q6 6 0 12"/>',
+ mute:'<path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5l-5 5"/>',
+ sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
+ sunset:'<path d="M2 17h20M5 21h14M6 17a6 6 0 0112 0M12 3v4M4 7l2 2m14-2l-2 2"/>',
+ moon:'<path d="M21 14a9 9 0 11-11-11 9 9 0 0011 11z"/>',
+ full:'<path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/>',
+ exit:'<path d="M9 4v5H4m11-5v5h5M4 15h5v5m11-5h-5v5"/>',
+ view:'<path d="M4 9l8-5 8 5-8 5zM4 9v8l8 5 8-5V9m-8 5v8"/>',
+ play:'<path fill="currentColor" d="M7 4l13 8-13 8z"/>',
+ pause:'<path stroke-width="4" d="M8 5v14m8-14v14"/>',
+ photo:'<path d="M3 7h5l1.5-3h5L16 7h5q1 0 1 1v10q0 2-2 2H4q-2 0-2-2V8q0-1 1-1Z"/><circle cx="12" cy="13" r="4"/>',
+ bell:'<path d="M4 16c2-2 2-4 2-7a6 6 0 0112 0c0 3 0 5 2 7l-1 1H5zM10 21h4M2 7l1-2m19 2-1-2"/>',
+ close:'<path d="M5 5l14 14M19 5L5 19"/>'
+}
+function icon(id,name){
+ const button=$('#'+id)
+ button.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24">'+icons[name]+'</svg>'
+ if(button.title)button.setAttribute('aria-label',button.title)
+}
+const num=n=>('0'+n).slice(-2)
+let timer
+export function toast(msg){
+ clearTimeout(timer);$('#toast').textContent=msg;$('#toast').hidden=false
+ timer=setTimeout(()=>$('#toast').hidden=true,2300)
+}
+export function ui(trip,options,sound){
+ const dialog=$('dialog'),content=$('#content')
+ function open(title,html){
+  $('h2').textContent=title;content.innerHTML=html
+  if(!dialog.open)dialog.showModal()
+  dialog.scrollTop=0
+ }
+ function guide(){
+  open('鹈鹕环岛邮记',`
+   <p>我是派洛，一只骑车送信的鹈鹕。从晴湾灯塔出发，穿过八片风景，把 24 张明信片送到远方。</p>
+   <h3>一趟 69.12 公里的旅行</h3>
+   <p>骑行自动前进，原速全程 3 小时 12 分。每骑完一段，就能在手记里读到送出的信。看到空中邮差时，趁它飞过按铃，收集同行邮戳。</p>
+   <p>点击左下角地图查看进度。你也可以自由试骑任意路段，试骑时主线里程和邮戳保持不变。</p>
+   <h3>沿途操作</h3>
+   <p>拖动环视 · 滚轮或双指缩放 · 双击复位<br>空格 暂停 · C 换镜头 · S 变速 · B 车铃<br>J 手记 · P 拍照 · L 光线 · M 环境音 · F 全屏 · H 隐藏界面</p>
+   <p>${trip.writable?'进度保存在当前浏览器，关闭页面后下次可接着骑。':'浏览器无法保存，本次进度只在当前页面有效。'}</p>
+   <nav><button class="accent" data-action="atlas">打开手记</button><button data-action="close">回到路上</button></nav>`)
+ }
+ function atlas(){
+  const s=trip.state(),n=Math.floor(trip.progress/LEG)
+  open('旅行手记',`<nav><button class="active" data-action="atlas">路线</button><button data-action="letters">明信片 · ${n}</button><button data-action="guide">指南</button>
+   ${s.preview?'<button class="accent" data-action="back">回到主线</button>':''}</nav>
+   <p>主线 ${(trip.progress/1000).toFixed(2)} / 69.12 km　同行邮戳 ${trip.count} / 192</p>
+   <p>点选路段可以试骑，试骑不影响主线进度。</p>`+
+   regions.map((r,i)=>`<h3>${num(i+1)}　${r.name} ${n>=i*3+3?' · 已送达':''}</h3>
+    <div class="grid">${routes.slice(3*i,3*i+3).map(a=>`<button class="tile ${a.i===s.route.i?'current':''}" data-action="visit" data-i="${a.i}" style="--c:#${r.sky.toString(16).padStart(6,'0')}"><small>${num(a.i+1)}　${a.i<n?'✓ 已抵达':a.i===n?'骑行中':'试骑'}</small>${a.name}<small>邮戳　${trip.score(a.i)} / 8</small></button>`).join('')}</div>`).join(''))
+ }
+ function letters(){
+  const n=Math.floor(trip.progress/LEG)
+  open('送出的明信片',`<nav><button data-action="atlas">路线</button><button class="active">明信片 · ${n}</button><button data-action="guide">指南</button></nav>`+
+  (!n?'<p>第一封信还在路上。骑完晴湾灯塔这一段，它就会出现在这里。</p>':'')+
+  routes.slice(0,n).reverse().map(a=>`<article class="post"><strong>${num(a.i+1)} / ${a.name}　致${a.to}</strong><p>${a.letter}</p>—— 派洛　·　${((a.i+1)*LEG/1000).toFixed(2)} km</article>`).join(''))
+ }
+ function finish(){
+  open('欢迎回家，派洛！',`<article class="post"><strong>69.12 KM　·　24 封信全部送达</strong><p>${routes.at(-1).letter}</p>一路收获了 ${trip.count} 枚同行邮戳。</article><h3>重温这趟旅行</h3><nav><button class="accent" data-action="letters">读信</button><button data-action="atlas">自由骑行</button></nav>`)
+ }
+ content.addEventListener('click',e=>{
+  const btn=e.target.closest('button')
+  if(!btn)return
+  const a=btn.dataset.action
+  if(a==='visit'||a==='back'){
+   trip.visit(a==='back'?null:+btn.dataset.i);options.changeRoute();dialog.close()
+   toast(a==='back'?'已回到主线':'自由试骑 · 在地图中返回主线')
+  }else ({atlas,guide,letters,close:()=>dialog.close()})[a]?.()
+ })
+ dialog.onclick=e=>{if(e.target===dialog&&e.clientX<dialog.getBoundingClientRect().left)dialog.close()}
+ function photo(){
+  const url=options.photo(),name=trip.state().route.name
+  open('沿途快照',`<img alt="${name}骑行照片" src="${url}"><a href="${url}" download="Pelican-${name}.jpg">保存「${name}」明信片 ↓</a>`)
+ }
+ const lights=['随行光线','晴昼','落日','月夜']
+ const actions={
+  logo:guide,route:atlas,close:()=>dialog.close(),
+  sound:()=>{const on=sound.toggle();icon('sound',on?'sound':'mute');toast(on?'海风与车轮声已开启':'环境音已关闭')},
+  light:()=>{let i=options.light=(options.light+1)%4;icon('light',['sun','sun','sunset','moon'][i]);toast(lights[i])},
+  full:async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{toast('当前浏览器不支持全屏')}},
+  view:()=>toast(options.changeView()),
+  play:()=>{if(trip.state().finished)return finish();options.paused=!options.paused;setPlay()},
+  speed:()=>{const speeds=[.5,1,1.25,1.5];options.speed=speeds[(speeds.indexOf(options.speed)+1)%4];$('#speed').textContent=options.speed+'×';toast((options.speed*21.6).toFixed(1)+' km/h')},
+  bell:()=>{sound.bell();options.chirp();if(trip.ring())toast('收到了同行邮戳！　'+trip.count+' / 192')},
+  photo
+ }
+ const setPlay=()=>icon('play',options.paused||trip.state().finished?'play':'pause')
+ for(const [id,fn] of Object.entries(actions)){
+  if(icons[id])icon(id,id)
+  $('#'+id).onclick=fn
+ }
+ setPlay();icon('light','sun');icon('sound','mute')
+ document.onfullscreenchange=()=>icon('full',document.fullscreenElement?'exit':'full')
+ document.addEventListener('keydown',e=>{
+  if(e.repeat||dialog.open||e.altKey||e.metaKey||e.ctrlKey)return
+  const key=e.key.toLowerCase()
+  if(key==='h'){
+   $('header').hidden=!$('header').hidden;$('footer').hidden=$('header').hidden
+   return
+  }
+  const id=({' ':'play',c:'view',s:'speed',b:'bell',p:'photo',j:'route',m:'sound',l:'light',f:'full'})[key]
+  if(id){e.preventDefault();actions[id]()}
+ })
+ let prev=''
+ function draw(s){
+  const label=(s.preview?'试骑 · ':'')+s.route.name
+  const value=num(s.route.i+1)+' / 24　'+(s.local/1000).toFixed(2)+' km'
+  const msg=s.event&&!s.preview&&!s.event.collected?'空中邮差来了！按铃收集邮戳':''
+  if(prev===label+value+msg)return
+  prev=label+value+msg
+  $('#event').hidden=!msg;$('#event').textContent=msg
+  $('#route strong').textContent=label;$('#route small').textContent=value
+  $('#route span').style.setProperty('--progress',s.ratio*100+'%')
+  setPlay()
+ }
+ return {draw,finish,get open(){return dialog.open}}
+}

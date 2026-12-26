@@ -35,7 +35,7 @@ function lighthouse(p,x,z){
   const rock=mesh(g,new T.DodecahedronGeometry(1),[0xb77d62,0xdfa480,0xe9b789,0xc69078][i%4],Math.sin(a)*r,.02,Math.cos(a)*r*.55)
   rock.scale.set(.61+rand()*.62,(4-r)*.31+.38,.82);rock.rotation.y=i
  }
- round(g,0x87bd50,0,1,0,2.42,.56,1.44)
+ round(g,0x83b93c,0,1,0,2.42,.56,1.44)
  for(let i=0;i<9;i++){
   let dx=(i%2?-1:1)*(.81+rand()*1.42)
   round(g,i%2?leaf:0x267966,dx,1.38,rand()-.5,.255,.21+rand()*.7,.29)
@@ -106,7 +106,7 @@ function roadTile(){
 }
 export function coast(scene){
  scene.fog=new T.FogExp2(0xc2edf7,.018)
- const ground=box(scene,0xebbb8e,0,-.71,0,220,1.42,5.12)
+ const ground=box(scene,0xeeb68d,0,-.71,0,220,1.42,5.12)
  ground.castShadow=false
  const ocean=box(scene,0x0dbdc9,0,-1.24,0,230,.2,230)
  ocean.castShadow=ocean.receiveShadow=false
@@ -121,11 +121,11 @@ export function coast(scene){
  const clouds=group(scene)
  for(let i=0;i<24;i++){
   let a=i*2.4
-  const f=group(clouds,Math.sin(a)*45,4+rand()*9,Math.cos(a)*45)
+  const f=group(clouds,Math.sin(a)*45,1.7+rand()*7.5,Math.cos(a)*45)
   f.rotation.y=a
-  const h=rand()*1.8+.48
-  for(let j=-3;j<=3;j++)round(f,0xfff8eb,j*1.232,0,rand(),1.82,(1-Math.abs(j)/3)*h*(rand()+.72)+.32,1.35)
-  round(f,white,0,-.18,0,6.38,.56,1.94)
+  const h=rand()*1.35+.85
+  for(let j=-3;j<=3;j++){const k=(1-Math.abs(j)/3)*h*(rand()+.66)+.59;round(f,0xfffdf4,j*1.25,k*.68,rand(),1.69,k,1.49)}
+  round(f,0xfffdf4,0,.17,0,5.15,.52,1.8)
  }
  batch(clouds)
  const water=group(scene)
@@ -159,7 +159,7 @@ export function coast(scene){
   clouds.rotation.y=t*.006
   tiles.forEach((m,i)=>m.position.x=(i-3)*12-d%12)
   water.position.x=-d%8
-  islands.forEach((m,i)=>m.position.x=24-(d*.184+(i?13:42))%52)
-  boats.forEach((m,i)=>{m.position.x=27-(d*.37+[21,43,7,30,10,45][i])%54;m.position.y=.039*Math.sin(t*2+i);m.rotation.z=.03*Math.sin(t*1.7+i)})
+  islands.forEach((m,i)=>m.position.x=24-(d*.094+(i?13:41.8))%52)
+  boats.forEach((m,i)=>{m.position.x=27-(d*.206+[24,52,7,30,10,45][i])%54;m.position.y=.039*Math.sin(t*2+i);m.rotation.z=.03*Math.sin(t*1.7+i)})
  }
 }

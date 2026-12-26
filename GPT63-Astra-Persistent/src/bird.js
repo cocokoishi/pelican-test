@@ -49,8 +49,8 @@ function face(p){
   egg(lens,0xe3ffff,.032,.119,.124,.024,.013,.008,.58)
   egg(band,0xf8af38,.129,0,s*.582,.04,.04,.015)
  }
- return (t,a)=>{
-  head.rotation.z=.028*Math.sin(a*2)+.025*Math.sin(t*2)
+ return (t,a,nod)=>{
+  head.rotation.z=.18*nod+.028*Math.sin(a*2)+.025*Math.sin(t*2)
   head.rotation.y=.15*Math.sin(.93*t)+.24*Math.pow(Math.max(0,Math.sin(t*.68)),6)
   eyes.forEach(e=>e.scale.y=1-.958*Math.pow(Math.max(0,Math.cos(t*1.82+2)),95))
  }
@@ -97,8 +97,8 @@ export function pelican(scene){
  egg(p,red,-.7,3.376,.218,.201,.173,.171)
  const tails=[streamer(p,3.37,.22,1.57,.223,.8),streamer(p,3.316,.18,1.27,.184,-1.3)]
  const look=face(p)
- return (t,a)=>{
+ return (t,a,nod)=>{
   p.position.y=.036*Math.sin(2*a)
-  legs.forEach(fn=>fn(a,p.position.y));look(t,a);tails.forEach(fn=>fn(t))
+  legs.forEach(fn=>fn(a,p.position.y));look(t,a,nod);tails.forEach(fn=>fn(t))
  }
 }

@@ -1,4 +1,112 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Pelican · 海岸骑行</title>
-<style>*{box-sizing:border-box}body{margin:0;background:#8be1f3;overflow:hidden}canvas{display:block;touch-action:none}</style></head><body>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#86daf9">
+<title>Pelican · 鹈鹕环岛邮记</title>
+<style>
+@font-face{font-family:Ride;src:url(data:font/woff2;base64,FONTDATA)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--navy:#123550;--glass:rgba(255,255,248,.91);--orange:#ff572c;--gap:clamp(18px,3vw,46px);--top:max(env(safe-area-inset-top),clamp(16px,3.7vh,40px));--bottom:max(env(safe-area-inset-bottom),clamp(18px,4vh,45px))}
+body{margin:0;background:#8be1f3;color:var(--navy);overflow:hidden;font:15px/1.5 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;user-select:none}
+canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+button{cursor:pointer;color:inherit;font:inherit;background:none;display:flex;align-items:center;justify-content:center;border:0;padding:0;transition:transform .2s,background .2s}
+button:focus-visible{outline:3px solid #f5932d;outline-offset:3px}
+button:hover{transform:translateY(-2px)}button:active{transform:scale(.93)}
+svg{fill:none;stroke:currentColor;stroke-width:1.95;stroke-linecap:round;stroke-linejoin:round;width:23px;height:23px;flex-shrink:0}
+[hidden]{display:none!important}
+header,footer{position:fixed;left:var(--gap);right:var(--gap);display:flex;align-items:center;justify-content:space-between;pointer-events:none;z-index:1}
+header{top:var(--top)}footer{bottom:var(--bottom)}
+header>*,footer>*{pointer-events:auto}
+#logo{gap:10px;font:clamp(28px,3vw,43px)/1 Ride,Arial;letter-spacing:-1.8px}
+#logo svg{width:1.23em;height:1.23em;filter:drop-shadow(0 3px 4px #54440015)}
+nav{display:flex;gap:10px;align-items:center}
+.glass{border:1px solid #ffffff9c;background:var(--glass);box-shadow:0 6px 24px #14395918,0 1px 4px #1738550b;backdrop-filter:blur(12px);border-radius:40px}
+.round{width:46px;height:46px;border-radius:50%}
+.round:hover,#route:hover{background:white}
+#deck{position:absolute;left:50%;transform:translateX(-50%);gap:7px;padding:6px 10px}
+#deck button{width:49px;height:46px;border-radius:50%}
+#deck #play{background:var(--orange);color:white;width:50px;height:50px;box-shadow:0 3px 8px #ed502c40}
+#speed{font:21px Ride,Arial;letter-spacing:-1px}
+#route{border-radius:20px;gap:12px;padding:10px 19px 10px 15px;text-align:left}
+#route svg{width:26px;height:26px}
+#route strong{font-size:15px;display:block;letter-spacing:.06em}
+#route small{font:700 11px/1.5 Arial,sans-serif;opacity:.73;display:block;letter-spacing:.06em}
+#route span{position:relative;min-width:106px;padding-bottom:5px}
+#route span:after{content:"";position:absolute;bottom:0;left:0;right:0;border-radius:10px;height:3px;background:linear-gradient(to right,var(--orange) var(--progress,0%),#d8e1de 0)}
+#bell{background:#ffce54;border:1px solid #fff2a7}
+#bell svg{width:26px;height:26px}
+#toast,#event{position:fixed;z-index:2;left:50%;transform:translateX(-50%);max-width:85vw;width:max-content;text-align:center;pointer-events:none;border-radius:24px;padding:10px 20px;font-size:14px;font-weight:700}
+#toast{bottom:calc(var(--bottom) + 86px);background:#122f49e6;color:white}
+#event{top:var(--top)}
+dialog{width:min(680px,93vw);max-height:86dvh;overflow:auto;overscroll-behavior:contain;border:0;background:#fffaf0;color:var(--navy);border-radius:28px;padding:0;box-shadow:0 22px 68px #102c4b4d}
+dialog::backdrop{background:#08253d66;backdrop-filter:blur(5px)}
+#dialogHead{position:sticky;top:0;z-index:1;background:#fffaf0;padding:20px 25px 10px;display:flex;align-items:center;justify-content:space-between}
+h2,h3,p{margin:0}h2{font-size:23px}h3{font-size:17px;margin:18px 0 10px}
+#close{width:36px;height:36px;border-radius:100%;background:#efeae0}
+#content{padding:0 25px 26px}
+#content p{font-size:14px;line-height:1.85;margin:6px 0}
+#content nav{gap:6px;flex-wrap:wrap}
+#content button{padding:9px 14px;border-radius:16px;background:#eeeee6;font-weight:650;font-size:14px}
+#content .active{background:var(--navy);color:white}
+#content .accent{background:var(--orange);color:white}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#content .tile{background:white;display:grid;justify-items:start;gap:4px;padding:12px;border:1px solid #eee6d4;border-top:5px solid var(--c);border-radius:13px}
+#content .tile.current{box-shadow:0 0 0 2px var(--orange)}
+.tile small{font-size:11px;color:#597082}
+.post{position:relative;border-radius:16px;padding:24px;background:#fffeff;border:1px solid #eee4cb;margin-top:10px}
+#content .post p{font:18px/2 serif;letter-spacing:.08em;margin:16px 0}
+#content img{width:100%;border-radius:12px;display:block;margin:8px 0}
+#content a{color:#057d8d;font-weight:bold}
+@media(max-width:720px){
+ :root{--gap:14px}nav{gap:6px}.round{width:40px;height:40px}svg{width:20px;height:20px}
+ #logo{font-size:27px;gap:6px}
+ #route{position:fixed;bottom:calc(var(--bottom) + 73px);left:var(--gap);padding:8px 12px;gap:9px;border-radius:15px}
+ #route strong{font-size:13px}#route svg{width:22px;height:22px}#route small{font-size:10px}
+ #deck{gap:3px;padding:4px 5px}#deck button{width:40px;height:40px}#deck #play{width:44px;height:44px}
+ #actions{width:100%;justify-content:space-between}
+ #event{top:calc(var(--top) + 55px);font-size:12px}
+ #toast{bottom:calc(var(--bottom) + 139px)}
+ #content{padding:0 15px 20px}#dialogHead{padding:16px 15px 8px}
+ #content .tile{padding:9px 6px;font-size:12px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ :root{--gap:12px;--top:10px;--bottom:10px}
+ .round{width:36px;height:36px}#deck{padding:3px;gap:0}#deck button,#deck #play{width:37px;height:37px}
+ #route{position:static;padding:6px 10px;gap:6px}#route svg{display:none}#route strong{font-size:12px}
+ #actions{width:auto}#logo{font-size:25px}#toast{bottom:66px}#event{top:10px}
+}
+@media(max-width:480px) and (max-height:520px){#route span{min-width:0}#route small{display:none}#logo{font-size:21px}#event{top:56px}}
+</style>
+</head>
+<body>
+<header>
+<button id="logo" aria-label="关于鹈鹕环岛邮记" title="骑行指南">
+<svg viewBox="0 0 52 52" stroke="none" style="stroke:none">
+<circle cx="26" cy="26" r="26" fill="#ff572c"/>
+<path fill="#fff" d="M6 32q8 1 11-4c2-3-1-7 2-12 4-7 15-5 16 2l12 5-15 1c3 9-4 17-14 16q-7 0-12-8Z"/>
+<path d="M27 24h20q-3 9-13 8Z" fill="#ffca43"/><circle fill="#14324a" cx="28" cy="18" r="2.15"/>
+<path d="M8 30q6 7 15 0-4 10-15 0" fill="#163b52"/>
+</svg>Pelican</button>
+<nav>
+<button id="sound" class="glass round" title="环境音 (M)"></button>
+<button id="light" class="glass round" title="切换时段 (L)"></button>
+<button id="full" class="glass round" title="全屏 (F)"></button>
+</nav></header>
+<footer>
+<button id="route" class="glass" title="打开旅行手记 (J)">
+<svg viewBox="0 0 24 24"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></svg>
+<span><strong></strong><small></small></span></button>
+<nav id="deck" class="glass">
+<button id="view" title="切换镜头 (C)"></button>
+<button id="play" title="暂停 / 继续 (空格)"></button>
+<button id="speed" title="调整车速 (S)">1×</button>
+</nav>
+<nav id="actions">
+<button id="photo" class="glass round" title="拍摄明信片 (P)"></button>
+<button id="bell" class="glass round" title="按响车铃 (B)"></button>
+</nav></footer>
+<div id="toast" role="status" hidden></div>
+<div id="event" class="glass" hidden></div>
+<dialog><div id="dialogHead"><h2></h2><button id="close" aria-label="关闭"></button></div><div id="content"></div></dialog>
 <!--scene--></body></html>
