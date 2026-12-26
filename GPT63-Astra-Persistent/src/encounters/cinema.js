@@ -1,3 +1,4 @@
+import { clock as stamp } from '../clock.js'
 import record from './story.mp3'
 import letter from './letter.webp'
 import stills from './stills.json' with { type: 'json' }
@@ -7,7 +8,6 @@ import { fps, frames, shoot, shots, take } from './timeline.js'
 const duration = frames / fps
 const clamp = (t) => Math.max(0, Math.min(duration, t))
 const pad = (n) => String(n).padStart(2, '0')
-const stamp = (t) => Math.floor(t / 60) + ':' + pad(Math.floor(t % 60))
 const svg = (path) => '<svg aria-hidden="true" viewBox="0 0 24 24">' + path + '</svg>'
 const icons = {
   exit: '<path d="M19 12H4m6-6-6 6 6 6"/>',

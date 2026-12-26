@@ -1,3 +1,4 @@
+import { clock as time, wholeSeconds } from '../clock.js'
 import banners from './banners.json' with { type: 'json' }
 import { passport } from '../passport.js'
 import { pilot, course, rank, clamp, gateAt, gateCount, segment } from './course.js'
@@ -13,7 +14,6 @@ const exitPath = '<path d="M19 12H4m6-6-6 6 6 6"/>'
 const target = '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M2 12h3m14 0h3"/>'
 const svg = (path) => '<svg aria-hidden="true" viewBox="0 0 24 24">' + path + '</svg>'
 const num = (i) => String(i).padStart(2, '0')
-const time = (t) => Math.floor(t / 60) + ':' + num(Math.floor(t % 60))
 const awards = ['完航', '铜翼', '银翼', '金翼']
 const stars = (n) =>
   '<span class="flightStars" aria-label="' +
@@ -469,7 +469,7 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
     const meter = $('#flightAim')
     const manual = !f.guided && !f.replay
     if (f.replay && !held) scrub.value = f.t
-    const key = [c.i, Math.floor(f.t), f.index, f.streak, f.score, f.guided, f.replay].join('.')
+    const key = [c.i, wholeSeconds(f.t), f.index, f.streak, f.score, f.guided, f.replay].join('.')
     if (key !== readoutKey) {
       readoutKey = key
       $('#airTime').textContent =
@@ -549,7 +549,7 @@ export function flightDeck({ camera, renderer, scene, sound, trip, hud, options,
     trackingCamera(camera, f, shot)
     landscape(s, f.t, options.light)
     readout(f)
-    sound.tick(f.t, !frozen, ![2, 3, 5].includes(s.route.region), f.spread,s.route.region)
+    sound.tick(f.t, !frozen, ![2, 3, 5].includes(s.route.region), f.spread, s.route.region)
     const fadeIn = tourNumber > 1 ? Math.max(0, 1 - f.t / 0.58) : 0
     const fadeOut = tourNumber && tourNumber < 24 ? Math.max(0, 1 - (f.path.duration - f.t) / 0.58) : 0
     veil.style.opacity = Math.max(fadeIn, fadeOut)

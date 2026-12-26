@@ -164,3 +164,23 @@ test('An older tab cannot announce a lower flight score as a personal best', () 
   assert.equal(old.records[12], 2400)
   assert.equal(journey().records[12], 2400)
 })
+
+import { clock, wholeSeconds } from '../src/clock.js'
+test('Seeking an exact replay second shows that second, including the minute transition', () => {
+  const first = pilot(0)
+  first.advance(first.state.path.duration)
+  const tape = first.recording()
+  const continuous = pilot(0, false, tape)
+  for (let n = 1; n < Math.floor(first.state.path.duration); n++) {
+    const before = continuous.advance(1 - 1 / 120).t
+    assert.equal(wholeSeconds(before), n - 1)
+    const at = continuous.advance(1 / 120).t
+    assert.equal(wholeSeconds(at), n)
+    const expected = Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0')
+    assert.equal(clock(at), expected)
+    if ([9, 50, 59, 60, 61, 94].includes(n)) {
+      const restored = pilot(0, false, tape)
+      assert.equal(clock(restored.advance(n).t), expected)
+    }
+  }
+})

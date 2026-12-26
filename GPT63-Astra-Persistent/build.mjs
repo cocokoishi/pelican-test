@@ -38,6 +38,8 @@ const page = template
       readFileSync('src/planet/planet.css', 'utf8') +
       '\n' +
       readFileSync('src/ridge/ridge.css', 'utf8') +
+      '\n' +
+      readFileSync('src/viewfinder.css', 'utf8') +
       '\n</style>',
   )
   .replace('COVERDATA', base64('src/cover.webp'))

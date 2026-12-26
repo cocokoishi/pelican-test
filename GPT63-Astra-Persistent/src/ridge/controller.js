@@ -1,3 +1,4 @@
+import { clock, wholeSeconds } from '../clock.js'
 import { icons } from '../ui.js'
 import { photograph } from '../souvenir.js'
 import cards from '../atlas.json' with { type: 'json' }
@@ -11,7 +12,6 @@ const left = '<path d="M15 4l-8 8 8 8"/>'
 const spring = '<path d="M4 18l8-12 8 12M8 20l4-6 4 6"/>'
 const wings = '<path d="M12 19C9 9 6 8 2 8l2 4h2l2 3 4 4 4-4 2-3h2l2-4c-4 0-7 1-10 11Z"/>'
 const marks = (n) => String(n).padStart(2, '0')
-const clock = (t) => Math.floor(t / 60) + ':' + marks(Math.floor(t) % 60)
 const rank = (n) =>
   '<span class="ridgeRank" aria-label="' +
   stars(n) +
@@ -314,7 +314,9 @@ export function trailRaces(scene, trip, sound, options, hud, invalidate) {
     const f = run.state
     const c = f.course
     const beat = c.beats[f.index]
-    const display = [f.index, Math.floor(f.t), f.gliding, f.up, beat && f.tick >= beat.start - 22].join('.')
+    const display = [f.index, wholeSeconds(f.t), f.gliding, f.up, beat && f.tick >= beat.start - 22].join(
+      '.',
+    )
     if (display !== readout) {
       readout = display
       $('Points').textContent = f.demo

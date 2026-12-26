@@ -60,10 +60,11 @@ export function photograph(renderer, scene, camera, state) {
   thumb.width = Math.min(720, Math.round((760 * photo.width) / photo.height))
   thumb.height = Math.round((thumb.width * photo.height) / photo.width)
   thumb.getContext('2d').drawImage(photo, 0, 0, thumb.width, thumb.height)
+  const clean = photo.toDataURL('image/jpeg', 0.96)
   return {
-    mountPrint: addPrintButton(renderer, scene, camera, state),
+    mountPrint: addPrintButton(renderer, scene, camera, state, clean),
     small: thumb.toDataURL('image/jpeg', 0.78),
     print: paper.toDataURL('image/jpeg', 0.955),
-    clean: photo.toDataURL('image/jpeg', 0.96),
+    clean,
   }
 }

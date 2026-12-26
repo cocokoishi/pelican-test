@@ -61,10 +61,11 @@ export function ui(trip, options, sound) {
    <p>按 R 挑战「山海越野」。在绿色跳板上短按空格，在紫色跳板上按住滑翔。橙色段保持平骑。也可以用手指点按屏幕。</p>
    <p>按 O 进入「小小星球」。一圈 72 秒，左右拨动选站。按 C 拉远看全景，选站后点「从这里试骑」。</p>
    <p>按 N 打开立体纪念册。左右翻页，看看投递回信、金色邮戳和合影。可以导出当前跨页或全册 PDF。</p>
+   <p>按 P 拍照后，点「自由取景」选择画幅。拖动取景框，放大到喜欢的细节，再制作长边 3840 像素的照片。可勾选无损 PNG。</p>
    <h3>沿途操作</h3>
    <p>拖动环视 · 滚轮或双指缩放 · 双击复位<br>K 奇遇 · G 飞邮挑战 · 空格 暂停 · C 换镜头 · S 变速 · B 车铃<br>J 手记 · N 纪念册 · P 拍照 · L 光线 · M 环境音 · F 全屏 · H 隐藏界面</p>
    <p>${trip.writable ? '进度保存在当前浏览器，关闭页面后下次可接着骑。' : '浏览器存储不可用或空间不足，请下载存档备份进度。'}</p>
-   <p>换设备前可下载存档。导入会合并飞行纪录、邮戳和合影，保留更远的里程与已有照片。</p>
+   <p>换设备前可下载存档。导入会合并飞行与越野纪录、邮戳和合影，保留更远的里程与已有照片。</p>
    <nav><button data-action="export">下载存档</button><button data-action="import">导入存档</button></nav><p id="fileStatus" role="status"></p>
    <nav><button class="accent" data-action="atlas">打开手记</button><button data-action="close">回到路上</button></nav>`,
     )

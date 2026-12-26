@@ -34,8 +34,7 @@ function verifiedTape(i, score, tape) {
 }
 export function journey() {
   let saved = {},
-    canSave = true,
-    photosSaved = true
+    canSave = true
   try {
     saved = JSON.parse(localStorage.getItem(key) || 'null') || {}
   } catch {
@@ -69,14 +68,21 @@ export function journey() {
   const jpg = (s) =>
     typeof s === 'string' && s.length <= 210000 && /^data:image\/jpeg;base64,[a-zA-Z0-9+/]+=*$/.test(s)
   const portraits = Array(routes.length).fill(null)
-  try {
-    for (const route of routes) {
-      const shot = localStorage.getItem(key + '-snap-' + route.i)
-      if (jpg(shot)) portraits[route.i] = shot
+  const pendingPhotos = new Set()
+  function readShot(i) {
+    try {
+      const stored = localStorage.getItem(key + '-snap-' + i)
+      if (jpg(stored)) {
+        portraits[i] = stored
+        pendingPhotos.delete(i)
+        return true
+      }
+    } catch {
+      canSave = false
     }
-  } catch {
-    canSave = false
+    return false
   }
+  for (const route of routes) readShot(route.i)
   let replayReturn = null,
     screening = null
   let progress = bounded(saved.distance, total),
@@ -96,42 +102,48 @@ export function journey() {
     }
   }
   function storeShot(i, src) {
+    // Another tab may have photographed the same courier since this
+    // window opened. Keep the first picture in that station's album.
+    if (readShot(i)) return false
     portraits[i] = src
     try {
       localStorage.setItem(key + '-snap-' + i, src)
+      pendingPhotos.delete(i)
     } catch {
-      photosSaved = false
+      pendingPhotos.add(i)
     }
+    return true
+  }
+  function mergedSnapshot() {
+    // Both manual backups and automatic checkpoints must preserve the
+    // furthest saved position without seeking the active camera to it.
+    let disk
+    try {
+      disk = JSON.parse(localStorage.getItem(key))
+    } catch {}
+    if (!disk) return snapshot()
+    for (const id of restore(disk.stamps)) stamps.add(id)
+    for (const id of restore(disk.gold)) {
+      gold.add(id)
+      stamps.add(id)
+    }
+    mergeFlights(disk.flights, disk.reels)
+    mergeRidges(disk.ridges)
+    const merged = snapshot()
+    merged.distance = Math.max(progress, bounded(disk.distance, total))
+    return merged
   }
   function save() {
-    if (!canSave) return
+    // Throttle retries to normal checkpoints when storage is temporarily
+    // unavailable. A failed write never discards an in-memory backup.
+    lastSaved = progress
     try {
-      // Avoid rolling another tab's more advanced progress back on pagehide.
-      let disk
-      try {
-        disk = JSON.parse(localStorage.getItem(key))
-      } catch {}
-      const merged = snapshot()
-      if (disk) {
-        merged.distance = Math.max(progress, bounded(disk.distance, total))
-        for (const id of restore(disk.stamps)) stamps.add(id)
-        for (const id of restore(disk.gold)) {
-          gold.add(id)
-          stamps.add(id)
-        }
-        mergeFlights(disk.flights, disk.reels)
-        merged.reels = [...reels]
-        mergeRidges(disk.ridges)
-        merged.ridges = [...ridges]
-        merged.flights = [...records]
-        merged.stamps = [...stamps]
-        merged.gold = [...gold]
-      }
-      localStorage.setItem(key, JSON.stringify(merged))
-      lastSaved = progress
+      localStorage.setItem(key, JSON.stringify(mergedSnapshot()))
+      canSave = true
     } catch {
       canSave = false
     }
+    for (const i of pendingPhotos) storeShot(i, portraits[i])
   }
   function state() {
     const d = preview ?? progress
@@ -272,7 +284,8 @@ export function journey() {
       return score === records[i]
     },
     exportSave() {
-      return JSON.stringify({ format: key, ...snapshot(), portraits })
+      for (const { i } of routes) if (!portraits[i] || pendingPhotos.has(i)) readShot(i)
+      return JSON.stringify({ format: key, ...mergedSnapshot(), portraits })
     },
     importSave(text) {
       if (typeof text !== 'string' || text.length > 6200000) return false
@@ -319,8 +332,7 @@ export function journey() {
     },
     photograph(i, src) {
       if (i !== state().route.i || state().retry || portraits[i]) return false
-      storeShot(i, src)
-      return true
+      return storeShot(i, src)
     },
     visit(i, replay = false) {
       stopShow()
@@ -349,7 +361,7 @@ export function journey() {
       return progress
     },
     get writable() {
-      return canSave && photosSaved
+      return canSave && pendingPhotos.size === 0
     },
     get outfit() {
       return outfit

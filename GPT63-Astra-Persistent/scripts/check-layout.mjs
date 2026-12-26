@@ -11,6 +11,8 @@ const bundle = await build({
   import {flightDeck} from './flight/controller.js'
   import {atlasPlanet} from './planet/controller.js'
   import {positionHints} from './hints.js'
+  import {viewfinder} from './viewfinder.js'
+  import picture from './cover.webp'
   import {trailRaces} from './ridge/controller.js'
   import {ui} from './ui.js'
   import {journey} from './journey.js'
@@ -31,6 +33,28 @@ const bundle = await build({
     return ['#logo','header nav','#event'].map(q=>document.querySelector(q).getBoundingClientRect().toJSON())
   }
   window.menu=()=>trail.menu(20)
+  window.compose=aspect=>{
+    hud.show('自由取景','<div class="printActions"></div>')
+    const host=document.querySelector('.printActions')
+    const dialog=document.querySelector('dialog')
+    viewfinder(host,picture,aspect)
+    const reports=[]
+    for(const fmt of host.querySelectorAll('[data-format]')){
+      fmt.click()
+      const windowBox=host.querySelector('.vfWindow').getBoundingClientRect()
+      const selection=host.querySelector('.vfSelection').getBoundingClientRect()
+      const overflow=[...host.querySelectorAll('button,label')].filter(b=>b.scrollWidth>b.clientWidth+1)
+      if(dialog.scrollWidth-dialog.clientWidth>2 || overflow.length ||
+          selection.top<windowBox.top-0.1 || selection.left<windowBox.left-0.1 ||
+          selection.bottom>windowBox.bottom+.1 || selection.right>windowBox.right+.1 ||
+          Math.abs(windowBox.width/windowBox.height-aspect)>.001 || windowBox.height<65) {
+        reports.push({aspect,format:fmt.textContent,over:overflow.map(b=>b.textContent),scroll:dialog.scrollWidth-dialog.clientWidth,
+          w:windowBox.width,h:windowBox.height})
+      }
+    }
+    host.querySelector('[data-format="2"]').click()
+    return reports
+  }
  `,
   },
   loader: { '.webp': 'dataurl' },
@@ -114,6 +138,24 @@ try {
         })
     }
   }
+  const photoErrors = []
+  for (const [width, height] of sizes) {
+    await p.setViewportSize({ width, height })
+    for (const aspect of [width / height, 16 / 9, 9 / 16]) {
+      const details = await p.evaluate((a) => window.compose(a), aspect)
+      if (details.length) photoErrors.push({ width, height, ...details[0] })
+      if (aspect === 16 / 9 && [390, 844, 320, 1180].includes(width))
+        await p.screenshot({ path: file + 'compose-' + width + '.jpg', quality: 95 })
+    }
+  }
+  console.log(
+    'Viewfinder layouts',
+    sizes.length * 3 * 5,
+    'failures',
+    photoErrors.length,
+    photoErrors.slice(0, 5),
+  )
+  assert.equal(photoErrors.length, 0)
   await p.setViewportSize({ width: 390, height: 844 })
   await p.evaluate(() => window.menu())
   await p.screenshot({ path: file + 'phone.jpg', quality: 96 })

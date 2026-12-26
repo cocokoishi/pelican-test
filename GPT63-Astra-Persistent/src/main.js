@@ -67,8 +67,22 @@ function start(renderer) {
   })
   options.ridge = ridge
   const air = flightDeck({ canvas, camera, renderer, scene, sound, trip, hud, options, pose, landscape })
+  let pendingResize = false
   function resize() {
     invalidated = true
+    // Changing a canvas's backing dimensions clears its frame. Keep the
+    // exposed image behind the viewfinder while the user turns the phone.
+    if (document.querySelector('dialog[open] .printActions')) {
+      pendingResize = true
+      Object.assign(canvas.style, {
+        width: innerWidth + 'px',
+        height: innerHeight + 'px',
+        objectFit: 'cover',
+      })
+      return
+    }
+    pendingResize = false
+    canvas.style.objectFit = ''
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
     renderer.setSize(innerWidth, innerHeight)
     camera.aspect = innerWidth / innerHeight
@@ -93,6 +107,7 @@ function start(renderer) {
       requestAnimationFrame(draw)
       return
     }
+    if (pendingResize) resize()
     if (ridge.active) {
       ridge.draw(dt, invalidated)
       invalidated = false

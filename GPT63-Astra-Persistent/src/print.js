@@ -1,3 +1,5 @@
+import { frame, gate } from './framing.js'
+import { viewfinder } from './viewfinder.js'
 import { T } from './shape.js'
 
 // Render tiles of the frozen camera's original frustum. A small overlap
@@ -6,12 +8,10 @@ export async function renderPrint(
   renderer,
   scene,
   source,
-  { size = 3840, limit = 1280, progress = () => {}, cancelled = () => false } = {},
+  { size = 3840, box, limit = 1280, progress = () => {}, cancelled = () => false } = {},
 ) {
   const camera = source.clone()
-  const aspect = camera.aspect
-  const width = Math.max(1, Math.round(size * Math.min(1, aspect)))
-  const height = Math.max(1, Math.round(size * Math.min(1, 1 / aspect)))
+  const { width, height, fullWidth, fullHeight, left, top } = gate(box ?? frame(camera.aspect), size)
   const cols = Math.ceil(width / limit),
     rows = Math.ceil(height / limit)
   const tw = Math.ceil(width / cols),
@@ -41,7 +41,7 @@ export async function renderPrint(
         if (renderer.getContext().isContextLost()) throw Error('Renderer unavailable')
         const x = col * tw,
           y = row * th
-        camera.setViewOffset(width, height, x - pad, y - pad, rw, rh)
+        camera.setViewOffset(fullWidth, fullHeight, left + x - pad, top + y - pad, rw, rh)
         const old = renderer.getRenderTarget(),
           shadows = renderer.shadowMap.autoUpdate
         try {
@@ -65,59 +65,93 @@ export async function renderPrint(
   }
 }
 
-export function addPrintButton(renderer, scene, camera, state) {
+export function addPrintButton(renderer, scene, camera, state, clean) {
   const shot = camera.clone()
   return (dialog) => {
-    const button = document.createElement('button')
-    button.type = 'button'
-    button.className = 'printLarge'
-    button.textContent = '制作超清原图 · 长边 3840 px'
     const body = dialog.querySelector('#content')
-    const wrapper = document.createElement('div')
-    wrapper.className = 'printActions'
-    wrapper.setAttribute('aria-live', 'polite')
-    wrapper.appendChild(button)
-    body.appendChild(wrapper)
-    let url = null
-    const cancelled = () => !dialog.open || !wrapper.isConnected
+    const title = dialog.querySelector('h2')
+    const previousTitle = title.textContent
+    const host = document.createElement('div')
+    host.className = 'printActions'
+    host.innerHTML = `<div class="printQuick">
+      <div aria-live="polite"><button type="button" class="printLarge">制作超清原图 · 长边 3840 px</button></div>
+      <button type="button" class="compose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/><circle cx="12" cy="12" r="4"/></svg>自由取景</button>
+    </div>`
+    body.appendChild(host)
+    const quick = host.querySelector('.printQuick')
+    const button = host.querySelector('.printLarge')
+    const edit = host.querySelector('.compose')
+    const urls = new Set()
+    const suffix = state.planet ? '-星球' : state.ridge ? '-越野' : state.flight ? '-飞邮' : ''
+    const name = 'Pelican-' + state.route.name + suffix
+    let closeStudio = null
+    function release(link) {
+      URL.revokeObjectURL(link.href)
+      urls.delete(link.href)
+      link.remove()
+    }
+    async function expose(target, box, png = false, abandoned = () => false) {
+      const cancelled = () => !dialog.open || !host.isConnected || abandoned()
+      try {
+        const canvas = await renderPrint(renderer, scene, shot, {
+          box,
+          cancelled,
+          progress: (n, max) => {
+            target.textContent = '超清渲染中　' + n + ' / ' + max
+          },
+        })
+        if (!canvas || cancelled()) return null
+        target.textContent = '正在保存画面…'
+        const file = await new Promise((resolve) =>
+          canvas.toBlob(resolve, png ? 'image/png' : 'image/jpeg', 0.977),
+        )
+        if (cancelled()) return null
+        if (!file) throw Error('Could not encode image')
+        const a = document.createElement('a')
+        a.href = URL.createObjectURL(file)
+        urls.add(a.href)
+        const dim = canvas.width + ' × ' + canvas.height
+        a.download =
+          name + (box ? '-' + canvas.width + 'x' + canvas.height : '-3840') + (png ? '.png' : '.jpg')
+        a.textContent = box ? '保存 ' + (png ? 'PNG' : 'JPG') + ' ↓' : '保存超清原图　' + dim + ' ↓'
+        a.setAttribute('aria-label', '保存超清原图 ' + dim + (png ? ' PNG' : ' JPEG'))
+        return a
+      } catch {
+        if (!cancelled()) target.textContent = '超清渲染失败，点击重试'
+        return null
+      }
+    }
+    function restore() {
+      // A close event can arrive after another dialog has been opened.
+      if (host.isConnected) {
+        quick.hidden = false
+        title.textContent = previousTitle
+        dialog.scrollTop = 0
+        if (dialog.open) edit.focus({ preventScroll: true })
+      }
+    }
+    // Let Space activate native buttons even when a flying rider is on hold.
+    host.addEventListener('keydown', (event) => event.stopPropagation())
+    edit.onclick = () => {
+      quick.hidden = true
+      title.textContent = '自由取景'
+      dialog.scrollTop = 0
+      closeStudio = viewfinder(host, clean, shot.aspect, restore, expose, release)
+    }
+    button.onclick = async () => {
+      button.disabled = edit.disabled = true
+      const link = await expose(button)
+      if (link) button.replaceWith(link)
+      button.disabled = edit.disabled = false
+    }
     dialog.addEventListener(
       'close',
       () => {
-        if (url) URL.revokeObjectURL(url)
-        wrapper.remove()
+        closeStudio?.()
+        for (const url of urls) URL.revokeObjectURL(url)
+        host.remove()
       },
       { once: true },
     )
-    button.onclick = async () => {
-      button.disabled = true
-      try {
-        const canvas = await renderPrint(renderer, scene, shot, {
-          cancelled,
-          progress: (n, max) => {
-            button.textContent = '超清渲染中　' + n + ' / ' + max
-          },
-        })
-        if (!canvas || cancelled()) return
-        button.textContent = '正在保存画面…'
-        const file = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.977))
-        if (cancelled()) return
-        if (!file) throw Error('Could not encode image')
-        const a = document.createElement('a')
-        const name =
-          'Pelican-' +
-          state.route.name +
-          (state.planet ? '-星球' : state.ridge ? '-越野' : state.flight ? '-飞邮' : '') +
-          '-3840.jpg'
-        url = URL.createObjectURL(file)
-        a.href = url
-        a.download = name
-        a.textContent = '保存超清原图　' + canvas.width + ' × ' + canvas.height + ' ↓'
-        wrapper.replaceChildren(a)
-      } catch {
-        if (cancelled()) return
-        button.disabled = false
-        button.textContent = '超清渲染失败，点击重试'
-      }
-    }
   }
 }
