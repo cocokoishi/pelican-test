@@ -282,6 +282,21 @@ function wing(parent, m, s) {
     direction: (p, n, t, v, du) => du.negate().add(V(0.07, -0.26, 0.11 * s)),
     color: (p, t, v) => mantleTint(t, v),
   })
+  nap(arm, surface, m, {
+    name: 'Wrist down',
+    count: 2853,
+    guard: 2,
+    seed: 872 + s,
+    interval: [0.744, 0.993],
+    range: [-0.421, 0.482],
+    reverse: s < 0,
+    length: 0.01687,
+    width: 0.0023,
+    lift: 0.00337,
+    depth: 0.00061,
+    direction: (p, n, t, v) => V(-0.791, -0.793, 0.129 * s * cos(v * TAU + t)),
+    color: (p, t, v) => mantleTint(t, v),
+  })
   const meshes = []
   arm.traverse((mesh) => {
     if (!mesh.isMesh) return

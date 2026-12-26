@@ -173,6 +173,24 @@ function breast(parent, m) {
     color: ivory,
     direction: (p, n, t, v, du) => du.negate().add(V(-0.289, -0.113, 0.11 * sin(61 * t + TAU * v))),
   })
+  for (const side of [-1, 1]) {
+    const v = side * 0.372
+    nap(group1, featherSurface, m, {
+      count: 1593,
+      guard: 2,
+      name: 'Belly contour',
+      seed: 724 + side,
+      interval: [0.213, 0.394],
+      range: [v - 0.069, v + 0.069],
+      accept: (p) => bell(p.x, -0.16, 0.121) * bell(p.y, 0.861, 0.078),
+      color: ivory,
+      length: 0.0563,
+      width: 0.00651,
+      depth: 0.0025,
+      lift: 0.0115,
+      direction: (p, n, t, v) => V(-0.682, -1, 0.154 * side * cos(t * 26 + v)),
+    })
+  }
   dorsalFeathers(group1, m)
   return cervicalRig(group1)
 }

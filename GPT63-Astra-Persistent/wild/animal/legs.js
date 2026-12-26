@@ -230,12 +230,14 @@ function thigh(parent, m, s) {
     const [x, y, a, r, w] = sections(u),
       q = TAU * v
     const depth = cos(q) * r
-    return V(x + cos(a) * depth, y + sin(a) * depth, w * sin(q))
+    return V(x + cos(a) * depth, y + sin(a) * depth, w * sin(q) - s * 0.0178 * smooth(-0.138, 0.046, y))
   }
   const warm = (p, t, v) => {
     const inside = smooth(0.39, -0.7, s * sin(TAU * v))
     const c = C(0xfdf4e3).lerp(C(0xba9f8f), 0.632 * smooth(0.357, 0.026, t))
-    return c.multiplyScalar(0.881 + 0.087 * smooth(-0.057, 0.051, p.x) - 0.174 * inside)
+    return c.multiplyScalar(
+      0.866 + 0.064 * smooth(-0.057, 0.051, p.x) - 0.118 * smooth(0.57, 0.847, t) - 0.174 * inside,
+    )
   }
   shell(hip, 'Thigh and calf contour', surface, m.breast, (t, v, p) => warm(p, t, v), 79, 47, false)
   nap(hip, surface, m, {

@@ -324,9 +324,9 @@ function documentSleeve(root, m) {
   const surface = (u, v) => {
     const q = u * 2 - 1
     return V(
-      q * 0.101,
+      q * 0.107,
       0.0389 + 0.0558 * v + 0.011 * q * q,
-      0.0791 + 0.01761 * (1 - q ** 4) + 0.00063 * cos(q * 9),
+      0.0807 + 0.0179 * (1 - q ** 24) + 0.00063 * cos(q * 9),
     )
   }
   part(root, 'Dispatch sleeve', grid(surface, 23, 6), m.harness)
@@ -339,9 +339,9 @@ function documentSleeve(root, m) {
     8,
     26,
   )
-  stitch(root, m, (t) => surface(t, 0.113).add(V(0, 0, 0.00073)), 29)
+  stitch(root, m, (t) => surface(t, 0.113).add(V(0, 0, 0.00093)), 29)
   for (const s of [-1, 1]) {
-    rivet(root, m.copper, [s * 0.092, 0.084, 0.0857], [0, 0, 1], 0.00469)
+    rivet(root, m.copper, [s * 0.099, 0.084, 0.0964], [0, 0, 1], 0.00469)
   }
 }
 function pannier(parent, m, s) {
