@@ -153,11 +153,41 @@ const runouts = [
   ],
   [
     -0.059, -0.019, 0.037, 0.079, 0.199, 0.357, 0.631, 1.053, 1.31, 1.82, 2.78, 3.64, 4.71, 6.09, 7.33, 9.28,
-    11.03, 13.46, 16.51, 20.67, 26.84, 34.82, 46.11, 61.07,
+    11.03, 12.27, 13.46, 14.92, 16.51, 18.29, 20.67, 22.42, 24.45, 26.84, 28.91, 31.02, 32.8, 34.82, 36.72,
+    38.94, 40.77, 42.23, 44.17, 46.11, 48.02, 50.17, 52.44, 54.39, 56.61, 58.97, 61.07,
   ],
 ]
-function bedrock(start, side, origin) {
-  const n = 112
+export const landSteps = 112
+// The analytic erosion field can rise above the straight line between
+// two survey samples. Place roots directly on the triangle rendered under
+// them so steep cross-slopes cannot leave a tree hanging in the air.
+export function terrainContact(s, distance, side) {
+  const rows = runouts[side < 0 ? 0 : 1]
+  let k = 1
+  while (k < rows.length - 1 && rows[k] < distance) k++
+  const start = sectionLength * Math.floor(s / sectionLength)
+  const place = ((s - start) / sectionLength) * landSteps
+  const i = Math.min(landSteps - 1, Math.floor(place))
+  const a = start + (i * sectionLength) / landSteps
+  const b = start + ((i + 1) * sectionLength) / landSteps
+  const lo = rows[k - 1],
+    hi = rows[k]
+  const u = place - i,
+    v = (distance - lo) / (hi - lo)
+  const along = terrainPoint(b, lo, side)
+  const out = terrainPoint(a, hi, side)
+  if (u + v <= 1)
+    return terrainPoint(a, lo, side)
+      .multiplyScalar(1 - u - v)
+      .addScaledVector(along, u)
+      .addScaledVector(out, v)
+  return terrainPoint(b, hi, side)
+    .multiplyScalar(u + v - 1)
+    .addScaledVector(along, 1 - v)
+    .addScaledVector(out, 1 - u)
+}
+export function bedrock(start, side, origin) {
+  const n = landSteps
   const rows = runouts[side < 0 ? 0 : 1]
   const sections = Array.from({ length: n + 1 }, (_, j) => track(start + (sectionLength * j) / n))
   const surface = [],

@@ -2,7 +2,7 @@ import { T, V, C, TAU, cos, smooth, seed, signed, group, part } from '../lib/spa
 import { fuse } from '../lib/batch.js'
 import { pbr, shadeHook } from '../lib/pbr.js'
 import { scan } from '../lib/scan.js'
-import { terrainPoint } from '../coast/terrain.js'
+import { terrainContact } from '../coast/terrain.js'
 import { grove } from '../coast/instances.js'
 import { coveAt } from '../race/lines.js'
 import { routeAt } from '../race/course.js'
@@ -230,11 +230,11 @@ const groveTypes = [
   ['island', 'shrub'],
 ]
 function tree(add, rng, sp, s, d, side, size, angle, tint, fruit = false) {
-  const base = terrainPoint(s, d, side)
+  const base = terrainContact(s, d, side)
   if (base.y < 0.714) return
   const xyz = [angle * 0.411, TAU * rng(), angle]
   const scale = [size * (0.91 + 0.22 * rng()), size, size * (0.867 + 0.219 * rng())]
-  base.y -= 0.126 * size
+  base.y -= 0.151 * size + 0.102
   add(sp + '-wood', base, xyz, scale, C(0xffffff).multiplyScalar(0.74 + 0.463 * rng()))
   add(sp + '-branch', base, xyz, scale)
   add(sp + '-leaf', base, xyz, scale, tint)
