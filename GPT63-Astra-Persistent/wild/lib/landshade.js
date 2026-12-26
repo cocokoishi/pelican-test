@@ -2,6 +2,7 @@
 // ortho view captures roadsides and tree canopies, including occluders
 // just outside the chase camera's frustum. The two cover different scales.
 import { T, V, clamp, smooth, axisY } from './space.js'
+import { outside, localMatrix, uploadPrefix } from '../coast/placements.js'
 import { centre } from '../coast/track.js'
 import { shadeHook } from './pbr.js'
 import { nightLights, lampDeclarations, lamplight } from './lantern-light.js'
@@ -153,12 +154,16 @@ export function landshade(renderer, scene) {
   }
   const sets = new Map()
   const matrix = new T.Matrix4()
-  const pivot = V()
   const sphere = new T.Sphere()
   const bounds = new T.Frustum()
   function fillBank(bank, origin) {
     if (!bank.root.visible) return
-    for (const item of bank.all) {
+    for (let i = 0; i < bank.all.length; i++) {
+      const item = bank.all[i]
+      if (item.block && outside(item.block, origin, bounds)) {
+        i += item.block.count - 1
+        continue
+      }
       const f = item.family
       if (f.penumbra === false || item.sphere.radius < 0.347 || f.material.transparent) continue
       const center = sphere.center.copy(item.sphere.center).sub(origin)
@@ -202,12 +207,11 @@ export function landshade(renderer, scene) {
       const node = bin.node
       node.visible = n > 0
       node.count = n
-      for (let i = 0; i < n; i++) {
-        const item = bin.items[i]
-        matrix.copy(item.matrix).setPosition(pivot.copy(item.position).sub(origin))
-        node.setMatrixAt(i, matrix)
+      if (n) {
+        const array = node.instanceMatrix.array
+        for (let i = 0; i < n; i++) localMatrix(bin.items[i], origin, array, i)
+        uploadPrefix(node.instanceMatrix, n)
       }
-      if (n) node.instanceMatrix.needsUpdate = true
       bin.items.length = 0
     }
   }

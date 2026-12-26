@@ -1,4 +1,5 @@
 import { T, V, C, group } from '../lib/space.js'
+import { enclose, outside, localMatrix, uploadPrefix } from './placements.js'
 import { wetLayer } from './reflection.js'
 
 // Store placements in survey coordinates at double precision. Matrices
@@ -8,43 +9,80 @@ export function grove(parent, name, palette) {
   const all = [],
     buckets = new Map(),
     tiles = new Map()
-  let active = new Set(),
-    target = all
+  const active = new Set()
+  let target = all
   const frustum = new T.Frustum()
   const clip = new T.Matrix4()
   const viewBounds = new T.Sphere()
-  const scratch = new T.Matrix4()
-  const shape = V()
+  const orientation = new T.Quaternion(),
+    rotation = new T.Euler(),
+    scale = V()
+  const sizes = new WeakMap()
+  const lookup = Object.create(null)
+  const dynamic = []
+  let cursor = 0
+  function slot() {
+    return {
+      id: '',
+      position: null,
+      matrix: new T.Matrix4(),
+      sphere: new T.Sphere(),
+      axes: null,
+      color: C(0xffffff),
+      family: null,
+      kind: 0,
+      block: null,
+    }
+  }
   function add(id, position, angle, size, tint = 0xffffff, kind = 0) {
     const family = palette[id]
     if (!family) throw Error('Unknown object family ' + id)
-    const q = angle.isQuaternion ? angle : new T.Quaternion().setFromEuler(new T.Euler(...angle))
-    const scale = typeof size === 'number' ? V(size, size, size) : size.isVector3 ? size : V(...size)
-    const matrix = new T.Matrix4().compose(position, q, scale)
+    const q = angle.isQuaternion
+      ? angle
+      : orientation.setFromEuler(rotation.set(angle[0], angle[1], angle[2], angle[3] ?? 'XYZ'))
+    if (typeof size === 'number') scale.setScalar(size)
+    else if (size.isVector3) scale.copy(size)
+    else scale.fromArray(size)
+    const entry = target === all ? (dynamic[cursor++] ??= slot()) : slot()
+    entry.matrix.compose(position, q, scale)
     const source = family.geometry[family.variants ? kind : 0]
     if (!source.boundingSphere) source.computeBoundingSphere()
-    const sphere = source.boundingSphere.clone().applyMatrix4(matrix)
-    const color = tint.isColor ? tint : C(tint)
-    if (!source.boundingBox) source.computeBoundingBox()
-    const axes = sphere.radius > 1.04 ? source.boundingBox.getSize(V()).multiplyScalar(0.5) : null
-    const entry = { id, position, matrix, sphere, axes, color, family, kind }
+    entry.sphere.copy(source.boundingSphere).applyMatrix4(entry.matrix)
+    entry.color.set(tint)
+    entry.id = id
+    entry.position = position
+    entry.family = family
+    entry.kind = kind
+    let axes = null
+    if (entry.sphere.radius > 1.04) {
+      axes = sizes.get(source)
+      if (!axes) {
+        if (!source.boundingBox) source.computeBoundingBox()
+        axes = source.boundingBox.getSize(V()).multiplyScalar(0.5)
+        sizes.set(source, axes)
+      }
+    }
+    entry.axes = axes
     target.push(entry)
     return entry
   }
+  const thresholds = [113, 21]
   function level(entry, pixelRadius) {
     const { family: f } = entry
     if (f.variants) return entry.kind
     if (f.geometry.length === 1) return 0
-    const cut = f.thresholds || [113, 21]
+    const cut = f.thresholds || thresholds
     if (pixelRadius > cut[0]) return 0
     if (pixelRadius > cut[1]) return 1
     return f.geometry.length - 1
   }
   function put(item, lod) {
-    const key = item.id + '/' + lod
-    let bin = buckets.get(key)
+    const levels = (lookup[item.id] ??= [])
+    let bin = levels[lod]
     if (!bin) {
+      const key = item.id + '/' + lod
       bin = { family: item.family, lod, label: key, list: [], size: 0, node: null }
+      levels[lod] = bin
       buckets.set(key, bin)
     }
     bin.list.push(item)
@@ -71,20 +109,24 @@ export function grove(parent, name, palette) {
     frustum.setFromProjectionMatrix(clip)
     const density = ((0.5 * height) / Math.tan((camera.fov * Math.PI) / 360)) * camera.zoom
     for (const bin of buckets.values()) bin.list.length = 0
-    for (const item of all) {
+    for (let i = 0; i < all.length; i++) {
+      const item = all[i]
+      if (item.block && outside(item.block, origin, frustum, camera)) {
+        i += item.block.count - 1
+        continue
+      }
       const s = item.sphere
       const f = item.family
       viewBounds.center.copy(s.center).sub(origin)
-      const distance = viewBounds.center.distanceTo(camera.position)
-      const near = distance - s.radius
-      if (near > (f.far ?? 405)) continue
-      const pr = (s.radius * density) / Math.max(0.001, distance - 0.4 * s.radius)
-      if (pr < (f.min ?? 1.04)) continue
+      const dist2 = viewBounds.center.distanceToSquared(camera.position)
+      if (dist2 > ((f.far ?? 405) + s.radius) ** 2) continue
       const pad = f.pad ?? 0.39
       viewBounds.radius = s.radius * 1.05 + pad
       const caster = f.cast && viewBounds.center.lengthSq() < (s.radius + 3.77) ** 2
       if (!caster && (!frustum.intersectsSphere(viewBounds) || (item.axes && !boxVisible(item, pad))))
         continue
+      const pr = (s.radius * density) / Math.max(0.001, Math.sqrt(dist2) - 0.4 * s.radius)
+      if (pr < (f.min ?? 1.04)) continue
       put(item, level(item, pr))
     }
     for (const bin of buckets.values()) {
@@ -117,15 +159,25 @@ export function grove(parent, name, palette) {
       const mesh = bin.node
       mesh.count = count
       mesh.visible = true
+      const matrix = mesh.instanceMatrix.array
+      const colors = mesh.instanceColor.array
+      let changed = false
       for (let j = 0; j < count; j++) {
-        const entry = bin.list[j]
-        scratch.copy(entry.matrix)
-        scratch.setPosition(shape.copy(entry.position).sub(origin))
-        mesh.setMatrixAt(j, scratch)
-        mesh.setColorAt(j, entry.color)
+        const item = bin.list[j],
+          k = 3 * j
+        localMatrix(item, origin, matrix, j)
+        const c = item.color
+        if (
+          colors[k] !== Math.fround(c.r) ||
+          colors[k + 1] !== Math.fround(c.g) ||
+          colors[k + 2] !== Math.fround(c.b)
+        ) {
+          changed = true
+          c.toArray(colors, k)
+        }
       }
-      mesh.instanceMatrix.needsUpdate = true
-      mesh.instanceColor.needsUpdate = true
+      uploadPrefix(mesh.instanceMatrix, count)
+      if (changed) uploadPrefix(mesh.instanceColor, count)
     }
   }
   function collect(key, create) {
@@ -139,19 +191,24 @@ export function grove(parent, name, palette) {
       } finally {
         target = prev
       }
+      enclose(content)
       tiles.set(key, content)
     }
     all.push(...tiles.get(key))
   }
   function reset() {
     for (const key of tiles.keys()) if (!active.has(key)) tiles.delete(key)
-    active = new Set()
+    active.clear()
+    cursor = 0
     all.length = 0
   }
   function dispose() {
     for (const { node } of buckets.values()) if (node) node.dispose()
     buckets.clear()
+    for (const id in lookup) delete lookup[id]
+    dynamic.length = 0
     reset()
+    tiles.clear()
     root.removeFromParent()
   }
   return { root, add, show, reset, dispose, all, buckets, collect }
