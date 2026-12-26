@@ -2,6 +2,8 @@
 
 一句话生成的 3D HTML 骑行作品。鹈鹕派洛要把 24 封信送到海岸、麦田、峡谷、云端和极光下的朋友手里。
 
+按默认速度走完主线、24 条航线和 24 条越野赛道，合计约 **4 小时 27 分钟**。三部分都能单独体验。沿途奇遇已计入主线时间。
+
 [![派洛骑车经过晴湾灯塔](src/cover.webp)](./preview.mp4)
 
 **下载 [index.html](./index.html) 后直接用浏览器打开。** 这是一个完整的离线文件，包含模型、着色器、字体、剧照和原声。GitHub 的文件预览页只展示源代码。
@@ -12,7 +14,9 @@
 - **想自己操控起跳**，按 **R** 打开「山海越野」。短按越坡，按住滑翔，接住沿途晃动的信封。
 - **想飞起来**，按 **G** 或点纸飞机。踩着踏板冲出台阶，展开翅膀去追空中的信封。
 
-目标环境为有 GPU、开启硬件加速、支持 WebGL 2 的浏览器。实时渲染请求高性能上下文和抗锯齿，使用 2048 × 2048 软阴影贴图。显示像素比跟随设备，最高为 2。运行中不根据帧率降低分辨率。没有 WebGL 2 时，页面提供 24 张 1440 × 864 的环岛剧照和配乐相册。也可以直接观看 [39 秒骑行短片](./preview.mp4)。
+目标环境为有 GPU、开启硬件加速、支持 WebGL 2 的浏览器。实时渲染请求高性能上下文和抗锯齿，使用 2048 × 2048 软阴影贴图。显示像素比跟随设备，最高为 2。运行中不根据帧率降低分辨率。没有 WebGL 2 时，页面提供 24 张 1440 × 864 的环岛剧照和配乐相册。
+
+直接观看 MP4　[39 秒骑行短片](./preview.mp4) · [28 秒飞邮短片](./flight.mp4)
 
 ## 用户发的提示词原版
 
@@ -171,9 +175,21 @@ npm run layout
 - `src/ridge/` 包含 24 条赛道、双轮接触计算、跳跃与滑翔、木桥、信封和评分。运行 `npm run ridgecards` 可以拍摄越野剧照。
 - 浏览器脚本默认使用 `/usr/bin/chromium`，可用 `CHROME_BIN` 指定其他 Chromium 可执行文件。测试快照写入 `checks/`。
 - `npm run wallpapers` 可在 `checks/wallpapers/` 重绘八张壁纸，`npm run print` 会在 `checks/print/` 拍摄余下两张奇遇照片，并核对画面与保存尺寸。
-- 修改地标后，运行 `npm run atlas` 从 3D 场景重新拍摄路线卡片，再构建网页。`npm run film` 会从真实场景渲染 1,170 张 1280 × 720 的短片帧，可用 `FRAME_START`、`FRAME_END` 和 `FILM_DIR` 限定范围或续渲。该命令不包含配乐。
-- `npm run encounters` 拍摄奇遇测试图。`npm run album` 更新放映页的剧照，`npm run aircards` 更新飞邮选站图。修改后需要重新构建。
-- `npm run airfilm` 和 `npm run storyfilm` 分别输出 840 帧飞邮短片和 1,800 帧奇遇短片，均为 1280 × 720、30 fps。两条命令支持相同的帧区间和目录变量。`SAMPLE=1` 可以先检查各镜头构图，请给样片单独的输出目录。完整渲染奇遇短片后，安装有 FFmpeg 和 ffprobe 的电脑可运行 `npm run assemble`，将画面和网页里的原声合并为 `checks/story-film/storybook.mp4`。
+- 修改地标后，运行 `npm run atlas` 从 3D 场景重新拍摄路线卡片。`npm run encounters` 拍摄奇遇测试图，`npm run album` 更新放映页的剧照，`npm run aircards` 更新飞邮选站图。修改后需要重新构建。
+
+### 重新拍摄三部电影
+
+页面放映和逐帧导出使用同一份运镜数据。安装 Chromium、FFmpeg 和 ffprobe 后，可以按下表重新渲染画面，再用网页原声合成影片。影片均为 1280 × 720、每秒 30 帧，使用 Rec.709 色彩空间和 48 kHz 立体声。
+
+| 影片 | 帧数 | 拍摄 | 合成 | 成片 |
+| --- | --- | --- | --- | --- |
+| 骑行 | 1,170 | `npm run film` | `npm run assemble -- --coast` | `checks/frames/preview.mp4` |
+| 飞邮 | 840 | `npm run airfilm` | `npm run assemble -- --air` | `checks/air-film/flight.mp4` |
+| 奇遇 | 1,800 | `npm run storyfilm` | `npm run assemble` | `checks/story-film/storybook.mp4` |
+
+- 拍摄支持 `FRAME_START` 和 `FRAME_END`，从第 0 帧开始，不含结束帧。重新运行时会跳过已经拍好的帧。`SAMPLE=1` 可以先检查各镜头构图。
+- `FILM_DIR` 可以指定拍摄和合成目录。改变镜头或模型后，请给新版本单独指定目录。用 `AUDIO_TRACK` 可指定对应的音频母带。
+- 在含有三部 MP4 的目录里运行 `npm run movies`，逐帧核对时间戳和画面变化，逐秒比对左右声道与网页内配乐。也可用 `FILMS_DIR` 指向成片所在目录，或运行 `npm run movies -- flight` 只验收飞邮。
 
 ## 声音和许可
 

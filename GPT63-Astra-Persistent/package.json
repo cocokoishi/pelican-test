@@ -24,6 +24,7 @@
     "print": "node scripts/check-print.mjs",
     "viewfinder": "node scripts/check-viewfinder.mjs",
     "assemble": "node scripts/assemble.mjs",
+    "movies": "node scripts/check-films.mjs",
     "folio": "node scripts/check-folio.mjs",
     "starcards": "node scripts/planet-pictures.mjs",
     "planet": "node scripts/check-planet.mjs",

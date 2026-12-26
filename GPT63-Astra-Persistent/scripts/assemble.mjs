@@ -1,17 +1,34 @@
-// Join the minute-long in-engine short. Each completed camera take can be
+// Join any of the three in-engine shorts. Each completed camera take can be
 // cached independently, so restarting the CPU encoder doesn't lose earlier work.
 import { existsSync, mkdirSync, statSync, writeFileSync, renameSync } from 'node:fs'
 import { resolve, join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { strict as assert } from 'node:assert'
-import { frames, shots, fps } from '../src/encounters/timeline.js'
+import { fps } from '../src/encounters/timeline.js'
+import { screening } from '../src/encounters/reels.js'
 
-const root = resolve(process.env.FILM_DIR || 'checks/story-film')
+const choice = process.argv.includes('--air')
+  ? 'air'
+  : process.argv.includes('--coast')
+    ? 'coast'
+    : 'trailer'
+const [folder, filename, sound, title] = {
+  air: ['air-film', 'flight', 'flight', '飞邮挑战'],
+  coast: ['frames', 'preview', 'coast', '环岛骑行'],
+  trailer: ['story-film', 'storybook', 'story', '一分钟环岛奇遇'],
+}[choice]
+const { duration, chapters } = screening(choice)
+const frames = duration * fps
+const shots = chapters.map((chapter, i) => {
+  const offset = Math.round(chapter.at * fps)
+  return { offset, length: Math.round((chapters[i + 1]?.at ?? duration) * fps) - offset }
+})
+const root = resolve(process.env.FILM_DIR || 'checks/' + folder)
 const out = join(root, 'encoded')
-const track = resolve(process.env.AUDIO_TRACK || 'src/encounters/story.mp3')
+const track = resolve(process.env.AUDIO_TRACK || 'src/encounters/' + sound + '.mp3')
 const framePath = (n) => join(root, String(n).padStart(5, '0') + '.jpg')
 const partial = process.argv.includes('--partial')
-const destination = join(root, 'storybook.mp4')
+const destination = join(root, filename + '.mp4')
 mkdirSync(out, { recursive: true })
 function ffmpeg(args) {
   execFileSync('ffmpeg', ['-nostdin', '-v', 'error', '-xerror', '-y', ...args], { stdio: 'inherit' })
@@ -46,7 +63,7 @@ function inspect(file, n, hasSound = false) {
 const entries = []
 for (const [id, shot] of shots.entries()) {
   const first = shot.offset,
-    n = shot[0]
+    n = shot.length
   let time = 0
   for (let i = first; i < first + n; i++) {
     const input = framePath(i)
@@ -140,7 +157,7 @@ ffmpeg([
   '-movflags',
   '+faststart',
   '-metadata',
-  'title=Pelican · 一分钟环岛奇遇',
+  'title=Pelican · ' + title,
   tmp,
 ])
 inspect(tmp, frames, true)
