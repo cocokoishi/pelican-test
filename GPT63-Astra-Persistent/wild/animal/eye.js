@@ -3,11 +3,11 @@ import { T, TAU, V, C, sin, cos, sqrt, lerp, smooth, max, clamp, grid, group, pa
 // A wet cornea over a recessed iris. The eyelids slide over the corneal
 // curvature. Blinking never scales the iris, pupil or reflected lights.
 export function eye(parent, s, materials) {
-  const holder = group(parent, s > 0 ? 'Starboard eye' : 'Port eye', 0.004, 0.0035, s * 0.0764)
+  const holder = group(parent, s > 0 ? 'Starboard eye' : 'Port eye', 0.004, 0.0035, s * 0.0752)
   holder.rotation.y = 0.25 * s
   holder.rotation.x = -0.053 * s
   const R = 0.01195
-  const cap = (r) => 0.00058 + 0.00683 * sqrt(max(0, 1 - r * r))
+  const cap = (r) => 0.00058 + 0.0059 * sqrt(max(0, 1 - r * r))
   const iris = new T.MeshPhysicalMaterial({
     vertexColors: true,
     roughness: 0.24,
@@ -41,7 +41,7 @@ export function eye(parent, s, materials) {
     const locus = (u, v, blink) => {
       const h = 2 * u - 1
       const bowl = sqrt(max(0, 1 - h * h))
-      const x = h * (0.01205 + 0.00824 * v)
+      const x = h * (0.01205 + 0.01131 * v)
       const border = (up > 0 ? 0.00979 : -0.00866) * bowl
       const close = -0.00153 * bowl
       const edge = lerp(border, close, blink)
@@ -53,7 +53,7 @@ export function eye(parent, s, materials) {
         0.00021 * sin(13 * u)
       const radial = sqrt(x * x + y * y) / R
       const rim = 0.00027 + 0.00084 * sin(Math.pow(v, 0.597) * Math.PI)
-      const z = cap(radial) + rim + 0.00035 - 0.0068 * smooth(0.47, 1, v)
+      const z = cap(radial) + rim + 0.00035 - 0.0103 * smooth(0.36, 0.965, v)
       return V(x, y, s * z)
     }
     const g = grid((u, v) => locus(u, v, 0), 60, 14, {
@@ -61,7 +61,8 @@ export function eye(parent, s, materials) {
       shade: (u, v) => {
         const base = C(0xc49a83).lerp(C(0x975850), up > 0 ? 0.38 : 0.13)
         base.lerp(C(0x8da4bd), 0.48 * smooth(1, 0.21, v))
-        base.lerp(C(0x572f27), smooth(0.276, 0.045, v))
+        base.lerp(C(0x442928), smooth(0.17, 0.025, v))
+        base.lerp(C(0xffe9dc), 0.66 * smooth(0.31, 0.1, v) * smooth(0.05, 0.141, v))
         base.multiplyScalar(0.893 + 0.08 * sin(u * 197 + v * 7) * smooth(0, 0.4, v))
         return base
       },

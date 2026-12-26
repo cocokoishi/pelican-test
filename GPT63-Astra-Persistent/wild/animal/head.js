@@ -21,13 +21,19 @@ import { nap, Vanes } from './plumage.js'
 
 function skinField(p) {
   const { x, y, z } = p
-  const crest = 0.026 + 0.0074 * bell(x, 0.026, 0.056) - 0.011 * smooth(0.024, 0.106, x)
-  const rear = -0.029 + 0.173 * y - 0.009 * bell(y, 0.022, 0.025)
-  const lower = -0.042 - 0.012 * bell(x, 0.032, 0.048)
+  const crest =
+    0.021 +
+    0.0082 * bell(x, 0.029, 0.056) -
+    0.0191 * smooth(0.021, 0.104, x) -
+    0.0112 * smooth(-0.003, -0.034, x) +
+    0.0013 * cos(175 * x)
+  const rear =
+    -0.025 + 0.31 * y + 0.028 * smooth(-0.01, -0.049, y) + 0.005 * sin(y * 79.5) + 0.0009 * cos(y * 313)
+  const lower = -0.043 - 0.012 * bell(x, 0.032, 0.048) + 0.013 * smooth(0.013, -0.022, x)
   const side = abs(z) + 2.9 * max(0, x - 0.034)
   return (
-    smooth(rear - 0.004, rear + 0.006, x) *
-    smooth(crest + 0.003, crest - 0.004, y) *
+    smooth(rear - 0.004, rear + 0.012, x) *
+    smooth(crest + 0.004, crest - 0.006, y) *
     smooth(lower - 0.003, lower + 0.005, y) *
     smooth(0.026, 0.044, side)
   )
@@ -45,11 +51,11 @@ function tissues(p) {
   const c = capColor(p)
   if (skin < 0.003) return c
   const socket = bell(x, 0.004, 0.022) * bell(y, 0.002, 0.02)
-  const color = C(0xf4cdb8).lerp(C(0xfae6b8), smooth(0.025, 0.107, x))
+  const color = C(0xf3d5bf).lerp(C(0xfae6b8), smooth(0.025, 0.107, x))
   color.lerp(C(0xde9b96), 0.49 * bell(x, -0.005, 0.047))
-  color.lerp(C(0x7197aa), 0.91 * socket)
-  const fold = bell(y, 0.027 - 0.024 * x + 0.004 * sin(x * 61), 0.0027)
-  color.multiplyScalar(0.973 - 0.258 * fold - 0.376 * socket - 0.137 * smooth(-0.013, -0.059, y))
+  color.lerp(C(0x9aaccc), 0.91 * socket)
+  const fold = bell(y, 0.019 - 0.228 * x + 0.0083 * sin(x * 48), 0.0027)
+  color.multiplyScalar(0.973 - 0.258 * fold - 0.341 * socket - 0.137 * smooth(-0.013, -0.059, y))
   return c.lerp(color, skin)
 }
 const crestRows = [
@@ -282,12 +288,7 @@ function lower(parent, m) {
     166,
   )
   const lining = lengthwise(
-    ridgeRows.map(([x, y, r, w]) => [
-      x,
-      y - r - 0.0011,
-      0.0047 * smooth(0.625, 0.53, x) + 0.001,
-      w * 0.898,
-    ]),
+    ridgeRows.map(([x, y, r, w]) => [x, y - r - 0.0011, 0.0047 * smooth(0.625, 0.53, x) + 0.001, w * 0.898]),
   )
   shell(
     jaw,

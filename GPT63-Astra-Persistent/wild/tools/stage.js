@@ -1,0 +1,145 @@
+import { pelican } from '../animal/pelican.js'
+import { legs } from '../animal/legs.js'
+import { trunk } from '../animal/body.js'
+import { wings } from '../animal/wings.js'
+import { biological } from '../animal/plumage.js'
+import { makeHead } from '../animal/head.js'
+import { T, V } from '../lib/space.js'
+import { daylight, daylightSpec } from '../lib/daylight.js'
+import { lens, rendererFor } from '../lib/lens.js'
+import { installAssets, warmTextures } from '../lib/stock.js'
+
+const store = {}
+installAssets(store)
+const sheet = [
+  'plume',
+  'primary',
+  'vane',
+  'gular-n',
+  'gular-tone',
+  'silk-n',
+  'silk-tone',
+  'bill-n',
+  'bill-tone',
+  'scales-n',
+  'scales-tone',
+].map((n) => 'plumage/' + n + '.webp')
+const canvas = document.createElement('canvas')
+document.body.append(canvas)
+const gl = rendererFor(canvas)
+if (!gl) throw Error('A WebGL 2 context with HDR colour is required')
+const film = lens(gl)
+const scene = new T.Scene(),
+  camera = new T.PerspectiveCamera(29, 1.6, 0.009, 2400)
+const lighting = daylight(gl, scene)
+const stage = new T.Group()
+scene.add(stage)
+function demo(root) {
+  const floor = new T.Mesh(
+    new T.PlaneGeometry(320, 320),
+    new T.MeshStandardMaterial({ color: 0x5e615d, roughness: 0.61 }),
+  )
+  floor.rotation.x = -Math.PI / 2
+  floor.receiveShadow = true
+  root.add(floor)
+  for (let i = 0; i < 5; i++) {
+    const m = new T.Mesh(
+      new T.SphereGeometry(0.196, 80, 48),
+      new T.MeshStandardMaterial({
+        color: [0xede3d4, 0x063f33, 0xffb247, 0x575653, 0xf4f4f4][i],
+        roughness: [0.84, 0.17, 0.26, 0.8, 0.086][i],
+        metalness: [0, 0.49, 0.95, 0, 0.98][i],
+      }),
+    )
+    m.castShadow = true
+    m.receiveShadow = true
+    m.position.set((i - 2) * 0.422, 0.196, 0)
+    root.add(m)
+  }
+}
+function floor(root, cloth = 0x313534) {
+  const f = new T.Mesh(
+    new T.PlaneGeometry(120, 120),
+    new T.MeshStandardMaterial({ color: cloth, roughness: 0.84 }),
+  )
+  f.rotation.x = -Math.PI / 2
+  f.receiveShadow = true
+  root.add(f)
+}
+window.studyAssets = (s) => {
+  const all = [daylightSpec(s.light || 'surf').file]
+  if (s.subject) all.push(...sheet)
+  return all.filter((k) => !(k in store))
+}
+let mode = null,
+  motion = null
+window.study = async (s, images) => {
+  Object.assign(store, images)
+  await warmTextures(Object.keys(images))
+  console.log('Textures ready')
+  const spec = await lighting.set(s.light || 'surf')
+  const {
+    width = 1120,
+    height = 700,
+    eye = [0.41, 0.43, 3.04],
+    look = [0, 0.33, 0],
+    fov = 26,
+    t = 0,
+    subject = 'instruments',
+  } = s
+  const phase = s.phase ?? -t * 8.8 - 0.76
+  gl.setSize(width, height)
+  camera.aspect = width / height
+  camera.fov = fov
+  camera.updateProjectionMatrix()
+  camera.position.fromArray(eye)
+  camera.lookAt(...look)
+  camera.updateMatrixWorld(true)
+  if (subject !== mode) {
+    stage.clear()
+    mode = subject
+    motion = null
+    if (subject === 'instruments') demo(stage)
+    else if (subject === 'base') floor(stage)
+    else if (subject === 'head') {
+      const bird = makeHead(stage, biological())
+      bird.hinge.position.set(0, 0.5, 0)
+      motion = (t, a, s) => bird.pose(t, s.nod || 0, s.lookAround || 0, s.incline ?? -0.176)
+    } else if (subject === 'legs') {
+      const pin = legs(stage, biological())
+      motion = (t, a) => pin.step(a)
+    } else if (subject === 'rider') {
+      const animal = pelican(stage)
+      motion = (t, a, s) =>
+        animal.pose(t, a, { nod: s.nod, look: s.lookAround, flight: s.flight, effort: s.effort })
+    } else if (subject === 'body') {
+      const bird = trunk(stage)
+      const fly = wings(bird.torso, bird.m)
+      motion = (t, a, s) => {
+        bird.pose(t, a, { nod: s.nod || 0, look: s.lookAround ?? 0.064, flight: s.flight || 0 })
+        fly(t, s.flight || 0, 0, 1)
+      }
+    } else throw Error('Unknown subject ' + subject)
+  }
+  motion?.(t, phase, s)
+  lighting.advance(t)
+  console.log('Scene ready')
+  const start = performance.now()
+  film.expose(scene, camera, {
+    focus: camera.position.distanceTo(V(...look)),
+    gain: spec.exposure,
+    aperture: 0.003,
+    ...s.lens,
+  })
+  const info = { ...gl.info.render }
+  const encoded = canvas.toDataURL('image/jpeg', 0.974).split(',')[1]
+  const error = gl.getContext().getError()
+  if (error) throw Error('GL error ' + error)
+  return {
+    encoded,
+    seconds: (performance.now() - start) / 1000,
+    info,
+    programs: gl.info.programs.length,
+    images: gl.info.memory.textures,
+  }
+}

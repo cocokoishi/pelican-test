@@ -1,4 +1,5 @@
 import { T, V, C, clamp, lerp, sin, seed, signed, part, geometry, tangentFrame } from '../lib/space.js'
+import { mottled } from '../lib/grain.js'
 import { imageMap } from '../lib/stock.js'
 
 // Thin keratin transmits a portion of the light from the far side. The
@@ -54,12 +55,32 @@ export function biological() {
       alphaToCoverage: !!texture,
       forceSinglePass: true,
     })
-    return transmit(m, amount, 0.26)
+    transmit(m, amount, 0.26)
+    if (texture) {
+      const patch = m.onBeforeCompile
+      const id = m.customProgramCacheKey() + '-' + texture
+      m.customProgramCacheKey = () => id
+      m.onBeforeCompile = (shader, r) => {
+        patch(shader, r)
+        // Blending RGB from the transparent texels into a mip would leave
+        // a dark fringe on ivory vanes. Only sample their coverage there.
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <map_fragment>',
+          `
+         #ifdef USE_MAP
+         vec4 plume=texture2D(map,vMapUv);
+         diffuseColor.a*=plume.a;
+         diffuseColor.rgb*=mix(vec3(.966),plume.rgb,${texture === 'plume' ? '.18' : 'smoothstep(.48,.94,plume.a)'});
+         #endif`,
+        )
+      }
+    }
+    return m
   }
-  return {
+  const tissue = {
     breast: surface('Upland white body plumage', 'silk', [1.3, 4], 0.36, 0.87, 0.064),
     neck: surface('Neck down', 'silk', [1.1, 1.6], 0.38, 0.87, 0.073),
-    crown: surface('Crown down', 'silk', [0.86, 1.8], 0.32, 0.81, 0.097),
+    crown: surface('Lores and crown', 'gular', [3.24, 4.19], 0.186, 0.696, 0.094),
     beak: surface('Horn and culmen', 'bill', [1, 2], 0.46, 0.405, 0.067),
     throat: surface('Corrugated gular skin', 'gular', [2.91, 2.81], 0.613, 0.63, 0.145),
     legs: surface('Tarsus', 'scales', [1.42, 1.2], 0.47, 0.526, 0.087),
@@ -72,6 +93,43 @@ export function biological() {
     vane: wing('Median and greater coverts', 'vane', 0.34, 0.078),
     primary: wing('Flight feathers', 'primary', 0.34, 0.062),
   }
+  mottled(
+    tissue.crown,
+    'lores',
+    `
+    float pigment=cloud.r*.51+cell.g*.32+pore.r*.17;
+    float fleck=smoothstep(.641,.891,pigment);
+    diffuseColor.rgb*=mix(vec3(.87,.81,.75),vec3(1.112,1.16,1.19),pigment) * (.94+.117*pore.r);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.275,.113,.062),.33*fleck);
+  `,
+  )
+  mottled(
+    tissue.beak,
+    'culmen',
+    `
+    vec2 stratum=vec2(vAnatomical.x*.183,vAnatomical.y*2.32+vAnatomical.z*1.47);
+    float fibre=texture2D(tissueNoise,stratum+.009*cloud.xz).g;
+    float streak=texture2D(tissueNoise,stratum*4.2+cell.xy*.008).r;
+    float m=cloud.r*.45+cell.g*.29+pore.w*.26;
+    float weathered=smoothstep(.515,.846,.66*m+.34*fibre);
+    float mark=smoothstep(.65,.891,.33*cell.x+.34*fibre+.33*pore.x);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.565,.299),.346*weathered);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.263,.067,.029),mark*.591);
+    diffuseColor.rgb*=.715+.197*pore.r+.23*streak+.149*cell.b;
+  `,
+    `roughnessFactor*=.722+.461*cell.x+.127*streak;`,
+  )
+  mottled(
+    tissue.throat,
+    'sac',
+    `
+    float albedo=.916+.171*(cloud.r*.62+cell.g*.38);
+    float freckle=smoothstep(.70,.893,cell.z*.48+pore.z*.52);
+    diffuseColor.rgb*=albedo*(1.-.139*freckle);
+    diffuseColor.rgb*=mix(vec3(.993,.858,.617),vec3(1.01,1.037,1.31),cloud.g);
+  `,
+  )
+  return tissue
 }
 
 // A vane is a flexed, cambered ribbon with a distinct rachis. Patch
@@ -200,7 +258,7 @@ export function nap(
       p: a
         .clone()
         .lerp(b, u)
-        .addScaledVector(basis, x * w * .514 * (.092+.908*sin(.87+2.26*u)))
+        .addScaledVector(basis, x * w * 0.514 * (0.092 + 0.908 * sin(0.87 + 2.26 * u)))
         .addScaledVector(n, 0.18 * rise * sin(u * Math.PI)),
       normal: n
         .clone()
