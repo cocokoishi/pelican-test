@@ -1,0 +1,241 @@
+import { T, V, clamp } from './space.js'
+
+// The scene stays linear, including glints and emissive glass, until the
+// very last pass. Lens dimensions and circle of confusion are viewport-relative.
+const screenVertex = `
+varying vec2 uvScreen;
+void main(){
+ uvScreen=.5*position.xy+.5;
+ gl_Position=vec4(position.xy,0.,1.);
+}`
+const bloomFragment = `
+varying vec2 uvScreen;
+uniform sampler2D image;
+uniform vec2 texel;
+void main(){
+ vec3 sum=vec3(0.);
+ for(int y=0;y<4;y++) for(int x=0;x<4;x++){
+  vec3 color=texture2D(image,uvScreen+texel*(vec2(float(x),float(y))-1.5)).rgb;
+  float l=dot(color,vec3(.24,.664,.096));
+  sum+=min(color,vec3(15.))*(max(l-.98,0.)/(l+.22));
+ }
+ gl_FragColor=vec4(sum*.0625,1.);
+}`
+const blurFragment = `
+varying vec2 uvScreen;
+uniform sampler2D image;
+uniform vec2 axis;
+void main(){
+ vec3 s=texture2D(image,uvScreen).rgb*.165053;
+ for(int i=1;i<=6;i++){
+   float f=float(i);
+   vec2 t=axis*f;
+   float w=.165053*exp(-.084*f*f);
+   s+=w*(texture2D(image,uvScreen+t).rgb+texture2D(image,uvScreen-t).rgb);
+ }
+ gl_FragColor=vec4(s,1.);
+}`
+const filmFragment = `
+varying vec2 uvScreen;
+uniform sampler2D image,rangeMap,halo;
+uniform vec2 dims,resolution;
+uniform vec2 planes,viewHalf;
+uniform float focus,aperture;
+uniform float grain;
+uniform float contrast;
+uniform vec3 grade;
+const mat2 golden=mat2(-.73736888,.67549029,-.67549029,-.73736888);
+float zAt(vec2 p){
+ float sampleDepth=texture2D(rangeMap,p).x;
+ return (planes.x*planes.y)/(planes.y-sampleDepth*(planes.y-planes.x));
+}
+float randomPixel(vec2 p){
+ return fract(52.982013*fract(dot(p,vec2(.06711056,.00583715))));
+}
+vec3 viewPoint(vec2 uv,float distance){
+ return vec3((uv*2.-1.)*viewHalf*distance,-distance);
+}
+float occlusion(vec2 uv,vec3 p,float z,float angle){
+ vec3 nx=dFdx(p);
+ vec3 ny=dFdy(p);
+ vec3 n=normalize(cross(nx,ny));
+ if(z>21.||dot(nx,nx)>z*z*.00016||dot(ny,ny)>z*z*.00016) return 1.;
+ vec2 turn=vec2(cos(angle),sin(angle));
+ float dark=0.;
+ float r=min(.045,.051/(max(.15,z)*viewHalf.y));
+ for(int i=0;i<9;i++){
+  float t=(float(i)+.44)/9.;
+  vec2 q=uv+turn*(.064+.936*t*t)*r*vec2(resolution.y/resolution.x,1.);
+  vec3 v=viewPoint(q,zAt(q))-p;
+  float len2=dot(v,v)+.000009;
+  dark+=max(0.,dot(n,v)*inversesqrt(len2)-.126)*.0038/(.0038+len2);
+  turn=golden*turn;
+ }
+ return clamp(1.-dark*.157,.56,1.);
+}
+vec3 focusDisk(vec2 uv,vec3 base,float z,float angle){
+ float radius=min(2.55,max(0.,abs(1.-focus/max(.02,z))-.084))*aperture*resolution.y;
+ if(radius<.4)return base;
+ vec2 spiral=vec2(cos(angle),sin(angle));
+ vec3 sum=base;
+ float weights=1.;
+ for(int i=0;i<22;i++){
+   vec2 sampleUv=uv+spiral*sqrt((float(i)+.37)/22.)*radius*dims;
+   float dz=zAt(sampleUv);
+   float weight=smoothstep(.65,.97,dz/z);
+   if(z<focus)weight=mix(.65,1.,weight);
+   sum+=min(texture2D(image,sampleUv).rgb,vec3(20.))*weight;
+   weights+=weight;
+   spiral=golden*spiral;
+ }
+ return mix(base,sum/weights,smoothstep(.4,1.26,radius));
+}
+void main(){
+ vec2 uv=uvScreen;
+ float z=zAt(uv);
+ float noise=randomPixel(gl_FragCoord.xy);
+ float occ=occlusion(uv,viewPoint(uv,z),z,6.283185*noise);
+ vec3 point=texture2D(image,uv).rgb;
+ vec3 col=focusDisk(uv,point,z,noise*6.283185);
+ col*=mix(1.,occ,.87);
+ vec3 scatter=texture2D(halo,uv).rgb;
+ vec2 edge=uv-.5;
+ col*=1.-.34*dot(edge,edge);
+ col=col*grade+scatter*.091;
+ gl_FragColor=vec4(max(vec3(0.),col),1.);
+ #include <tonemapping_fragment>
+ float luma=dot(gl_FragColor.rgb,vec3(.22,.70,.08));
+ vec3 c=mix(vec3(luma),gl_FragColor.rgb,1.083);
+ c=clamp((c-.22)*contrast+.22,vec3(0.),vec3(1.));
+ c+=vec3(.004,.005,.007)*pow(1.-clamp(luma,0.,1.),4.);
+ gl_FragColor=vec4(c,1.);
+ #include <colorspace_fragment>
+ gl_FragColor.rgb+=vec3((noise-.5)*grain);
+}`
+function target(depth = false) {
+  const rt = new T.WebGLRenderTarget(1, 1, {
+    depthBuffer: depth,
+    type: T.HalfFloatType,
+    colorSpace: T.LinearSRGBColorSpace,
+    generateMipmaps: false,
+    minFilter: T.LinearFilter,
+    magFilter: T.LinearFilter,
+  })
+  if (depth) {
+    rt.depthTexture = new T.DepthTexture(1, 1, T.UnsignedIntType)
+    rt.depthTexture.minFilter = T.NearestFilter
+    rt.depthTexture.magFilter = T.NearestFilter
+  }
+  return rt
+}
+function pass(fragmentShader, uniforms) {
+  return new T.ShaderMaterial({
+    uniforms,
+    vertexShader: screenVertex,
+    fragmentShader,
+    depthWrite: false,
+    depthTest: false,
+    toneMapped: fragmentShader === filmFragment,
+  })
+}
+export function lens(renderer) {
+  const color = target(true)
+  const glare = target()
+  const spread = target()
+  color.samples = Math.min(4, renderer.capabilities.maxSamples)
+  renderer.toneMapping = T.ACESFilmicToneMapping
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = T.PCFSoftShadowMap
+  renderer.info.autoReset = false
+  const scene = new T.Scene()
+  const ortho = new T.Camera()
+  const plate = new T.BufferGeometry()
+  plate.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3))
+  const dims = new T.Vector2()
+  const resolution = new T.Vector2()
+  const planes = new T.Vector2()
+  const viewHalf = new T.Vector2()
+  const uniforms = {
+    image: { value: color.texture },
+    rangeMap: { value: color.depthTexture },
+    halo: { value: glare.texture },
+    dims: { value: dims },
+    resolution: { value: resolution },
+    planes: { value: planes },
+    viewHalf: { value: viewHalf },
+    focus: { value: 3 },
+    aperture: { value: 0.0034 },
+    grain: { value: 0.011 },
+    contrast: { value: 1.027 },
+    grade: { value: V(1, 1, 1) },
+  }
+  const finish = pass(filmFragment, uniforms)
+  const bloom = pass(bloomFragment, { image: { value: color.texture }, texel: { value: dims } })
+  const axis = new T.Vector2()
+  const blur = pass(blurFragment, { image: { value: glare.texture }, axis: { value: axis } })
+  const quad = new T.Mesh(plate, finish)
+  quad.frustumCulled = false
+  scene.add(quad)
+  let lastW = 0,
+    lastH = 0
+  function fit(w, h) {
+    if (lastW === w && lastH === h) return
+    lastW = w
+    lastH = h
+    resolution.set(w, h)
+    dims.set(1 / w, 1 / h)
+    color.setSize(w, h)
+    glare.setSize(Math.max(1, Math.ceil(w / 4)), Math.max(1, Math.ceil(h / 4)))
+    spread.setSize(glare.width, glare.height)
+  }
+  function expose(
+    stage,
+    camera,
+    { focus, aperture = 0.0031, gain = 1, contrast = 1.025, tint = [1, 1, 1], grain = 0.011 } = {},
+  ) {
+    const { width: w, height: h } = renderer.domElement
+    fit(w, h)
+    renderer.info.reset()
+    renderer.toneMappingExposure = gain
+    renderer.setRenderTarget(color)
+    renderer.render(stage, camera)
+    uniforms.rangeMap.value = color.depthTexture
+    quad.material = bloom
+    renderer.setRenderTarget(glare)
+    renderer.render(scene, ortho)
+    quad.material = blur
+    const s = clamp(h / 960, 0.72, 3.5)
+    axis.set(s / glare.width, 0)
+    blur.uniforms.image.value = glare.texture
+    renderer.setRenderTarget(spread)
+    renderer.render(scene, ortho)
+    axis.set(0, s / glare.height)
+    blur.uniforms.image.value = spread.texture
+    renderer.setRenderTarget(glare)
+    renderer.render(scene, ortho)
+    uniforms.focus.value = focus ?? camera.position.distanceTo(V(0, 0.88, 0))
+    uniforms.aperture.value = aperture
+    uniforms.grade.value.fromArray(tint)
+    uniforms.contrast.value = contrast
+    uniforms.grain.value = grain
+    const tan = Math.tan((camera.fov * Math.PI) / 360) / camera.zoom
+    viewHalf.set(tan * camera.aspect, tan)
+    planes.set(camera.near, camera.far)
+    quad.material = finish
+    renderer.setRenderTarget(null)
+    renderer.render(scene, ortho)
+  }
+  return { expose, uniforms }
+}
+export function rendererFor(canvas) {
+  const context = canvas.getContext('webgl2', {
+    antialias: true,
+    alpha: false,
+    powerPreference: 'high-performance',
+    stencil: false,
+  })
+  if (!context) return null
+  const r = new T.WebGLRenderer({ canvas, context, antialias: true, alpha: false })
+  if (!r.extensions.has('EXT_color_buffer_float')) return null
+  return r
+}
