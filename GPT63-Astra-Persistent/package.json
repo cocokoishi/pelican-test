@@ -7,6 +7,8 @@
     "test": "node --test wild/test/*.test.js",
     "controls": "node wild/tools/check-desk.mjs",
     "sound": "node wild/tools/check-score.mjs",
+    "endurance": "node wild/tools/ride-through.mjs",
+    "lighting": "node wild/tools/check-occlusion.mjs",
     "field": "node wild/tools/check-field.mjs",
     "release-check": "node wild/tools/check-release.mjs",
     "terrain": "node wild/tools/field-check.mjs",
