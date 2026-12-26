@@ -22,6 +22,8 @@ import { highlands } from '../venues/highlands.js'
 import { forest } from '../venues/forest.js'
 import { expressLine } from '../venues/train.js'
 import { overpass } from '../venues/viaduct.js'
+import { mills } from '../venues/mills.js'
+import { balloons } from '../venues/balloons.js'
 import { harvest } from '../venues/harvest.js'
 import { harbour } from '../venues/harbour.js'
 import { regatta } from '../venues/regatta.js'
@@ -92,6 +94,8 @@ export async function world(canvas, state, progress = () => {}, fault = console.
   const plants = flora(scene)
   const woods = forest(scene)
   const fields = harvest(scene)
+  const wind = mills(scene)
+  const skyRides = balloons(scene)
   const lights = new Map(lightSites.map((site) => [site, [site]]))
   const openSea = []
   const tower = lighthouse(scene, lightSites[0])
@@ -148,8 +152,11 @@ export async function world(canvas, state, progress = () => {}, fault = console.
     const reefs = banks.place(s.d, bank, config, camera, h, islands)
     plants.place(s.d, bank, config, camera, h, t)
     woods.place(s, bank, config, camera, h)
-    fields.update(s, bank, camera, h)
-    if (fields.bank && !shadowBanks.includes(fields.bank)) shadowBanks.push(fields.bank)
+    for (const feature of [fields, wind, skyRides]) {
+      feature.update(s, bank, camera, h)
+      if (feature !== skyRides && feature.bank && !shadowBanks.includes(feature.bank))
+        shadowBanks.push(feature.bank)
+    }
     tower.update(t, camera, bank, config.dark, lamp)
     water.uniforms.upwelling.value.copy(oceanLife.update(s, bank, config.dark))
     flotilla.update(s, bank, config, camera, h)
