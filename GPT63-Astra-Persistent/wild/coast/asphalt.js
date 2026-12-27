@@ -19,6 +19,7 @@ uniform sampler2D gravelN;
 uniform sampler2D gradeNoise;
 uniform sampler2D reflector;
 uniform mat4 wetCamera;
+uniform vec4 wetWindow;
 uniform float hasFilm;
 uniform float tideTime;
 uniform float wet;
@@ -153,7 +154,16 @@ const reflected = `
  float clip=smoothstep(.0,.043,rim)*step(.0,q.w)*hasFilm;
  if(clip>.0001&&damp>.014){
    vec2 error=slope*(.034+.077*damp)*mix(.47,1.39,puddle);
-   vec3 mirror=textureLod(reflector,st+error,mix(3.95,.62,puddle)).rgb;
+   // Preserve the blur's angular radius at every render scale. Only
+   // the right and top edges border inactive texels of the mip pyramid.
+   float ratio=min(wetWindow.x,wetWindow.y);
+   float lodWet=max(0.,mix(3.95,.62,puddle)+log2(ratio));
+   vec2 sampleWet=(st+error)*wetWindow.xy;
+   if(ratio<.99999){
+      vec2 guardWet=(1.+1.5*exp2(ceil(lodWet)))*wetWindow.zw;
+      sampleWet=min(sampleWet,max(.5*wetWindow.xy,wetWindow.xy-guardWet));
+   }
+   vec3 mirror=textureLod(reflector,sampleWet,lodWet).rgb;
    float nv=max(0.,dot(normal,normalize(vViewPosition)));
    float fresnel=.027+.973*pow(1.-min(1.,nv),4.461);
    float gain=(.237*damp+.747*puddle)*fresnel*clip*(1.-snow);

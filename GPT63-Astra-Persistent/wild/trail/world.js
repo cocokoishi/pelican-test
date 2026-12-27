@@ -1,3 +1,4 @@
+import { rasterSize } from '../film/resolution.js'
 import { T, V, clamp, smooth } from '../lib/space.js'
 import { warmTextures, assetList, decode } from '../lib/stock.js'
 import { warmScan } from '../lib/scan.js'
@@ -58,7 +59,7 @@ async function resources(progress, sky) {
   ])
 }
 
-export async function world(canvas, state, progress = () => {}, fault = console.error) {
+export async function world(canvas, state, progress = () => {}, fault = console.error, initialPercent = 100) {
   const gl = rendererFor(canvas)
   if (!gl) throw Error('这台浏览器没有提供 WebGL 2 和浮点颜色缓冲。请在启用硬件加速的浏览器里打开。')
   gl.debug.onShaderError = (context, program, vs, fs) => {
@@ -128,20 +129,30 @@ export async function world(canvas, state, progress = () => {}, fault = console.
   const shadowBanks = [woods.bank, banks.bank, rails.metalwork, port.bank, crossing.bank]
   const shadowSets = [land.root, signals.host, tower.root]
   let lastRegion = null
-  const metrics = { w: 0, h: 0, scale: 1 }
+  // The window and projection stay at the original drawing buffer size.
+  // Only the inner views change, never the detail thresholds, silhouette
+  // meshes, shadow maps or screen-space sizes used by effects.
+  const metrics = { w: 0, h: 0, scale: 1, percent: initialPercent, pixelWidth: 0, pixelHeight: 0 }
+  const limit = Math.min(
+    gl.capabilities.maxTextureSize,
+    gl.getContext().getParameter(gl.getContext().MAX_RENDERBUFFER_SIZE),
+  )
+  function resolution(percent) {
+    const { width, height } = rasterSize(metrics.w, metrics.h, percent)
+    metrics.percent = percent
+    metrics.pixelWidth = width
+    metrics.pixelHeight = height
+  }
   let preflight = -1
   function fit(width, height, scale = 1) {
-    const max = Math.min(
-      gl.capabilities.maxTextureSize,
-      gl.getContext().getParameter(gl.getContext().MAX_RENDERBUFFER_SIZE),
-    )
-    const ratio = Math.min(scale, max / width, max / height)
+    const ratio = Math.min(scale, limit / width, limit / height)
     const w = Math.max(1, Math.round(width * ratio)),
       h = Math.max(1, Math.round(height * ratio))
+    metrics.scale = ratio
     if (w !== metrics.w || h !== metrics.h) {
       metrics.w = w
       metrics.h = h
-      metrics.scale = ratio
+      resolution(metrics.percent)
       gl.setSize(w, h, false)
     }
   }
@@ -250,8 +261,19 @@ export async function world(canvas, state, progress = () => {}, fault = console.
   }
   function expose() {
     const { camera, bank, look, mirror: wet } = lastRegion
-    mirror.capture(camera, bank.up, wet)
-    film.expose(scene, camera, look)
+    const { pixelWidth, pixelHeight } = metrics
+    look.pixelWidth = pixelWidth
+    look.pixelHeight = pixelHeight
+    // All animation and the floating origin were settled in arrange().
+    // The reflection and the main view read the identical set of matrices.
+    scene.updateMatrixWorld()
+    scene.matrixWorldAutoUpdate = false
+    try {
+      mirror.capture(camera, bank.up, wet, pixelWidth, pixelHeight)
+      film.expose(scene, camera, look)
+    } finally {
+      scene.matrixWorldAutoUpdate = true
+    }
   }
   function draw(s, options) {
     const shot = arrange(s, options)
@@ -259,15 +281,17 @@ export async function world(canvas, state, progress = () => {}, fault = console.
     return shot
   }
   function capture(s, { width = 3840, height = 2160, ...options } = {}) {
-    const { w, h, scale } = metrics
+    const { w, h, scale, percent } = metrics
     const k = Math.max(width / w, height / h)
     let png
     try {
+      resolution(100)
       fit(width / k, height / k, k)
       draw(s, options)
       png = canvas.toDataURL('image/png')
       if (!png || png === 'data:,') throw Error('无法导出照片')
     } finally {
+      resolution(percent)
       fit(w / scale, h / scale, scale)
       draw(s, options)
     }
@@ -295,6 +319,7 @@ export async function world(canvas, state, progress = () => {}, fault = console.
     film,
     shade,
     metrics,
+    resolution,
     fit,
     draw,
     capture,

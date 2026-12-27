@@ -1,3 +1,4 @@
+import { renderWindow } from '../film/resample.js'
 import { T, V } from '../lib/space.js'
 
 export const wetLayer = 1
@@ -26,13 +27,20 @@ export function roadMirror(gl, scene) {
   const matrix = new T.Matrix4()
   const uniforms = {
     wetCamera: { value: matrix },
+    wetWindow: { value: new T.Vector4(1, 1, 1, 1) },
     reflector: { value: target.texture },
     hasFilm: { value: 0 },
   }
   const forward = V(),
     up = V(),
     position = V()
-  function capture(source, normal, enabled = true) {
+  function capture(
+    source,
+    normal,
+    enabled = true,
+    pixelWidth = gl.domElement.width,
+    pixelHeight = gl.domElement.height,
+  ) {
     if (!enabled || source.position.dot(normal) < 0.041) {
       uniforms.hasFilm.value = 0
       gl.shadowMap.autoUpdate = true
@@ -42,7 +50,14 @@ export function roadMirror(gl, scene) {
     const canvas = gl.domElement
     const w = Math.ceil(canvas.width * 0.728),
       h = Math.ceil(canvas.height * 0.728)
-    if (target.width !== w || target.height !== h) target.setSize(w, h)
+    renderWindow(
+      target,
+      w,
+      h,
+      Math.ceil(pixelWidth * 0.728),
+      Math.ceil(pixelHeight * 0.728),
+      uniforms.wetWindow.value,
+    )
     source.getWorldDirection(forward)
     up.set(0, 1, 0).applyQuaternion(source.quaternion).reflect(normal)
     position.copy(source.position).reflect(normal)

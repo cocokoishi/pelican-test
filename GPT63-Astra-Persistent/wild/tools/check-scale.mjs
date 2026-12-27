@@ -1,0 +1,113 @@
+// Small offline WebGL fixture. Full production multisample, lens, reflection
+// and reconstruction shaders, with measured color readback and no screenshots.
+import { strict as assert } from 'node:assert'
+import { build } from 'esbuild'
+import { chromium } from 'playwright-core'
+const shader = await build({
+  stdin: {
+    resolveDir: process.cwd(),
+    contents: `
+import {T,V} from './wild/lib/space.js'
+import {lens,rendererFor} from './wild/lib/lens.js'
+import {roadMirror,reflected} from './wild/coast/reflection.js'
+import {rasterSize} from './wild/film/resolution.js'
+window.verify=()=>{
+ const canvas=document.createElement('canvas')
+ const r=rendererFor(canvas)
+ if(!r)throw Error('WebGL2 HDR unavailable')
+ const gl=r.getContext()
+ const faults=[]
+ r.debug.onShaderError=(ctx,p,vs,fs)=>faults.push([ctx.getShaderInfoLog(vs),ctx.getShaderInfoLog(fs),ctx.getProgramInfoLog(p)])
+ const w=227,h=141
+ r.setSize(w,h,false)
+ const film=lens(r)
+ const scene=new T.Scene()
+ const mirror=roadMirror(r,scene)
+ const camera=new T.PerspectiveCamera(42,w/h,.05,112)
+ camera.position.set(0,1,5)
+ camera.lookAt(0,1,0)
+ camera.updateMatrixWorld(true)
+ const flag=reflected(new T.Mesh(new T.BoxGeometry(1.42,2.11,.12),new T.MeshBasicMaterial({color:0xffb829})))
+ scene.add(flag)
+ flag.position.set(0,1,0)
+ const data=new Uint8Array(w*h*4)
+ const render=(percent,color)=>{
+   scene.background=new T.Color(color)
+   const {width,height}=rasterSize(w,h,percent)
+   mirror.capture(camera,V(0,1,0),true,width,height)
+   film.expose(scene,camera,{pixelWidth:width,pixelHeight:height,grain:0,focus:5,aperture:.0013,velocity:V(.13,.01,0),subject:V(0,1,0)})
+   gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,data)
+   const center=4*(Math.floor(h/2)*w+Math.floor(w/2)),c=[...data.slice(center,center+3)]
+   const pixels=[...film.renderPixels]
+   const frame=[...film.frameArea], reflection=[...mirror.uniforms.wetWindow.value]
+   let sum=0,samples=0,green=0
+   for(let i=0;i<data.length;i+=4){
+     const x=(i/4)%w,y=Math.floor(i/4/w)
+     if(x>w-5||y>h-5||x<4||y<4)green=Math.max(green,data[i+1]-data[i+2])
+     sum+=data[i]+data[i+1]+data[i+2]
+     if(data[i]>data[i+2]+65)samples++
+   }
+   return {percent,pixels,frame,reflection,c,mean:sum/(3*w*h),green,samples,glError:gl.getError(),out:[canvas.width,canvas.height]}
+ }
+ const frames=[]
+ const base=0x194b82
+ frames.push(render(100,base))
+ const full=data.slice()
+ // Deliberately fill inactive storage with green to catch old pixels at edges.
+ render(100,0x15ff25)
+ for(const p of [50,65,90,85,55,100])frames.push(render(p,base))
+ let maxDiff=0
+ for(let i=0;i<full.length;i++)maxDiff=Math.max(maxDiff,Math.abs(data[i]-full[i]))
+ const programs=r.info.programs.length
+ const scales=[r.capabilities.maxSamples,film.uniforms.image.value.image.width,film.uniforms.image.value.image.height]
+ const transfer=gl.getContextAttributes()
+ film.dispose()
+ mirror.dispose()
+ r.dispose()
+ return {frames,maxDiff,programs,scales,transfer,faults}
+}`,
+  },
+  bundle: true,
+  minify: true,
+  write: false,
+})
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_BIN || '/usr/bin/chromium',
+  args: ['--enable-unsafe-swiftshader', '--disable-dev-shm-usage'],
+})
+try {
+  const page = await browser.newPage({ offline: true })
+  const issues = []
+  page.on('pageerror', (e) => issues.push(e.message))
+  page.on('console', (e) => {
+    if (e.type() === 'error') issues.push(e.text().slice(0, 600))
+  })
+  await page.addScriptTag({ content: shader.outputFiles[0].text })
+  const result = await page.evaluate(() => window.verify())
+  const { frames, maxDiff, programs, scales, transfer, faults } = result
+  console.log(JSON.stringify(result))
+  assert.deepEqual(faults, [])
+  assert.deepEqual(issues, [])
+  // Surface, extraction, shared horizontal/vertical blur, native finish,
+  // reduced optics and reconstruction. The two blur passes share a program.
+  assert.ok(programs >= 6)
+  assert.ok(scales[0] >= 1)
+  assert.equal(transfer.antialias, false)
+  assert.ok(maxDiff <= 1)
+  const first = frames[0]
+  for (const shot of frames) {
+    const { percent, pixels, out, c, mean, green, frame, reflection, samples, glError } = shot
+    assert.equal(glError, 0)
+    assert.deepEqual(out, [227, 141])
+    assert.deepEqual(pixels, [Math.round((227 * percent) / 100), Math.round((141 * percent) / 100)])
+    assert.ok(c[0] > c[2] + 65 && c[1] > 87)
+    assert.ok(Math.abs(mean - first.mean) < 3.5)
+    assert.ok(Math.abs(samples / first.samples - 1) < 0.064)
+    assert.ok(green < 19, 'stale edge leaked from preceding green frame')
+    assert.ok(Math.abs(frame[0] - percent / 100) < 0.01)
+    assert.ok(Math.abs(reflection[1] - percent / 100) < 0.02)
+  }
+  console.log('Offline resolve, viewport, mirror, border and full-resolution recovery OK')
+} finally {
+  await browser.close()
+}

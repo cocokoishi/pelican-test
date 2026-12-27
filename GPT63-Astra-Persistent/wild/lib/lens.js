@@ -1,3 +1,4 @@
+import { renderWindow, activeSampling, reconstruct } from '../film/resample.js'
 import { T, V, clamp } from './space.js'
 
 // The scene stays linear, including glints and emissive glass, until the
@@ -12,10 +13,12 @@ const bloomFragment = `
 varying vec2 uvScreen;
 uniform sampler2D image;
 uniform vec2 texel;
+uniform vec4 frameArea;
+${activeSampling}
 void main(){
  vec3 sum=vec3(0.);
  for(int y=0;y<4;y++) for(int x=0;x<4;x++){
-  vec3 color=texture2D(image,uvScreen+texel*(vec2(float(x),float(y))-1.5)).rgb;
+  vec3 color=texture2D(image,sampleUV(uvScreen+texel*(vec2(float(x),float(y))-1.5),frameArea)).rgb;
   float l=dot(color,vec3(.24,.664,.096));
   sum+=min(color,vec3(15.))*(max(l-.98,0.)/(l+.22));
  }
@@ -25,17 +28,31 @@ const blurFragment = `
 varying vec2 uvScreen;
 uniform sampler2D image;
 uniform vec2 axis;
+uniform vec4 glowArea;
+${activeSampling}
 void main(){
- vec3 s=texture2D(image,uvScreen).rgb*.165053;
+ vec3 s=texture2D(image,sampleUV(uvScreen,glowArea)).rgb*.165053;
  for(int i=1;i<=6;i++){
    float f=float(i);
    vec2 t=axis*f;
    float w=.165053*exp(-.084*f*f);
-   s+=w*(texture2D(image,uvScreen+t).rgb+texture2D(image,uvScreen-t).rgb);
+   s+=w*(texture2D(image,sampleUV(uvScreen+t,glowArea)).rgb+texture2D(image,sampleUV(uvScreen-t,glowArea)).rgb);
  }
  gl_FragColor=vec4(s,1.);
 }`
-const filmFragment = `
+const finishColor = `
+ #include <tonemapping_fragment>
+ float luma=dot(gl_FragColor.rgb,vec3(.22,.70,.08));
+ vec3 c=mix(vec3(luma),gl_FragColor.rgb,1.083);
+ c=clamp((c-.22)*contrast+.22,vec3(0.),vec3(1.));
+ c+=vec3(.004,.005,.007)*pow(1.-clamp(luma,0.,1.),4.);
+ gl_FragColor=vec4(c,1.);
+ #include <colorspace_fragment>
+ gl_FragColor.rgb+=vec3((noise-.5)*grain);
+`
+const filmBase = `
+${activeSampling}
+uniform vec4 frameArea,glowArea;
 varying vec2 uvScreen;
 uniform sampler2D image,rangeMap,halo;
 uniform vec2 dims,resolution;
@@ -49,7 +66,7 @@ uniform vec3 travel,rider;
 uniform float spread,pressure;
 const mat2 golden=mat2(-.73736888,.67549029,-.67549029,-.73736888);
 float zAt(vec2 p){
- float sampleDepth=texture2D(rangeMap,p).x;
+ float sampleDepth=texture2D(rangeMap,sampleUV(p,frameArea)).x;
  return (planes.x*planes.y)/(planes.y-sampleDepth*(planes.y-planes.x));
 }
 float randomPixel(vec2 p){
@@ -59,8 +76,8 @@ vec3 viewPoint(vec2 uv,float distance){
  return vec3(((uv-principal)*2.-1.)*viewHalf*distance,-distance);
 }
 float occlusion(vec2 uv,vec3 p,float z,float angle){
- vec3 nx=dFdx(p);
- vec3 ny=dFdy(p);
+ vec3 nx=dFdx(p)*frameArea.x;
+ vec3 ny=dFdy(p)*frameArea.y;
  vec3 n=normalize(cross(nx,ny));
  if(z>21.||dot(nx,nx)>z*z*.00016||dot(ny,ny)>z*z*.00016) return 1.;
  vec2 turn=vec2(cos(angle),sin(angle));
@@ -87,7 +104,7 @@ vec3 focusDisk(vec2 uv,vec3 base,float z,float angle){
    float dz=zAt(sampleUv);
    float weight=smoothstep(.65,.97,dz/z);
    if(z<focus)weight=mix(.65,1.,weight);
-   sum+=min(texture2D(image,sampleUv).rgb,vec3(20.))*weight;
+   sum+=min(texture2D(image,sampleUV(sampleUv,frameArea)).rgb,vec3(20.))*weight;
    weights+=weight;
    spiral=golden*spiral;
  }
@@ -115,7 +132,7 @@ vec3 shutter(vec2 uv,vec3 col,float depth,float noise){
    vec2 tap=uv+motion*u;
    float z=zAt(tap);
    float k=(1.-.69*abs(u))*(1.-smoothstep(.02,.19,abs(z-depth)/depth));
-   total+=min(vec3(16.),texture2D(image,tap).rgb)*k;
+   total+=min(vec3(16.),texture2D(image,sampleUV(tap,frameArea)).rgb)*k;
    w+=k;
  }
  return mix(col,total/w,still*smoothstep(.6,3.76,strength)*.942);
@@ -125,24 +142,30 @@ void main(){
  float z=zAt(uv);
  float noise=randomPixel(gl_FragCoord.xy);
  float occ=occlusion(uv,viewPoint(uv,z),z,6.283185*noise);
- vec3 point=texture2D(image,uv).rgb;
+ vec3 point=texture2D(image,sampleUV(uv,frameArea)).rgb;
  vec3 col=focusDisk(uv,point,z,noise*6.283185);
  col=shutter(uv,col,z,noise);
  col*=mix(1.,occ,.87);
- vec3 scatter=texture2D(halo,uv).rgb;
+ vec3 scatter=texture2D(halo,sampleUV(uv,glowArea)).rgb;
  vec2 edge=uv-.5;
  col*=1.-(.34+.341*pressure)*dot(edge,edge);
  col=col*grade+scatter*(.091+.052*pressure);
  gl_FragColor=vec4(max(vec3(0.),col),1.);
- #include <tonemapping_fragment>
- float luma=dot(gl_FragColor.rgb,vec3(.22,.70,.08));
- vec3 c=mix(vec3(luma),gl_FragColor.rgb,1.083);
- c=clamp((c-.22)*contrast+.22,vec3(0.),vec3(1.));
- c+=vec3(.004,.005,.007)*pow(1.-clamp(luma,0.,1.),4.);
- gl_FragColor=vec4(c,1.);
- #include <colorspace_fragment>
- gl_FragColor.rgb+=vec3((noise-.5)*grain);
-}`
+`
+const filmFragment = filmBase + finishColor + '}'
+const opticsFragment = filmBase + '}'
+const presentFragment = `
+ varying vec2 uvScreen;
+ uniform float contrast,grain;
+ ${reconstruct}
+ float displayNoise(vec2 p){
+   return fract(52.982013*fract(dot(p,vec2(.06711056,.00583715))));
+ }
+ void main(){
+   float noise=displayNoise(gl_FragCoord.xy);
+   gl_FragColor=vec4(reconstructColor(uvScreen),1.);
+   ${finishColor}
+ }`
 function target(depth = false) {
   const rt = new T.WebGLRenderTarget(1, 1, {
     depthBuffer: depth,
@@ -166,11 +189,12 @@ function pass(fragmentShader, uniforms) {
     fragmentShader,
     depthWrite: false,
     depthTest: false,
-    toneMapped: fragmentShader === filmFragment,
+    toneMapped: fragmentShader === filmFragment || fragmentShader === presentFragment,
   })
 }
 export function lens(renderer) {
   const color = target(true)
+  const reduced = target()
   const glare = target()
   const spread = target()
   color.samples = Math.min(4, renderer.capabilities.maxSamples)
@@ -183,11 +207,20 @@ export function lens(renderer) {
   const plate = new T.BufferGeometry()
   plate.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3))
   const dims = new T.Vector2()
+  const frameArea = new T.Vector4()
+  const glowArea = new T.Vector4()
+  const renderPixels = new T.Vector2()
+  const texel = new T.Vector2()
+  const crispness = { value: 0 }
+  const inverse = new T.Quaternion()
+  const neutral = V(0, 0.88, 0)
   const resolution = new T.Vector2()
   const planes = new T.Vector2()
   const viewHalf = new T.Vector2()
   const uniforms = {
     image: { value: color.texture },
+    frameArea: { value: frameArea },
+    glowArea: { value: glowArea },
     rangeMap: { value: color.depthTexture },
     halo: { value: glare.texture },
     dims: { value: dims },
@@ -207,23 +240,48 @@ export function lens(renderer) {
     pressure: { value: 0 },
   }
   const finish = pass(filmFragment, uniforms)
-  const bloom = pass(bloomFragment, { image: { value: color.texture }, texel: { value: dims } })
+  const optics = pass(opticsFragment, uniforms)
+  const present = pass(presentFragment, {
+    reduced: { value: reduced.texture },
+    renderPixels: { value: renderPixels },
+    frameArea: uniforms.frameArea,
+    crispness,
+    contrast: uniforms.contrast,
+    grain: uniforms.grain,
+  })
+  const bloom = pass(bloomFragment, {
+    image: { value: color.texture },
+    texel: { value: texel },
+    frameArea: uniforms.frameArea,
+  })
   const axis = new T.Vector2()
-  const blur = pass(blurFragment, { image: { value: glare.texture }, axis: { value: axis } })
+  const blur = pass(blurFragment, {
+    image: { value: glare.texture },
+    axis: { value: axis },
+    glowArea: uniforms.glowArea,
+  })
   const quad = new T.Mesh(plate, finish)
   quad.frustumCulled = false
   scene.add(quad)
-  let lastW = 0,
-    lastH = 0
-  function fit(w, h) {
-    if (lastW === w && lastH === h) return
-    lastW = w
-    lastH = h
+  let changed = false
+  function fit(w, h, rw, rh) {
+    if (w === resolution.x && h === resolution.y && rw === renderPixels.x && rh === renderPixels.y) return
+    changed = rw !== w || rh !== h
     resolution.set(w, h)
+    renderPixels.set(rw, rh)
     dims.set(1 / w, 1 / h)
-    color.setSize(w, h)
-    glare.setSize(Math.max(1, Math.ceil(w / 4)), Math.max(1, Math.ceil(h / 4)))
-    spread.setSize(glare.width, glare.height)
+    texel.set(1 / rw, 1 / rh)
+    renderWindow(color, w, h, rw, rh, frameArea)
+    if (changed) renderWindow(reduced, w, h, rw, rh)
+    // Preserve optical radii in display pixels. The depth of field,
+    // ambient occlusion and physical shutter keep the same world scale.
+    crispness.value = 0.194 * clamp(2 * (1 - Math.min(rw / w, rh / h)))
+    const cw = Math.ceil(w / 4),
+      ch = Math.ceil(h / 4),
+      gw = Math.ceil(rw / 4),
+      gh = Math.ceil(rh / 4)
+    renderWindow(glare, cw, ch, gw, gh, glowArea)
+    renderWindow(spread, cw, ch, gw, gh)
   }
   function expose(
     stage,
@@ -239,10 +297,12 @@ export function lens(renderer) {
       subject,
       wings = 0,
       pressure = 0,
+      pixelWidth,
+      pixelHeight,
     } = {},
   ) {
     const { width: w, height: h } = renderer.domElement
-    fit(w, h)
+    fit(w, h, pixelWidth ?? w, pixelHeight ?? h)
     renderer.info.reset()
     renderer.toneMappingExposure = gain
     renderer.setRenderTarget(color)
@@ -261,14 +321,15 @@ export function lens(renderer) {
     blur.uniforms.image.value = spread.texture
     renderer.setRenderTarget(glare)
     renderer.render(scene, ortho)
-    uniforms.focus.value = focus ?? camera.position.distanceTo(V(0, 0.88, 0))
+    uniforms.focus.value = focus ?? camera.position.distanceTo(neutral)
     uniforms.aperture.value = aperture
     uniforms.grade.value.fromArray(tint)
     uniforms.contrast.value = contrast
     uniforms.grain.value = grain
     uniforms.eyeToStage.value.copy(camera.matrixWorld)
     uniforms.travel.value.setScalar(0)
-    if (velocity) uniforms.travel.value.copy(velocity).applyQuaternion(camera.quaternion.clone().invert())
+    if (velocity)
+      uniforms.travel.value.copy(velocity).applyQuaternion(inverse.copy(camera.quaternion).invert())
     if (subject) uniforms.rider.value.copy(subject)
     uniforms.spread.value = wings
     uniforms.pressure.value = pressure
@@ -279,21 +340,39 @@ export function lens(renderer) {
       uniforms.principal.value.set(-view.offsetX / view.fullWidth, view.offsetY / view.fullHeight)
     else uniforms.principal.value.set(0, 0)
     planes.set(camera.near, camera.far)
-    quad.material = finish
+    if (changed) {
+      quad.material = optics
+      renderer.setRenderTarget(reduced)
+      renderer.render(scene, ortho)
+      quad.material = present
+    } else quad.material = finish
     renderer.setRenderTarget(null)
     renderer.render(scene, ortho)
   }
-  return { expose, uniforms }
+  return {
+    expose,
+    uniforms,
+    renderPixels,
+    frameArea,
+    glowArea,
+    dispose() {
+      for (const t of [color, glare, spread, reduced, finish, optics, present, bloom, blur, plate])
+        t.dispose()
+    },
+  }
 }
 export function rendererFor(canvas) {
   const context = canvas.getContext('webgl2', {
-    antialias: true,
+    // Only one opaque fullscreen triangle targets the default framebuffer.
+    // Geometry keeps all four samples in the offscreen HDR color buffer.
+    antialias: false,
+    depth: false,
     alpha: false,
     powerPreference: 'high-performance',
     stencil: false,
   })
   if (!context) return null
-  const r = new T.WebGLRenderer({ canvas, context, antialias: true, alpha: false })
+  const r = new T.WebGLRenderer({ canvas, context, antialias: false, alpha: false, depth: false })
   if (!r.extensions.has('EXT_color_buffer_float')) return null
   return r
 }
