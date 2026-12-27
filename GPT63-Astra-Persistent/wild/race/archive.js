@@ -1,4 +1,5 @@
 import { splits, splitLength } from './course.js'
+import { graphicsOptions } from '../film/resolution.js'
 import { classification, readSeries } from './league.js'
 export const saveKey = 'astra-breakwater-runner-v1'
 const valid = (v, high = 1e12) => (Number.isFinite(v) && v >= 0 && v <= high ? v : 0)
@@ -37,6 +38,7 @@ function snapshot(value) {
     runs: Math.floor(valid(input?.runs)),
     best: valid(input?.best),
     record: Math.floor(valid(input?.record)),
+    graphics: graphicsOptions(input?.graphics),
     muted: input?.muted === true,
     music: input?.music !== false,
     times,
@@ -112,6 +114,10 @@ export function archive(storage) {
     save,
     clearRun,
     setPreference: preference,
+    setGraphics(settings) {
+      data.graphics = graphicsOptions(settings)
+      return save()
+    },
     get preferences() {
       return data
     },
