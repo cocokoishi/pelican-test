@@ -19,6 +19,7 @@ import {
 } from '../lib/space.js'
 import { illustrated, type } from '../lib/lettering.js'
 import { batch } from '../lib/batch.js'
+import { preparePlumage } from '../animal/palette.js'
 import { birdTime } from '../animal/stroke.js'
 import { courier } from '../trail/rider.js'
 import { reflected } from '../coast/reflection.js'
@@ -190,6 +191,9 @@ function roadBike(root, id) {
 // a separate skeleton, morph pose, cadence and paint, even mid-flight.
 function secondBird(root, white, id) {
   const bird = clone(white.root)
+  // SkeletonUtils duplicates a palette for each mesh even when the joints
+  // coincide. Reunite those parts within this rider only.
+  const skeletons = new Map()
   root.add(bird)
   const nodes = [],
     joints = [],
@@ -201,6 +205,10 @@ function secondBird(root, white, id) {
   const tint = [0xffffff, 0xc3b3a3, 0xfff2dd, 0x9ba2a4][id]
   bird.traverse((o) => {
     const src = nodes[n++]
+    if (o.isSkinnedMesh) {
+      if (!skeletons.has(src.skeleton)) skeletons.set(src.skeleton, o.skeleton)
+      o.skeleton = skeletons.get(src.skeleton)
+    }
     if (o.isGroup || o.isBone || o.morphTargetInfluences || !o.isMesh) joints.push([o, src])
     if (o.morphTargetInfluences) morphs.push([o, src])
     if (!o.isMesh) return
@@ -306,6 +314,7 @@ export function entrants(parent) {
     reflected(root)
     return { root, ride, fly }
   })
+  preparePlumage([hero.animal.root, ...rest.map((p) => p.root)])
   function pose(s, ground, camera, config) {
     for (let j = 0; j < s.pack.length; j++) {
       const p = s.pack[j]

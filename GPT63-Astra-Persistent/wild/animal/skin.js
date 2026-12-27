@@ -17,6 +17,7 @@ export function bindPlumage(root, bones, lowerLimit, load) {
       if (bones.bones.length > 2) joint[ptr + 2] = 2
       load(pos.getY(i), pos.getX(i), weight, ptr)
     }
+    g.userData.plumageJoints = bones.bones.length
     g.setAttribute('skinIndex', new T.BufferAttribute(joint, 4))
     g.setAttribute('skinWeight', new T.BufferAttribute(weight, 4))
     const dst = new T.SkinnedMesh(g, src.material)
