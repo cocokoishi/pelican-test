@@ -60,11 +60,59 @@ window.verify=()=>{
  for(let i=0;i<full.length;i++)maxDiff=Math.max(maxDiff,Math.abs(data[i]-full[i]))
  const programs=r.info.programs.length
  const scales=[r.capabilities.maxSamples,film.uniforms.image.value.image.width,film.uniforms.image.value.image.height]
+ // Deliberately poison the rows the real asphalt cannot sample. Check
+ // both signs of the largest legal normal offset against an uncropped pass.
+ r.setSize(592,368,false)
+ camera.aspect=592/368
+ camera.position.set(0,1.8,4)
+ camera.lookAt(0,1.8,0)
+ camera.updateProjectionMatrix()
+ camera.updateMatrixWorld(true)
+ const ground=new T.Mesh(new T.PlaneGeometry(35,89,2,36),new T.ShaderMaterial({
+    uniforms:mirror.uniforms,
+    vertexShader:'uniform mat4 wetCamera; varying vec4 reflectedPoint; void main(){vec4 p=modelMatrix*vec4(position,1.);reflectedPoint=wetCamera*p; gl_Position=projectionMatrix*viewMatrix*p;}',
+    fragmentShader:\`uniform sampler2D reflector; uniform vec4 wetWindow; varying vec4 reflectedPoint;
+      void main(){
+        vec2 uv=.5+.5*reflectedPoint.xy/reflectedPoint.w;
+        vec2 p=(uv+vec2(0.,gl_FragCoord.x<296.?.067:-.067))*wetWindow.xy;
+        gl_FragColor=vec4(textureLod(reflector,p,3.95).rgb,1.);
+      }\`
+ }))
+ ground.geometry.rotateX(-Math.PI/2)
+ ground.position.set(0,0,-39)
+ const roads={pieces:new Set([ground]),root:new T.Group()}
+ const floor=new T.Scene()
+ floor.add(ground)
+ const compare=new Uint8Array(592*368*4)
+ const drawWet=crop=>{
+   const normal=V(0,1,0)
+   scene.background=new T.Color(0x10ff10)
+   mirror.capture(camera,normal,true,592,368)
+   scene.background=new T.Color(0x264685)
+   mirror.capture(camera,normal,true,592,368,crop)
+   r.setRenderTarget(null)
+   r.render(floor,camera)
+   gl.readPixels(0,0,592,368,gl.RGBA,gl.UNSIGNED_BYTE,compare)
+ }
+ let covered=0
+ scene.onBeforeRender=(engine)=>{
+    const t=engine.getRenderTarget()
+    if(t)covered=t.scissor.w/t.viewport.w
+ }
+ drawWet()
+ const uncropped=compare.slice()
+ drawWet(roads)
+ let mirrorError=0,roadPixels=0
+ for(let i=0;i<compare.length;i+=4){
+    if(compare[i+2]>10)roadPixels++
+    for(let c=0;c<3;c++)mirrorError=Math.max(mirrorError,Math.abs(uncropped[i+c]-compare[i+c]))
+ }
+ const mirrorCheck={covered,mirrorError,roadPixels,error:gl.getError()}
  const transfer=gl.getContextAttributes()
  film.dispose()
  mirror.dispose()
  r.dispose()
- return {frames,maxDiff,programs,scales,transfer,faults}
+ return {mirrorCheck,frames,maxDiff,programs,scales,transfer,faults}
 }`,
   },
   bundle: true,
@@ -94,6 +142,10 @@ try {
   assert.ok(scales[0] >= 1)
   assert.equal(transfer.antialias, false)
   assert.ok(maxDiff <= 1)
+  const { covered, mirrorError, roadPixels, error } = result.mirrorCheck
+  assert.ok(covered < 0.93 && covered > 0.5 && roadPixels > 25000)
+  assert.ok(mirrorError <= 1)
+  assert.equal(error, 0)
   const first = frames[0]
   for (const shot of frames) {
     const { percent, pixels, out, c, mean, green, frame, reflection, samples, glError } = shot

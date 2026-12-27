@@ -1,3 +1,4 @@
+import { clipReflection } from './reflection-bounds.js'
 import { renderWindow } from '../film/resample.js'
 import { T, V } from '../lib/space.js'
 
@@ -40,6 +41,7 @@ export function roadMirror(gl, scene) {
     enabled = true,
     pixelWidth = gl.domElement.width,
     pixelHeight = gl.domElement.height,
+    surface,
   ) {
     if (!enabled || source.position.dot(normal) < 0.041) {
       uniforms.hasFilm.value = 0
@@ -70,6 +72,7 @@ export function roadMirror(gl, scene) {
     camera.projectionMatrixInverse.copy(source.projectionMatrixInverse)
     camera.updateMatrixWorld(true)
     matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    clipReflection(target, source, matrix, surface)
     const saved = gl.getRenderTarget()
     // Generate the sun's map exactly once. Ground and sky are receivers.
     // The objects in the physical reflection are also the local casters.

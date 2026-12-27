@@ -271,7 +271,7 @@ export async function world(canvas, state, progress = () => {}, fault = console.
     scene.updateMatrixWorld()
     scene.matrixWorldAutoUpdate = false
     try {
-      mirror.capture(camera, bank.up, wet, pixelWidth, pixelHeight)
+      mirror.capture(camera, bank.up, wet, pixelWidth, pixelHeight, surface)
       film.expose(scene, camera, look)
     } finally {
       scene.matrixWorldAutoUpdate = true

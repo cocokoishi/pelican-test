@@ -170,7 +170,10 @@ function dome(uniforms, env) {
       }`,
   })
   const m = new T.Mesh(new T.SphereGeometry(26, 60, 30), material)
-  m.renderOrder = -999
+  // The dome has clip depth 1. Draw it after opaque surfaces so early Z
+  // rejects the sky behind the peloton, pavement, ground and water. It
+  // still precedes all transparent spray, glass and feather filaments.
+  m.renderOrder = 1000
   m.frustumCulled = false
   return m
 }
