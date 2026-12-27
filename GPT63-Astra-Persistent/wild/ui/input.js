@@ -23,6 +23,8 @@ const actions = {
   KeyC: 'camera',
   KeyF: 'full',
   KeyR: 'retry',
+  KeyG: 'graphics',
+  KeyV: 'meter',
 }
 export function controls(canvas, hooks) {
   const { action, engage, leap, moveCamera, zoom, free, clearMode } = hooks
@@ -97,6 +99,13 @@ export function controls(canvas, hooks) {
     if (e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return
     const code = e.code
     if (e.target instanceof HTMLButtonElement && (code === 'Space' || code === 'Enter')) return
+    // Native range and radio keys belong to the panel, including Space.
+    if (e.target instanceof HTMLInputElement && !['Escape', 'KeyG', 'KeyV'].includes(code)) return
+    if (
+      document.body.hasAttribute('data-graphics') &&
+      !['Escape', 'KeyG', 'KeyV', 'Enter', 'KeyF'].includes(code)
+    )
+      return
     const what = binding[code],
       use = actions[code]
     if (!what && !use) return

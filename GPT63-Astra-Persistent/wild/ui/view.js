@@ -3,6 +3,7 @@ import { digits, total, splitLength } from '../race/course.js'
 import { insidePlate } from '../race/fork.js'
 import { canTrick, canPreload } from '../race/motion.js'
 import { listControls, timecode, gap, shortScore } from './guide.js'
+import { displaySettings } from './display.js'
 import { controls } from './input.js'
 import { showBoard, toggleBoard, splitMargin, gain, tourTime } from './standings.js'
 import { setIcon, engrave } from './icons.js'
@@ -44,8 +45,14 @@ function save(url, file) {
   link.click()
   link.remove()
 }
-export function view({ game, book, sound, canvas, mark }) {
+export function view({ game, book, sound, canvas, mark, presentation }) {
   const s = game.state
+  const display = displaySettings(presentation)
+  let fromRace = false
+  function graphicsPanel(value, focus = true) {
+    display.show(value, focus)
+    body.toggleAttribute('data-graphics', value)
+  }
   const coarse = window.matchMedia('(pointer:coarse)')
   let stage = null,
     failed = false,
@@ -143,7 +150,9 @@ export function view({ game, book, sound, canvas, mark }) {
     return input.mode === 'pad' ? 'pad' : coarse.matches || input.mode === 'touch' ? 'touch' : 'keys'
   }
   function overlay() {
+    graphicsPanel(false, false)
     const end = s.phase === 'finish'
+    hide('graphicsButton', end)
     const presentation = game.celebrating
     const panel = s.pause || (end && !presentation)
     hide('ribbon', !presentation)
@@ -199,6 +208,7 @@ export function view({ game, book, sound, canvas, mark }) {
       hide('retry', end)
       hide('reset', end || book.at === 0)
     }
+    if (!panel && $('stop').contains(document.activeElement)) document.activeElement.blur()
     hide('stop', !panel)
     hide('hud', panel)
     hide('pad', panel)
@@ -206,6 +216,7 @@ export function view({ game, book, sound, canvas, mark }) {
   }
   async function shutter() {
     if (saving || !stage) return
+    presentation.invalidate()
     saving = true
     toast('正在保存照片…', 12000)
     try {
@@ -221,6 +232,7 @@ export function view({ game, book, sound, canvas, mark }) {
       toast('照片保存失败，请确认浏览器允许下载。')
     } finally {
       saving = false
+      presentation.invalidate()
       mark()
     }
   }
@@ -230,6 +242,29 @@ export function view({ game, book, sound, canvas, mark }) {
       return
     }
     if (failed || saving) return
+    if (name === 'meter' && stage) {
+      display.toggleMeter()
+      return
+    }
+    if (name === 'displayBack') {
+      graphicsPanel(false)
+      return
+    }
+    if (name === 'graphics' && stage && s.phase === 'run') {
+      if (display.opened) {
+        graphicsPanel(false, !fromRace)
+        if (fromRace) action('resume')
+      } else {
+        fromRace = !s.pause
+        if (fromRace) game.pause(true)
+        graphicsPanel(true)
+      }
+      return
+    }
+    if (display.opened && name === 'pause' && !fromRace) {
+      graphicsPanel(false)
+      return
+    }
     if (name === 'full') {
       if (!document.fullscreenEnabled) return
       const work = document.fullscreenElement
@@ -376,6 +411,7 @@ export function view({ game, book, sound, canvas, mark }) {
     }
     if (kind === 'coast') toast(s.route.area.name + ' · ' + s.route.name, 2341)
     if (kind === 'finish' || kind === 'report' || kind === 'pause' || kind === 'restart') {
+      presentation.invalidate()
       if (kind === 'restart') {
         rewardEnd = flagEnd = priorityEnd = 0
         cueKey = ''
@@ -473,6 +509,7 @@ export function view({ game, book, sound, canvas, mark }) {
   const marks = [...q('#ruler i')]
   function paint() {
     if (!stage || s.pause || s.phase === 'finish') return
+    display.paint()
     if (device !== mode()) {
       device = mode()
       body.dataset.controller = device
@@ -546,6 +583,7 @@ export function view({ game, book, sound, canvas, mark }) {
   }
   function ready(world) {
     stage = world
+    display.redraw()
     overlay()
     if (earlyLeap !== null) {
       leap(earlyLeap)
@@ -586,6 +624,7 @@ export function view({ game, book, sound, canvas, mark }) {
   hide('target', true)
   return {
     action,
+    display,
     ready,
     progress,
     fail,

@@ -9,7 +9,14 @@ const app = client(),
 const s = app.game.state
 const stage = {
   rig,
-  fit() {},
+  metrics: { w: window.innerWidth, h: window.innerHeight, percent: 100 },
+  resolution(percent) {
+    this.metrics.percent = percent
+  },
+  fit(w, h, dpr) {
+    this.metrics.w = Math.round(w * dpr)
+    this.metrics.h = Math.round(h * dpr)
+  },
   draw(s) {
     return { config: locationAt(s.d) }
   },
@@ -28,6 +35,9 @@ function info() {
     tricks: s.tricks,
     score: s.score,
     stored: !!localStorage.getItem(saveKey),
+    percent: stage.metrics.percent,
+    graphics: app.presentation.control.settings,
+    fps: app.presentation.control.stats.fps,
     lane: s.lane,
     air: s.air,
     flight: s.flight,
@@ -55,7 +65,8 @@ function start() {
 }
 function layout() {
   const find = (id) => document.getElementById(id)
-  const on = (el) => !!el && el.getClientRects().length && !el.hidden
+  const on = (el) =>
+    !!el && el.getClientRects().length && !el.hidden && getComputedStyle(el).visibility !== 'hidden'
   const warnings = []
   function collide(a, b) {
     const x = find(a),
@@ -83,6 +94,9 @@ function layout() {
     'reward',
     'stop',
     'ribbon',
+    'graphicsButton',
+    'renderPanel',
+    'fpsMeter',
   ]) {
     const element = find(id)
     if (!on(element)) continue
@@ -101,6 +115,31 @@ function layout() {
   collide('steering', 'turbo')
   collide('jump', 'turbo')
   collide('load', 'pad')
+  const graphic = find('renderPanel')
+  if (on(graphic)) {
+    if (graphic.scrollWidth > graphic.clientWidth + 2) warnings.push('Graphics panel horizontal scroll')
+    for (const id of [
+      'graphicsStats',
+      'renderTitle',
+      'goalRow',
+      'floorRow',
+      'scaleMin',
+      'scaleMax',
+      'displayResume',
+    ]) {
+      const node = find(id)
+      if (!on(node)) continue
+      if (node.scrollWidth > node.clientWidth + 2) warnings.push(id + ' extends beyond the panel')
+    }
+    for (const id of ['displayPixels', 'rasterPixels', 'scaleMaxValue', 'scaleMinValue']) {
+      const node = find(id)
+      if (on(node) && node.scrollWidth > node.clientWidth + 2) warnings.push('Value clipped ' + id)
+    }
+    collide('displayPixels', 'rasterPixels')
+    collide('scaleMaxValue', 'scaleMax')
+    collide('scaleMinValue', 'scaleMin')
+  }
+  for (const id of ['actions', 'split', 'target', 'aero', 'reward', 'pad']) collide('fpsMeter', id)
   const sheet = find('sheet')
   if (on(sheet)) {
     const bar = find('league')

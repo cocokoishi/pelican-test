@@ -26,6 +26,7 @@
       <div class="district"><div><b id="venue">破浪灯塔</b><span id="order">01</span></div><span id="distance">1,600 m</span><span id="line"> 计时线</span></div>
       <div id="ruler"><b id="bar"></b><i></i><i></i><i></i></div>
       <div id="raceTime"><time id="clock">0:00.0</time><span id="delta"></span></div>
+      <div id="fpsMeter" hidden><span><strong id="liveFps">—</strong> FPS</span><span id="livePercent">100%</span></div>
     </div>
     <div id="actions">
       <div id="tally"><div><span id="multiplier">× 1</span><b id="points">0</b></div><span id="chain">连击</span><span id="chainTime" hidden><i id="remain"></i></span></div>
@@ -65,8 +66,10 @@
     <button data-act="report" class="main-action">查看成绩<i data-icon="right"></i></button>
   </section>
   <section id="stop" hidden>
-    <div class="stop-card">
-      <div class="numberplate"><i data-icon="wing"></i><span>072</span><span id="stageName">破浪灯塔</span></div>
+    <div class="stop-card" id="pauseCard">
+      <div class="numberplate"><i data-icon="wing"></i><span>072</span><span id="stageName">破浪灯塔</span>
+        <button id="graphicsButton" title="画面设置 (G)" aria-controls="renderPanel" aria-expanded="false" data-act="graphics"><i data-icon="sliders"></i>画面设置</button>
+      </div>
       <h1 id="title">比赛暂停</h1>
       <div id="distanceRun"></div>
       <div class="play-row">
@@ -99,6 +102,39 @@
         <button data-act="new" id="reset">回到起点</button>
       </div>
     </div>
+    <section id="renderPanel" aria-labelledby="renderTitle" hidden>
+      <div class="display-head">
+        <button id="returnToStop" data-act="displayBack" aria-label="返回暂停菜单"><i data-icon="left"></i></button>
+        <h2 id="renderTitle">画面设置</h2>
+        <button id="displayDefaults">恢复默认</button>
+      </div>
+      <div id="graphicsStats">
+        <div><small>最近帧率</small><strong><span id="lastFps">—</span> FPS</strong><em id="frameTime"></em></div>
+        <div><small>内部渲染</small><strong id="rasterPixels"></strong><em id="renderRatio"></em></div>
+        <div><small>屏幕输出</small><strong id="displayPixels"></strong><em id="displayRate"></em></div>
+      </div>
+      <label class="display-toggle" for="dynamicScale"><b>动态分辨率</b><input type="checkbox" role="switch" id="dynamicScale" checked></label>
+      <div id="goalRow">
+        <b id="goalLabel">目标帧率</b>
+        <div class="fps-options" role="radiogroup" aria-labelledby="goalLabel">
+          <label><input type="radio" name="targetHz" value="30"><span>30</span></label>
+          <label><input type="radio" name="targetHz" value="60" checked><span>60</span></label>
+          <label><input type="radio" name="targetHz" value="90"><span>90</span></label>
+          <label><input type="radio" name="targetHz" value="120"><span>120</span></label>
+        </div>
+      </div>
+      <div class="display-scale" id="floorRow">
+        <label for="scaleMin">最低比例</label><input type="range" min="50" max="100" step="5" value="65" id="scaleMin">
+        <output for="scaleMin" id="scaleMinValue">65%</output>
+      </div>
+      <div class="display-scale">
+        <label for="scaleMax" id="ceilingName">最高比例</label><input type="range" min="50" max="100" step="5" value="100" id="scaleMax">
+        <output for="scaleMax" id="scaleMaxValue">100%</output>
+      </div>
+      <label class="display-toggle" for="meterSwitch"><b>显示帧率与渲染比例</b><kbd>V</kbd><input type="checkbox" role="switch" id="meterSwitch"></label>
+      <p id="graphicsHint"></p>
+      <button data-act="resume" class="main-action" id="displayResume"><i data-icon="play"></i>继续骑行</button>
+    </section>
   </section>
   <div id="failure" role="alert" hidden><h2>赛道未能启动</h2><p id="error"></p><button class="main-action" data-act="reload">重新载入</button></div>
   <noscript>请在允许 JavaScript 并开启了硬件加速的浏览器中打开此文件。</noscript>

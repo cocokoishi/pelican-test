@@ -662,3 +662,125 @@ body[data-crossed] #target:not(.warn){visibility:hidden}
 }
 #target.bend #cue{background:#76f4dc}
 #target.bend{border-color:#76f4dc}
+
+/* Live timing sits below the race clock. The panel uses the same gold
+   timing stripe and cut lower corner as the championship sheet. */
+#fpsMeter{
+ position:absolute;left:0;top:calc(100% + .72em);display:flex;gap:.78em;align-items:center;
+ font:700 .87em/1.18 var(--num);color:#edf7f4;letter-spacing:.055em;
+ background:#091820cb;border-left:2px solid #73e8dc;border-radius:2px;
+ padding:.39em .694em .39em .566em;white-space:nowrap;text-shadow:none;
+}
+#liveFps{font:900 italic 1.165em var(--num);color:#8af4e2}
+#livePercent{padding-left:.693em;border-left:1px solid #cad6d768}
+#stop #graphicsButton{
+ margin-left:auto;color:var(--ivory);padding:.525em .759em;
+ font-size:.924em;letter-spacing:.048em;flex-shrink:0;
+}
+#graphicsButton .symbol{color:var(--gold);width:1.33em;height:1.33em}
+#renderPanel{
+ width:32.9em;max-width:100%;margin-block:auto;max-height:100%;
+ color:var(--ivory);font-size:clamp(14px,1.1vw,18px);pointer-events:auto;
+ background:linear-gradient(119deg,#07181efa,#10252afa);clip-path:var(--slice);
+ padding:1.06em 1.54em 1.425em;border-top:.221em solid var(--gold);
+ overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ scrollbar-color:#ffdc6a8a #13273638;
+ --rule:1px solid #deebe632;
+}
+.display-head,.display-toggle,#goalRow,.display-scale{
+ display:flex;align-items:center;gap:.821em;
+}
+.display-head h2{font:700 1.5em/1.19 var(--strong);transform:skew(-6deg);letter-spacing:.07em}
+#stop #returnToStop{min-height:40px;min-width:40px;padding:.35em}
+#stop #displayDefaults{margin-left:auto;padding:.41em .7em;font-size:.872em;min-height:38px;border:0;color:#cbdad9}
+#graphicsStats{
+ display:grid;grid-template-columns:.84fr 1fr 1fr;background:#02090d66;gap:0;
+ margin:1.242em 0 .64em;padding:.956em .912em;border-radius:4px;
+}
+#graphicsStats>div{display:flex;flex-direction:column;gap:.21em}
+#graphicsStats>div+div{padding-left:1.026em;border-left:var(--rule)}
+#graphicsStats small{color:#b2bfbe;font-size:.79em;letter-spacing:.061em}
+#graphicsStats strong{font:800 1.17em/1.46 var(--num);white-space:nowrap}
+#graphicsStats>div:first-child strong{color:var(--gold)}
+#graphicsStats em{font:600 .821em/1.411 var(--num);font-style:normal;color:#95e4d7}
+#graphicsStats #frameTime{color:#c0cfcd}
+.display-toggle{min-height:3.733em;cursor:pointer}
+.display-toggle kbd{background:#fff1;font:700 .915em var(--num);border-radius:3px;padding:.227em .518em;color:#b8c6c8}
+.display-toggle input{
+ appearance:none;-webkit-appearance:none;position:relative;margin:0 0 0 auto;
+ display:block;border:1px solid #fff4;border-radius:23px;background:#263b41;
+ height:1.635em;width:3.141em;font-size:inherit;cursor:pointer;flex-shrink:0;
+}
+.display-toggle input::after{
+ content:'';position:absolute;left:.184em;top:50%;transform:translateY(-50%);
+ width:1.18em;height:1.18em;border-radius:50%;background:#ccd9dc;
+}
+.display-toggle input:checked{background:var(--gold);border-color:transparent}
+.display-toggle input:checked::after{left:auto;right:.184em;background:#0a2026}
+.display-toggle:has(#meterSwitch){border-top:var(--rule);margin-top:.17em}
+#renderPanel input:focus-visible,.fps-options input:focus-visible+span{
+ outline:2px solid var(--ivory);outline-offset:4px;
+}
+#goalRow{justify-content:space-between;border-block:var(--rule);padding:.737em 0 .837em;margin-bottom:.26em}
+.fps-options{display:grid;grid-template-columns:repeat(4,minmax(2.65em,3.571em));gap:.215em}
+.fps-options label{position:relative;cursor:pointer}
+.fps-options input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.fps-options span{
+ display:flex;align-items:center;justify-content:center;height:2.54em;
+ background:#061218b3;border:1px solid #c2e0d348;border-radius:4px;
+ font:700 1em var(--num);color:#d5e3e5;
+}
+.fps-options input:checked+span{background:var(--gold);color:var(--ink);border-color:transparent}
+.display-scale{min-height:3.29em}
+.display-scale label{font:700 1em var(--strong);white-space:nowrap}
+.display-scale output{font:800 1.062em var(--num);color:var(--gold);min-width:3em;text-align:right}
+.display-scale input{
+ --fill:100%;appearance:none;-webkit-appearance:none;flex:1;min-width:3em;
+ padding:0;height:2.751em;margin:0;cursor:ew-resize;touch-action:pan-y;
+ background:linear-gradient(to right,#fdcd42 var(--fill),#526265 var(--fill)) no-repeat center/100% 4px;
+}
+.display-scale input::-webkit-slider-thumb{
+ appearance:none;width:18px;height:18px;background:var(--gold);
+ border:3px solid var(--ink);box-shadow:0 0 0 1.5px var(--gold);border-radius:50%;
+}
+.display-scale input::-moz-range-thumb{
+ width:12px;height:12px;background:var(--gold);border:3px solid var(--ink);
+ box-shadow:0 0 0 1.5px var(--gold);border-radius:50%;
+}
+#graphicsHint{font-size:.848em;line-height:1.767;color:#c4d1cf;min-height:3.5em}
+#displayResume{margin-top:1.023em;width:100%;clip-path:var(--slice)}
+@media(max-width:640px){
+ #graphicsButton{font-size:12px!important;min-height:39px;gap:.4em}
+ .numberplate{gap:.41em;flex-wrap:wrap}
+ .numberplate .symbol{width:2.17em;height:2.17em}
+ .numberplate #stageName{font-size:.846em;letter-spacing:.066em;margin-left:.25em}
+ #renderPanel{padding:.78em .86em 1.07em}
+ #graphicsStats{padding:.71em .575em;grid-template-columns:.84fr 1fr 1fr}
+ #graphicsStats strong{font-size:clamp(12px,3.72vw,16px)}
+ #graphicsStats>div+div{padding-left:.545em}
+ #graphicsStats em{font-size:.724em}
+ .fps-options{grid-template-columns:repeat(4,minmax(2.48em,3.29em))}
+ #fpsMeter{position:fixed;left:auto;right:var(--right);top:calc(var(--top) + 42px);
+   font-size:10px;padding:.174em .55em;gap:.553em;line-height:1.06}
+}
+@media(max-width:390px){
+ .numberplate #stageName{order:3;width:100%;margin-left:0;margin-top:.37em}
+ #graphicsStats strong{font-size:11.8px}
+ #renderPanel .display-head h2{font-size:1.258em}
+ .display-scale{gap:.577em}
+ #renderPanel #goalRow{gap:.4em}
+}
+@media(max-height:573px) and (orientation:landscape){
+ #renderPanel{width:37em;padding-block:.68em 1em}
+ #graphicsStats{margin-block:.64em .15em;padding-block:.621em}
+ .display-toggle{min-height:3.141em}
+ .display-scale{min-height:2.89em}
+ #graphicsHint{min-height:0}
+}
+@media(max-width:640px) and (max-height:552px) and (orientation:landscape){
+ #board:has(#fpsMeter:not([hidden])) ~ #reward{top:calc(var(--top) + 67px)}
+ #board:has(#fpsMeter:not([hidden])) ~ #aero{top:calc(var(--top) + 93px)}
+}
+@media(min-width:641px) and (max-height:573px) and (orientation:landscape){
+ #fpsMeter{top:calc(100% + .291em)}
+}
