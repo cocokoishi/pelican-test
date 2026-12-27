@@ -181,6 +181,7 @@ function palette(uniforms) {
       thresholds: cut,
       far: radius ? 358 : 231,
       min: 5.32,
+      shadowSway: 0.035,
       pad: 1.2,
     }
   }

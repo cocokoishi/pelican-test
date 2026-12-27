@@ -13,6 +13,7 @@ const shader = await build({
  import {finishParty} from './wild/effects/foil.js'
  import {marineAtmosphere} from './wild/lib/aerial.js'
  import {landshade} from './wild/lib/landshade.js'
+ import {shadowVolume} from './wild/coast/shadow-volume.js'
  import {grove} from './wild/coast/instances.js'
  import {track} from './wild/coast/track.js'
  import {porpoising,podAt} from './wild/venues/pod.js'
@@ -233,7 +234,30 @@ const shader = await build({
  district(22*LEG+7)
  district(24*LEG-13)
  survey.dispose()
- const info={dim,illuminated,inside,outside,evening,crossed:[...new Set(crossed)],parts:[...new Set(parts)],mid,bright,issues:problems,programs:renderer.info.programs.length,error:gl.getError()}
+ // Observe Three's real shadow and colour submission inside its WebGL renderer.
+ const testScene=new T.Scene()
+ const sunTest=new T.DirectionalLight()
+ sunTest.castShadow=true
+ sunTest.position.set(0,14,0)
+ sunTest.shadow.mapSize.set(64,64)
+ Object.assign(sunTest.shadow.camera,{left:-1,right:1,bottom:-1,top:1,near:.1,far:32})
+ sunTest.shadow.camera.updateProjectionMatrix()
+ testScene.add(sunTest,sunTest.target)
+ const checks=grove(testScene,'prefix',{post:{geometry:[new T.BoxGeometry(.4,1,.4)],material:new T.MeshStandardMaterial(),cast:true}})
+ for(const x of [-4,0,4])checks.add('post',V(x,0,0),[0,0,0],1)
+ shadowVolume(camera,sunTest)
+ checks.show(camera,1600,V())
+ const fixture=checks.buckets.get('post/0').node
+ const batches=[],submit=renderer.renderBufferDirect
+ renderer.renderBufferDirect=function(view,scene,geo,mat,obj,...rest){
+   if(obj===fixture)batches.push([view===sunTest.shadow.camera?'depth':'color',obj.count])
+   return submit.call(this,view,scene,geo,mat,obj,...rest)
+ }
+ renderer.shadowMap.autoUpdate=true
+ renderer.render(testScene,camera)
+ renderer.renderBufferDirect=submit
+ checks.dispose()
+ const info={batches,dim,illuminated,inside,outside,evening,crossed:[...new Set(crossed)],parts:[...new Set(parts)],mid,bright,issues:problems,programs:renderer.info.programs.length,error:gl.getError()}
  shade.dispose()
  renderer.dispose()
  return info
@@ -265,6 +289,10 @@ try {
   assert.deepEqual(errors, [])
   assert.deepEqual(stats.issues, [])
   assert.equal(stats.error, 0)
+  assert.deepEqual(stats.batches, [
+    ['depth', 1],
+    ['color', 3],
+  ])
   for (const id of ['roof', 'wall', 'glass', 'flags', 'lantern', 'walk'])
     assert.ok(stats.parts.includes(id), id + ' was missing')
   for (const id of [

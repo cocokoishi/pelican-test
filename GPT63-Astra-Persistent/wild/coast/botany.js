@@ -157,6 +157,8 @@ function library(uniforms) {
       material: breeze(main, uniforms, true),
       depth: breeze(shadow, uniforms, false),
       cast: true,
+      // max drag .485 * height factor 1.6 * wind 1.301, uniform scales
+      shadowSway: 1.046,
       pad: 0.438,
       far: id === 'shrub_03' ? 37 : 19,
       min: id === 'shrub_03' ? 8.67 : 6.23,
@@ -175,6 +177,7 @@ function library(uniforms) {
     geometry: [grassTuft(54, 5, rng), grassTuft(28, 3, rng), grassTuft(16, 2, rng)],
     material: breeze(blade, uniforms, true),
     depth: breeze(depth, uniforms, false),
+    shadowSway: 1.046,
     pad: 0.74,
     far: 87,
     thresholds: [34.2, 12.41],

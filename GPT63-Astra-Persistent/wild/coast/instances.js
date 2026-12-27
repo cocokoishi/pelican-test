@@ -1,5 +1,6 @@
 import { T, V, C, group } from '../lib/space.js'
 import { enclose, outside, localMatrix, uploadPrefix } from './placements.js'
+import { casterView, limitCasters, partitionCasters } from './shadow-volume.js'
 import { wetLayer } from './reflection.js'
 
 // Store placements in survey coordinates at double precision. Matrices
@@ -105,6 +106,7 @@ export function grove(parent, name, palette) {
     return true
   }
   function show(camera, height, origin) {
+    const shadow = casterView(camera)
     clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     frustum.setFromProjectionMatrix(clip)
     const density = ((0.5 * height) / Math.tan((camera.fov * Math.PI) / 360)) * camera.zoom
@@ -146,7 +148,8 @@ export function grove(parent, name, palette) {
         mesh.name = bin.label
         mesh.frustumCulled = false
         mesh.receiveShadow = f.receive !== false
-        mesh.castShadow = !!f.cast && (f.variants || bin.lod < 2)
+        bin.casts = !!f.cast && (f.variants || bin.lod < 2)
+        if (bin.casts) limitCasters(mesh, bin)
         if (f.mirror !== false) mesh.layers.enable(wetLayer)
         mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
         mesh.setColorAt(0, C(0xffffff))
@@ -159,6 +162,11 @@ export function grove(parent, name, palette) {
       const mesh = bin.node
       mesh.count = count
       mesh.visible = true
+      if (bin.casts) {
+        bin.casterCount = partitionCasters(bin.list, mesh.geometry, f, origin, shadow)
+        bin.localCamera = shadow?.camera
+        mesh.castShadow = bin.casterCount > 0
+      }
       const matrix = mesh.instanceMatrix.array
       const colors = mesh.instanceColor.array
       let changed = false

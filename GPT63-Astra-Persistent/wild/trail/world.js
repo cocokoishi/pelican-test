@@ -5,6 +5,7 @@ import { warmScan } from '../lib/scan.js'
 import { landshade } from '../lib/landshade.js'
 import { daylight, daylightSpec } from '../lib/daylight.js'
 import { lens, rendererFor } from '../lib/lens.js'
+import { shadowVolume } from '../coast/shadow-volume.js'
 import { roadPose } from '../coast/track.js'
 import { ocean } from '../coast/ocean.js'
 import { pavingRing, roadSurface } from '../coast/asphalt.js'
@@ -184,6 +185,8 @@ export async function world(canvas, state, progress = () => {}, fault = console.
     const bank = roadPose(s.d, s.lane, 0)
     const choice = rig.pose(s, bank, w / scale, h / scale, options)
     const camera = choice.camera
+    sun.center(0, 0.896 + lift, 0)
+    shadowVolume(camera, sun.sun)
     team.pose(s, bank, camera, config)
     shade.lamps.begin(bank)
     signals.update(s, bank.origin, shade.lamps, config.dark)
@@ -232,7 +235,6 @@ export async function world(canvas, state, progress = () => {}, fault = console.
     road.set(bank, t, { ...config, lift }, s.all)
     if (oceanLife.pool.visible) config.whale = { age: oceanLife.water.z, index: oceanLife.active.split }
     water.move(t, bank, config, reefs, tower.echo)
-    sun.center(0, 0.896 + lift, 0)
     sun.advance(t, config)
     shade.update(s, bank, sun.current, shadowBanks, shadowSets)
     const pressure = clamp(s.boost * 0.783 + s.flash * 0.33 + 0.314 * smooth(0.05, 0.741, s.burst))
