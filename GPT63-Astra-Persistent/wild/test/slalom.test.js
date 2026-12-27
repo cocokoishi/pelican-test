@@ -61,3 +61,37 @@ test('Shared pole meshes remain allocated when old timing sectors stream out', (
   assert.equal(seen.size, 12)
   assert.equal(removed, 0)
 })
+
+test('Night light stays on the bent mast, independently of the floating camera origin', () => {
+  const host = new T.Scene(),
+    course = markers(host)
+  const s = race(archive()).state
+  s.d = 187.8
+  s.lane = 1.913 + 1.3
+  const origin = roadPose(s.d, s.lane).origin
+  const lamps = []
+  const light = {
+    emit(point, color, power) {
+      lamps.push({ point: point.clone(), color, power })
+    },
+  }
+  course.update(s, origin, light, 0)
+  assert.equal(lamps.length, 0)
+  course.update(s, origin, light, 1)
+  host.updateMatrixWorld(true)
+  const flags = [...course.active.values()].find((x) => x.item.at === 187)
+  assert.equal(lamps.length, 2)
+  for (const [j, { base }] of flags.masts.entries()) {
+    const axis = base.localToWorld(new T.Vector3(-0.02, 2.264, 0)).add(origin)
+    assert.ok(lamps[j].point.distanceTo(axis) < 1e-8)
+    assert.ok(lamps[j].power > 3)
+  }
+  for (const at of [36, 84, 123, 1600]) {
+    s.d = at
+    lamps.length = 0
+    const eye = roadPose(s.d)
+    course.update(s, eye.origin, light, 1)
+    assert.ok(lamps.length >= 2)
+    assert.ok(lamps.some((x) => x.point.distanceTo(eye.origin) < 10))
+  }
+})

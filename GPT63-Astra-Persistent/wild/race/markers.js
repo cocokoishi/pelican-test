@@ -1,4 +1,19 @@
-import { T, PI, grid, attr, solid, metal, part, block, bar, group, wire, seed } from '../lib/space.js'
+import {
+  T,
+  V,
+  smooth,
+  PI,
+  grid,
+  attr,
+  solid,
+  metal,
+  part,
+  block,
+  bar,
+  group,
+  wire,
+  seed,
+} from '../lib/space.js'
 import { flags } from './slalom.js'
 import { obstruction } from './hurdles.js'
 import { batch } from '../lib/batch.js'
@@ -406,7 +421,17 @@ function make(parent, item, m) {
   }
   if (item.cut) abutments(root, item, m)
   reflected(root)
-  return { root, item, movable, masts }
+  const strips = []
+  if (item.type === 'ramp' || item.type === 'pad') {
+    const ramp = item.type === 'ramp'
+    const base = track(item.at - (ramp ? item.length * 0.16 : 1.23))
+    const y = ramp ? rampHeight(0.84, item.rise) + 0.096 : 0.084
+    for (const side of [-1, 1]) strips.push(base.locate(item.z + side * (0.5 * item.width - 0.0567), y))
+  } else if (item.type === 'line') {
+    const open = root.userData.openAir
+    for (const side of [-1, 1]) strips.push(anchor.locate(side * (open ? 6.201 : 3.28), open ? 4.24 : 6.82))
+  }
+  return { root, item, movable, masts, strips }
 }
 function dispose(root) {
   root.removeFromParent()
@@ -426,7 +451,8 @@ export function markers(parent) {
   const { mat, clock } = stock()
   const active = new Map()
   let tile = -1
-  function update(s, origin) {
+  const glow = V()
+  function update(s, origin, lights = null, dark = 0) {
     const stage = Math.floor(s.d / 32)
     if (tile !== stage) {
       tile = stage
@@ -444,8 +470,34 @@ export function markers(parent) {
     clock.value = s.clock
     mat.posts.follow(s, active)
     host.position.copy(origin).negate()
-    for (const { item, movable } of active.values()) {
+    const power = lights ? smooth(0.22, 0.935, dark) : 0
+    for (const { item, movable, masts, strips, root } of active.values()) {
       if (movable) movable.pose(s.wrecks?.get(item.id), s.clock)
+      if (!power || Math.abs(item.at - s.d) > 52) continue
+      if (masts) {
+        // Aim from the actual flexible LED strip. Keep the moving origin
+        // out of this transform, the shared lamp set removes it once.
+        const high = item.type === 'air'
+        for (const { base } of masts) {
+          glow
+            .set(-0.02, high ? 3.47 : 2.264, 0)
+            .applyQuaternion(base.quaternion)
+            .add(base.position)
+            .applyQuaternion(root.quaternion)
+            .add(root.position)
+          lights.emit(glow, high ? 0xff7751 : 0xffc178, (high ? 5.43 : 3.61) * power, 11.17)
+        }
+      } else if (strips.length) {
+        const line = item.type === 'line',
+          ramp = item.type === 'ramp'
+        for (const point of strips)
+          lights.emit(
+            point,
+            ramp || line ? 0xffe5b2 : 0xffb849,
+            power * (line ? 24.36 : ramp ? 4.17 : 1.87),
+            line ? 17.61 : 9.46,
+          )
+      }
     }
   }
   return { host, update, active }

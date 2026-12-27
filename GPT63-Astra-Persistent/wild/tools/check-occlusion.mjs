@@ -192,7 +192,8 @@ const shader = await build({
    party.update(s,p)
    if(party.root.visible&&party.lines[0].effect.foil.visible)crossed.push('foil')
    s.all=[s]
-   course.update(s,p.origin)
+   survey.lamps.begin(p)
+   course.update(s,p.origin,survey.lamps,season.dark)
    for(const {masts} of course.active.values())if(masts)crossed.push('flex')
    view.position.set(-4,5,0)
    view.lookAt(track(d+64).locate(0,7).sub(p.origin))
@@ -205,7 +206,6 @@ const shader = await build({
    for(const [id,wind] of Object.entries(gust.fields))if(wind.mesh.visible)crossed.push(id)
    train.update(s,p,trainState,season.dark)
    const banks=[crossing.bank]
-   survey.lamps.begin(p)
    glacier.update(s,p,view,480,season)
    if(glacier.bank?.root.visible)banks.push(glacier.bank)
    for(const site of [grain,mill,silk,succulent,hedge,redStone,tents,streams,mountains,scopes,tea,festival]) {

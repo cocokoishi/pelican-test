@@ -216,10 +216,10 @@ function flux(s) {
   return s.night || s.storm || s.id === 'dusk' ? 0 : s.strength * 0.245
 }
 function rim(s) {
-  return s.night ? 0.045 : s.storm ? 0.31 : s.id === 'dusk' ? 0.19 : 0.408
+  return s.night ? 0.173 : s.storm ? 0.31 : s.id === 'dusk' ? 0.19 : 0.408
 }
 function ambientLight(s) {
-  return s.night ? 0.14 : s.id === 'dusk' ? 0.35 : 0.41
+  return s.night ? 0.231 : s.id === 'dusk' ? 0.35 : 0.41
 }
 function uOffset(s) {
   return s.center - s.angle / (2 * Math.PI)
@@ -399,7 +399,11 @@ export function daylight(renderer, scene) {
     bounce.color.set(current.zenith)
     bounce.intensity = lerp(ambientLight(source.spec), ambientLight(right.spec), t)
     horizon.intensity = lerp(rim(source.spec), rim(right.spec), t)
-    horizon.color.set(0xfff1e1).lerp(C(0x7db6ed), sky.nightTime.value)
+    // The moon is ahead of the riders. At night the opposite half of the
+    // sky supplies a broad cool fill to their backs and the number plates.
+    const night = sky.nightTime.value
+    horizon.position.set(3.7 - 7.14 * night, 1.2 + 1.63 * night, 3.2)
+    horizon.color.set(0xfff1e1).lerp(C(0xa1c7ec), night)
     if (!scene.fog) scene.fog = new T.FogExp2(current.fog, current.density)
     else {
       scene.fog.color.set(current.fog)

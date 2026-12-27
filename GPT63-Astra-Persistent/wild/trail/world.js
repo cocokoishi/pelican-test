@@ -174,7 +174,8 @@ export async function world(canvas, state, progress = () => {}, fault = console.
     const choice = rig.pose(s, bank, w / scale, h / scale, options)
     const camera = choice.camera
     team.pose(s, bank, camera, config)
-    signals.update(s, bank.origin)
+    shade.lamps.begin(bank)
+    signals.update(s, bank.origin, shade.lamps, config.dark)
     finish.update(s, bank)
     motion.update(s, bank, camera, config)
     surface.place(s.d, bank.origin)
@@ -186,7 +187,6 @@ export async function world(canvas, state, progress = () => {}, fault = console.
     const reefs = banks.place(s.d, bank, config, camera, h, islands)
     plants.place(s.d, bank, config, camera, h, t)
     woods.place(s, bank, config, camera, h)
-    shade.lamps.begin(bank)
     for (const feature of [
       fields,
       wind,
