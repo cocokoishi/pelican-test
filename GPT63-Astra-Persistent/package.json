@@ -11,6 +11,7 @@
     "balance": "node wild/tools/peloton-check.mjs",
     "endurance": "node wild/tools/ride-through.mjs",
     "resolution": "node wild/tools/check-scale.mjs",
+    "streaming": "node wild/tools/check-streaming.mjs",
     "shadow-budget": "node wild/tools/check-shadow-volume.mjs",
     "lighting": "node wild/tools/check-occlusion.mjs",
     "field": "node wild/tools/check-field.mjs",

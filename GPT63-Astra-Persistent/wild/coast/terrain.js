@@ -287,7 +287,7 @@ export function bedrock(start, side, origin) {
   return g
 }
 
-export function coastline(parent, reach = 5) {
+export function coastline(parent, reach = 5, survey) {
   const root = group(parent, 'Coastal terraces')
   const { m, uniforms } = terrainSurface()
   const pieces = new Map()
@@ -315,7 +315,7 @@ export function coastline(parent, reach = 5) {
       const start = k * sectionLength
       const anchor = centre(start)
       const pair = [-1, 1].map((side) => {
-        const g = bedrock(start, side, anchor)
+        const g = survey?.take(k, side) ?? bedrock(start, side, anchor)
         liveSlopes.set(2 * start + side, { vertices: g.attributes.position, anchor })
         const mesh = part(root, side < 0 ? 'Shelf' : 'Upland', g, m, ...anchor, false)
         return mesh

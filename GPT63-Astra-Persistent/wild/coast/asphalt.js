@@ -291,7 +291,7 @@ export function stripGeometry(start, origin) {
   if (tail !== source.length) g.setIndex(new T.BufferAttribute(source.slice(0, tail), 1))
   return g
 }
-export function pavingRing(parent, material, reach = 5) {
+export function pavingRing(parent, material, reach = 5, survey) {
   const root = group(parent, 'Asphalt and lane markings')
   const pieces = new Map()
   let last = Infinity
@@ -309,7 +309,8 @@ export function pavingRing(parent, material, reach = 5) {
         if (pieces.has(i)) continue
         const start = i * sectionLength
         const anchor = centre(start)
-        const mesh = part(root, 'Highway ' + i, stripGeometry(start, anchor), material, ...anchor, false)
+        const g = survey?.take(i, 0) ?? stripGeometry(start, anchor)
+        const mesh = part(root, 'Highway ' + i, g, material, ...anchor, false)
         pieces.set(i, mesh)
       }
       last = tile

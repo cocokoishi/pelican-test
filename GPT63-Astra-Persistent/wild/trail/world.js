@@ -5,6 +5,7 @@ import { warmScan } from '../lib/scan.js'
 import { landshade } from '../lib/landshade.js'
 import { daylight, daylightSpec } from '../lib/daylight.js'
 import { lens, rendererFor } from '../lib/lens.js'
+import { backgroundSurvey, asphaltReach, landReach } from '../coast/survey.js'
 import { shadowVolume } from '../coast/shadow-volume.js'
 import { roadPose } from '../coast/track.js'
 import { ocean } from '../coast/ocean.js'
@@ -80,6 +81,13 @@ export async function world(canvas, state, progress = () => {}, fault = console.
   let requested = active.sky
   progress(0.059, '准备 WebGL 2')
   await yieldPaint()
+  const survey = backgroundSurvey(state.d)
+  if (survey) {
+    window.addEventListener('pagehide', (event) => {
+      if (!event.persisted) survey.close()
+    })
+    canvas.addEventListener('webglcontextlost', survey.close, { once: true })
+  }
   await resources(progress, requested)
   progress(0.553, '预计算天空反射')
   await yieldPaint()
@@ -105,10 +113,10 @@ export async function world(canvas, state, progress = () => {}, fault = console.
   const crossing = overpass(scene)
   const locomotive = expressLine(scene)
   const road = roadSurface(mirror)
-  const surface = pavingRing(scene, road.coating, 9)
+  const surface = pavingRing(scene, road.coating, asphaltReach, survey)
   const ridges = highlands(scene)
   const rails = barriers(scene)
-  const land = coastline(scene, 10)
+  const land = coastline(scene, landReach, survey)
   const banks = cliffs(scene)
   const plants = flora(scene)
   const woods = forest(scene)
@@ -196,6 +204,7 @@ export async function world(canvas, state, progress = () => {}, fault = console.
     ridges.update(s, bank.origin, sun.current, config)
     rails.move(s.d, bank, camera, h)
     land.place(s.d, bank, config)
+    survey?.advance(s.d)
     const lamp = nearestLight(s.d)
     const islands = Math.abs(lamp.at - s.d) < 834 ? lights.get(lamp) : openSea
     const reefs = banks.place(s.d, bank, config, camera, h, islands)
@@ -319,6 +328,7 @@ export async function world(canvas, state, progress = () => {}, fault = console.
     rig,
     signals,
     film,
+    survey,
     shade,
     metrics,
     resolution,

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { build, transform } from 'esbuild'
+import { surveySource } from './survey-bundle.mjs'
 import { assetTable } from './assets.mjs'
 
 const text = (file) => readFileSync(file, 'utf8')
@@ -39,6 +40,7 @@ export async function bundle({ entry = 'wild/main.js', production = true } = {})
     throw Error('Incomplete type or loading plate')
   const result = await build({
     entryPoints: [entry],
+    define: { __ASTRA_SURVEY__: JSON.stringify(production ? await surveySource() : '') },
     write: false,
     bundle: true,
     minify: true,
