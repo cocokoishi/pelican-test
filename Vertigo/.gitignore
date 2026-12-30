@@ -1,0 +1,7 @@
+node_modules/
+.work/
+*.blend1
+*.blend2
+__pycache__/
+*.log
+.DS_Store

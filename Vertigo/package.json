@@ -1,0 +1,19 @@
+{
+  "name": "vertigo-pelican",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node --test tools/tests/*.test.mjs"
+  },
+  "description": "An offline, interactive short film about a pelican on a sky bicycle",
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "playwright-core": "1.56.1",
+    "prettier": "3.6.2"
+  }
+}
