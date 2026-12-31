@@ -1,3 +1,4 @@
+import {shadow,shadowUniforms} from '../render/shade.js'
 import {ShaderMaterial,Vector3,Mesh} from 'three'
 import {unpack} from './load.js'
 
@@ -31,7 +32,7 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*p;
 }
 `
-const fragmentShader=`
+const fragmentShader=shadow+`
 varying vec4 dye;
 varying vec3 norm;
 varying vec3 pos;
@@ -43,7 +44,7 @@ uniform vec3 keyTint;
 uniform vec3 fillTint;
 uniform vec3 bounceTint;
 uniform vec3 zenithTint;
-uniform float lamp,blink;
+uniform float lamp,blink,mask;
 float sat(float t){return clamp(t,0.,1.);}
 float sq(float a){return a*a;}
 float noise(vec3 p){
@@ -70,6 +71,7 @@ void main(){
   float sky=sat(.54+.46*N.y);
   vec3 fill=mix(bounceTint,fillTint,sky);
   float wrap=smoothstep(-.51,1.07,nl);
+  float shade=cover(pos,N);
   vec3 irradiance=mix(fill,keyTint,wrap);
   vec3 spec=vec3(.04);
   vec3 env=reflection(reflect(-V,N));
@@ -88,7 +90,7 @@ void main(){
     if(edge>-.006){
       vec3 eyelid=mix(vec3(.29,.115,.099),vec3(1.,.925,.746),smoothstep(.001,.009,edge));
       vec3 tone=mix(eyelid*mix(fill,keyTint,.41),eyelid*irradiance,.32);
-      gl_FragColor=vec4(tone,1.);
+      gl_FragColor=vec4(tone,mask);
       return;
     }
     ao=max(ao,.88);
@@ -120,7 +122,7 @@ void main(){
     spec=vec3(.74,.93,1.);
     fluff=env*vec3(.02,.04,.068);
   }else if(m==12){
-    gl_FragColor=vec4(base*(1.06+lamp*.53),1.);
+    gl_FragColor=vec4(base*(1.06+lamp*.53),mask);
     return;
   }else if(m==5){
     base*=.89+.17*noise(floor(rest*819.));
@@ -140,24 +142,26 @@ void main(){
     if(m==6)gloss*=.39;
     else fluff=.087*env*base;
   }
-  vec3 rgb=base*irradiance*ao+(fluff+spec*gloss)*sq(ao);
+  irradiance=mix(irradiance,fill*vec3(.98,.92,1.018),shade*(m==9?.29:.73));
+  vec3 rgb=base*irradiance*ao+(fluff+spec*gloss)*(1.-shade*.74)*sq(ao);
   float edge=pow(1.-nv,2.39);
   float key=max(dot(N,L),0.);
   rgb+=ao*base*(.058+.088*sq(nv))*max(.0,1.-key)*smoothstep(.45,1.,keyTint.r);
-  rgb+=.17*edge*keyTint*(.35+.65*key)*ao;
+  rgb+=(1.-shade)*.17*edge*keyTint*(.35+.65*key)*ao;
 
-  gl_FragColor=vec4(rgb,1.);
+  gl_FragColor=vec4(rgb,mask);
 }
 `
 
 export function studioLight(){
   return {
+    ...shadowUniforms(),
     sun:{value:new Vector3(.52,.84,.24).normalize()},
     keyTint:{value:new Vector3(1.15,1.089,1.012)},
     fillTint:{value:new Vector3(.72,.8,.93)},
     bounceTint:{value:new Vector3(.53,.448,.531)},
     zenithTint:{value:new Vector3(.23,.57,.77)},
-    lamp:{value:0},blink:{value:0}
+    lamp:{value:0},blink:{value:0},mask:{value:1}
   }
 }
 export async function actor(light=studioLight()){

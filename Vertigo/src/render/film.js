@@ -1,0 +1,180 @@
+import {
+  WebGLRenderTarget,DepthTexture,UnsignedIntType,Vector2,Vector3,ShaderMaterial,
+  Mesh,PlaneGeometry,Scene,OrthographicCamera,LinearFilter,HalfFloatType,UnsignedByteType
+} from 'three'
+
+const screenVertex=`
+varying vec2 st;
+void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}
+`
+const reduce=`
+varying vec2 st;
+uniform sampler2D source;
+uniform vec2 stepSize;
+uniform float threshold;
+void main(){
+  vec3 c=texture2D(source,st).rgb*4.;
+  c+=texture2D(source,st+stepSize).rgb;
+  c+=texture2D(source,st-stepSize).rgb;
+  c+=texture2D(source,st+vec2(stepSize.x,-stepSize.y)).rgb;
+  c+=texture2D(source,st+vec2(-stepSize.x,stepSize.y)).rgb;
+  c*=.125;
+  if(threshold>0.){
+    float l=dot(c,vec3(.246,.675,.079));
+    c=max(c-.38,vec3(0.))*smoothstep(.598,1.102,l);
+  }
+  gl_FragColor=vec4(c,1.);
+}
+`
+
+const grade=`
+varying vec2 st;
+uniform sampler2D image,depth,haloA,haloB,haloC,haloD;
+uniform vec2 resolution;
+uniform vec3 sunlight;
+uniform vec3 travel;
+uniform vec3 sunColor;
+uniform float focal,focus,strength,shutter,stars,roll,disableBlur;
+float sq(float f){return f*f;}
+float luma(vec3 c){return dot(c,vec3(.235,.676,.089));}
+float sat(float x){return clamp(x,.0,1.);}
+float grain(vec2 fragCoord){
+  return fract(52.982*fract(dot(fragCoord.xy,vec2(.06711056,.00583715))));
+}
+vec3 shoulder(vec3 c){
+  // Preserve painted whites while compressing the hot glints.
+  vec3 hot=max(vec3(0.),c-.843);
+  return min(c,vec3(.843))+.166*(1.-exp(-hot*6.024));
+}
+void main(){
+  vec2 px=1./resolution;
+  vec2 lens=st-.5;
+  float radius=dot(lens,lens);
+  float speed=strength;
+  vec2 q=.5+lens*(1.-speed*.048*(.5-radius));
+  vec4 centre=texture2D(image,q);
+  float z=texture2D(depth,q).r;
+  float dist=.055/(1.-z*(1.-.055/3200.));
+  float seed=grain(gl_FragCoord.xy);
+  vec3 c=centre.rgb;
+  float scale=resolution.y/900.;
+  float screenRatio=resolution.y/resolution.x;
+  // The alpha channel contains fractional coverage of the moving rider.
+  // Expose the stationary scenery along the projected direction of travel.
+  if(centre.a>.028 && disableBlur<.5){
+    vec2 base=lens*vec2(1./screenRatio,1.);
+    vec2 velocity=(-travel.xy*focal+base*travel.z)*(shutter/max(.09,dist));
+    velocity+=vec2(-base.y,base.x)*roll;
+    velocity+=base*(speed*.028*(.32+radius*1.5));
+    velocity*=vec2(screenRatio,1.);
+    velocity/=max(1.,length(velocity)*15.);
+    float coc=clamp(abs(1.-focus/dist)*1.66,.03,4.2)*scale;
+    vec3 sum=c*.155;
+    float count=.155;
+    vec2 axis=vec2(cos(seed*6.283),sin(seed*6.283));
+    for(int i=0;i<TAPS;i++){
+      float t=(float(i)+seed)/float(TAPS);
+      vec2 offset=velocity*(t-.5)+axis*px*coc*sqrt(fract(t*3.));
+      vec4 samp=texture2D(image,q+offset);
+      float k=samp.a*(1.-sq(t-.5)*2.);
+      sum+=samp.rgb*k;
+      count+=k;
+      axis=mat2(-.73737,.67549,-.67549,-.73737)*axis;
+    }
+    c=mix(c,sum/count,smoothstep(.22,1.,centre.a));
+  }
+
+  vec3 glow=texture2D(haloA,q).rgb*.26+texture2D(haloB,q).rgb*.259+
+            texture2D(haloC,q).rgb*.27+texture2D(haloD,q).rgb*.27;
+  c+=glow*vec3(.197,.179,.155)*mix(1.,2.11,stars);
+  if(sunlight.z>0.){
+    vec2 p=(q-sunlight.xy)*vec2(1./screenRatio,1.);
+    float dist2=dot(p,p);
+    float sunShine=exp(-dist2*4.2)*sunlight.z*(1.-.59*stars);
+    c+=sunColor*(.135*sunShine+.061*exp(-p.y*p.y*1900.)*sunShine);
+  }
+  // Print response, cool shadows and gently warmed highlights.
+  float L=luma(c);
+  c=mix(vec3(L),c,1.102);
+  c=(c-.447)*1.097+.454;
+  c+=vec3(.006,.027,.064)*sq(max(0.,1.-L))*(1.-.34*stars);
+  c+=vec3(.027,.007,-.015)*smoothstep(.41,1.,L);
+  c*=1.-(.328+.11*speed)*radius;
+  c=shoulder(c);
+  c+=(seed-.5)*.012;
+  gl_FragColor=vec4(c,1.);
+}
+`
+function fullPlane(fragmentShader,uniforms,defines={}){
+  const scene=new Scene()
+  const material=new ShaderMaterial({vertexShader:screenVertex,fragmentShader,uniforms,
+    defines,depthTest:false,depthWrite:false})
+  const plane=new Mesh(new PlaneGeometry(2,2),material)
+  plane.frustumCulled=false
+  scene.add(plane)
+  return scene
+}
+const direction=new Vector3(),p=new Vector3()
+export function film(renderer,uniforms,pip,{samples=4,hdr=true,taps=12}={}){
+  const floatBuffer=hdr&&renderer.extensions.has('EXT_color_buffer_float')
+  const type=floatBuffer?HalfFloatType:UnsignedByteType
+  const main=new WebGLRenderTarget(2,2,{samples,depthTexture:new DepthTexture(2,2,UnsignedIntType),type})
+  const glow=Array.from({length:4},()=>new WebGLRenderTarget(2,2,{type,depthBuffer:false,
+     minFilter:LinearFilter,magFilter:LinearFilter}))
+  const camera=new OrthographicCamera(-1,1,1,-1,0,2)
+  const downsample={source:{value:null},stepSize:{value:new Vector2()},threshold:{value:0}}
+  const k=fullPlane(reduce,downsample)
+  const params={
+    image:{value:main.texture},depth:{value:main.depthTexture},
+    haloA:{value:glow[0].texture},haloB:{value:glow[1].texture},haloC:{value:glow[2].texture},haloD:{value:glow[3].texture},
+    resolution:{value:new Vector2()},focal:{value:1},focus:{value:5},travel:{value:new Vector3()},
+    sunlight:{value:new Vector3()},sunColor:uniforms.sunColor,stars:uniforms.stars,strength:{value:0},
+    shutter:{value:0},roll:{value:0},disableBlur:{value:0}
+  }
+  const post=fullPlane(grade,params,{TAPS:taps})
+  function resize(w,h){
+    main.setSize(w,h)
+    params.resolution.value.set(w,h)
+    for(let i=0;i<4;i++)glow[i].setSize(Math.max(1,w>>(2+i)),Math.max(1,h>>(2+i)))
+  }
+  function draw(scene,cam,state,f,enabled=true,freeze=false){
+    const dest=renderer.getRenderTarget()
+    pip.light.mask.value=enabled?0:1
+    if(!enabled){
+      renderer.render(scene,cam)
+      return
+    }
+    renderer.setRenderTarget(main)
+    renderer.render(scene,cam)
+    let previous=main
+    for(let i=0;i<4;i++){
+      downsample.source.value=previous.texture
+      downsample.threshold.value=i===0?1:0
+      const d=i===0?1.37:1.19
+      downsample.stepSize.value.set(d/previous.width,d/previous.height)
+      renderer.setRenderTarget(glow[i])
+      renderer.render(k,camera)
+      previous=glow[i]
+    }
+    const wind=freeze||state.mild?0:state.wind
+    params.focal.value=.5*cam.projectionMatrix.elements[5]
+    params.focus.value=p.copy(f.p).addScaledVector(f.y,1.352).distanceTo(cam.position)
+    params.strength.value=freeze||state.mild?0:state.effort*.851+.149*wind
+    params.shutter.value=freeze||state.mild?0:.0039+.0032*wind+.0017*state.effort
+    params.roll.value=wind*state.turn*.006
+    params.disableBlur.value=freeze?1:0
+    params.travel.value.copy(f.x).transformDirection(cam.matrixWorldInverse).multiplyScalar(state.speed)
+    params.travel.value.z*=-1
+    const alignment=cam.getWorldDirection(direction).dot(uniforms.sun.value)
+    params.sunlight.value.copy(cam.position).addScaledVector(uniforms.sun.value,415)
+      .project(cam).multiplyScalar(.5).addScalar(.5)
+    params.sunlight.value.z=Math.max(0,alignment)
+    renderer.setRenderTarget(dest)
+    renderer.render(post,camera)
+  }
+  function dispose(){
+    for(const rt of [main,...glow])rt.dispose()
+    for(const s of [post,k])s.children.forEach(o=>{o.material.dispose();o.geometry.dispose()})
+  }
+  return {resize,draw,dispose}
+}

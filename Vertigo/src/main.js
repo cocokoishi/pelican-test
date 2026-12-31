@@ -1,8 +1,10 @@
+import {film} from './render/film.js'
+import {shadowRig} from './render/shade.js'
 import {aviation} from './world/aeronauts.js'
 import {workshop} from './world/workshop.js'
 import {port} from './world/port.js'
 import {Scene,WebGLRenderer} from 'three'
-import {actor} from './actor/surface.js'
+import {actor,articulate} from './actor/surface.js'
 import {makeRig} from './actor/rig.js'
 import {makeRail} from './ride/rail.js'
 import {motor} from './ride/motor.js'
@@ -18,9 +20,13 @@ async function launch(){
   const renderer=new WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',alpha:false})
   const scene=new Scene(), rail=makeRail(),ride=motor(rail),a=ride.state,lens=director()
   const pip=await actor()
+  const cast=shadowRig(pip,articulate)
+  let quality=1
   const rig=makeRig(pip.bone,pip.light)
   const clock=climateClock(rail,pip.light,weatherMap())
   const u=clock.u
+  const print=film(renderer,u,pip)
+  let graded=true
   const work=workshop(u)
   port(work)
   aviation(work)
@@ -32,6 +38,7 @@ async function launch(){
   function resize(){
     renderer.setPixelRatio(Math.min(1.6,devicePixelRatio))
     renderer.setSize(innerWidth,innerHeight,false)
+    print.resize(canvas.width,canvas.height)
     lens.cam.aspect=innerWidth/innerHeight
     lens.cam.updateProjectionMatrix()
   }
@@ -47,7 +54,10 @@ async function launch(){
     work.update(cam,a.s,a.time)
     deck.update(cam,a.s)
     cloud.update(cam)
-    renderer.render(scene,cam)
+    renderer.info.reset()
+    renderer.info.autoReset=false
+    cast(renderer,f,quality)
+    print.draw(scene,cam,a,f,graded,a.paused)
     document.querySelector('#speed').textContent=Math.round(3.6*a.speed)
     document.querySelector('#place').textContent=rail.acts[i].title
   }
@@ -65,6 +75,9 @@ async function launch(){
       lens.reset()
       Object.assign(lens.input,q.lens||{})
       Object.assign(a,q.state||{})
+      quality=q.shadow??1
+      graded=q.graded??true
+      pip.detail(q.lod||0)
       draw(0)
       return {s:a.s,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles}
     }

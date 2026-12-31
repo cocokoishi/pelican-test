@@ -1,3 +1,4 @@
+import {shadow} from '../render/shade.js'
 import {BufferGeometry,Float32BufferAttribute,ShaderMaterial,Mesh,Group,DoubleSide,Vector3} from 'three'
 import {air} from '../air/common.js'
 import {wrap,frame} from '../ride/rail.js'
@@ -16,7 +17,7 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
 }
 `
-const fragmentShader=air+`
+const fragmentShader=air+shadow+`
 varying vec3 point;
 varying vec3 N;
 varying vec2 coord;
@@ -95,6 +96,11 @@ void main(){
     occ=.72;
   }
   vec3 irradiance=mix(mix(bounceTint,fillTint,sky),keyTint,smoothstep(-.43,.96,nl));
+  if(abs(d)<4.8){
+    float mask=cover(point,n)*smoothstep(-.07,.43,nl);
+    irradiance=mix(irradiance,fillTint*vec3(.65,.708,.856),mask);
+    gloss*=1.-mask;
+  }
   float F=1.-sat(dot(V,n));
   float shine=pow(max(0.,dot(n,normalize(sun+V))),97.)+.19*pow(F,3.);
   c=(c*irradiance+sunColor*shine*gloss)*max(.093,occ);

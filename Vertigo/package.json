@@ -11,6 +11,7 @@
   },
   "description": "An offline, interactive short film about a pelican on a sky bicycle",
   "dependencies": {
+    "@fontsource/barlow-condensed": "5.2.6",
     "three": "0.180.0"
   },
   "devDependencies": {

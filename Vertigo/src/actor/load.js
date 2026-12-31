@@ -7,10 +7,16 @@ import packed from '../../assets/aviator.wing'
 export async function unpack(bytes=packed){
   await MeshoptDecoder.ready
   const end=bytes.indexOf(10)
-  const {size,triangles,joints,materials,vertexBytes}=JSON.parse(new TextDecoder().decode(bytes.subarray(0,end)))
-  const verts=new Uint8Array(size*20), indices=new Uint32Array(triangles*3)
+  const {size,triangles,joints,materials,vertexBytes,lods}=JSON.parse(new TextDecoder().decode(bytes.subarray(0,end)))
+  const verts=new Uint8Array(size*20)
   MeshoptDecoder.decodeVertexBuffer(verts,size,20,bytes.subarray(end+1,end+1+vertexBytes))
-  MeshoptDecoder.decodeIndexBuffer(new Uint8Array(indices.buffer),indices.length,4,bytes.subarray(end+1+vertexBytes))
+  let cursor=end+1+vertexBytes
+  const sets=lods.map(([count,length])=>{
+    const indices=new Uint32Array(count)
+    MeshoptDecoder.decodeIndexBuffer(new Uint8Array(indices.buffer),count,4,bytes.subarray(cursor,cursor+length))
+    cursor+=length
+    return new BufferAttribute(indices,1)
+  })
   const buffer=new DataView(verts.buffer)
   const pos=new Float32Array(size*3),norm=new Int8Array(size*3),pigment=new Uint8Array(size*4)
   const skin=new Uint8Array(size*4),uv=new Uint8Array(size*2)
@@ -31,8 +37,11 @@ export async function unpack(bytes=packed){
   geometry.setAttribute('pigment',new BufferAttribute(pigment,4,true))
   geometry.setAttribute('binding',new BufferAttribute(skin,4))
   geometry.setAttribute('uv',new BufferAttribute(uv,2,true))
-  geometry.setIndex(new BufferAttribute(indices,1))
+  geometry.setIndex(sets[0])
+  const shadowGeometry=new BufferGeometry()
+  shadowGeometry.attributes={position:geometry.attributes.position,binding:geometry.attributes.binding}
+  shadowGeometry.setIndex(sets[2])
   const palette=joints.map(()=>new Matrix4())
   const bone=Object.fromEntries(joints.map((name,i)=>[name,palette[i]]))
-  return {geometry,materials,palette,bone}
+  return {geometry,materials,palette,bone,shadowGeometry,detail:level=>geometry.setIndex(sets[level])}
 }
