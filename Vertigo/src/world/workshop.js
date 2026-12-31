@@ -232,6 +232,16 @@ void main(){
   float glow=0.;
   float floorOcclusion=1.;
   float near=1.-smoothstep(130.,420.,length(d));
+  if(kind==18){
+    vec2 uv=local+seconds*vec2(.016,-.021);
+    vec2 flow=texture2D(weather,uv).rg;
+    float hot=texture2D(weather,uv*2.917+flow*.241).r;
+    float limb=1.-sat(dot(n,V));
+    vec3 gas=mix(vec3(1.74,.413,.037),vec3(2.9,1.946,.628),smoothstep(.2,.927,hot+flow.x*.283));
+    gas+=vec3(1.18,1.28,.794)*pow(limb,3.);
+    gl_FragColor=vec4(aerial(gas,point),1.);
+    return;
+  }
   if(kind==17)shine=.89;
   if(kind==1 || kind==10)shine=kind==1?.46:.76;
   if(kind==2){

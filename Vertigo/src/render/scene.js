@@ -1,3 +1,4 @@
+import {solar} from '../world/solar.js'
 import {ternFlocks,leapers} from '../world/flight.js'
 import {coast} from '../world/coast.js'
 import {oceanSurface} from '../world/water.js'
@@ -30,6 +31,7 @@ export async function createScene(canvas,rail,renderOptions={}){
   const sea=oceanSurface(u,coast(work,rail))
   ternFlocks(work,rail)
   leapers(work,rail)
+  solar(work,rail)
   work.build()
   const deck=viaduct(rail,u)
   const cloud=await clouds(u)

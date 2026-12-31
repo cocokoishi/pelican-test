@@ -48,7 +48,8 @@ void main(){
   c+=pow(distanceSun,13.)*(.115+.31*through)*sunColor;
   float a=fogAt(length(d));
   c=mix(c,hazeAt(dir),a*.67);
-  gl_FragColor=vec4(c,m.a*parms.x*(1.-.31*a));
+  float clearSea=smoothstep(.4,44.,d.y+cameraPosition.y);
+  gl_FragColor=vec4(c,m.a*parms.x*(1.-.31*a)*clearSea);
 }
 `
 export async function clouds(u){
@@ -58,6 +59,11 @@ export async function clouds(u){
   tex.forEach((texture,i)=>uniforms['cloud'+i]={value:texture})
   const r=random(444),list=[]
   const add=(x,y,z,width,height,opacity=1,id=Math.floor(r()*32))=>{
+    const proximity=Math.hypot(x-62,z+982)
+    if(proximity<243) {
+      y=Math.min(y,11+proximity*.126)
+      height=Math.min(height,67)
+    }
     list.push({center:new Vector3(x,y,z),width,height,opacity,id:id%tex.length,
       flip:r()>.5?1:-1,l:0})
   }
