@@ -36,7 +36,8 @@ function leg(s,side){
   const pedal=v(AXLE.x+.195*s*cos(BIND),AXLE.y+.195*s*sin(BIND),.157*s)
   const ankle=ANKLE.clone().add(pedal),knee=kneeAt(hip,ankle,new Vector3())
   const toe=new Vector3(),a=new Vector3(),b=new Vector3(),c=new Vector3()
-  const eye=v(.227,2.565,.154*s)
+  const eye=v(.2245,2.556,.1712*s)
+  const centre=eye.clone().addScaledVector(v(.425,.127,.901*s).normalize(),-.014)
   function move(bones,angle,blink,look,lift,sway){
     const sr=s*sin(angle),cr=s*cos(angle)
     const pedalBone=bones['pedal'+side]
@@ -52,11 +53,10 @@ function leg(s,side){
     rotate(bones['wrist'+side],SADDLE,0,0,0,null,sway*.013,lift*.25,s*.009*sway)
     const lid=bones['eye'+side],iris=bones['iris'+side]
     lid.makeTranslation(-.0011*blink,0,-.001*s*blink)
-    iris.makeTranslation(.0014*look*s,.0011*sin(4*look),-.001*look)
-    iris.premultiply(lid).premultiply(bones.head)
     lid.premultiply(bones.head)
+    rotate(iris,centre,-.078*s*sin(2.38*look),.104*look+.028*s,0,lid)
     rotate(bones['brow'+side],eye,0,0,.035*look*s,bones.head,0,
-        -.0061*blink+Math.max(s*look,0)*.0048,0)
+        -.0021*blink+Math.max(s*look,0)*.0022,0)
   }
   return {move,a,b,c,toe}
 }

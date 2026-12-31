@@ -127,8 +127,8 @@ export function groom(model,light,articulate){
         width=.0016+.00233*rnd()
       }else if(p.y>2.326){
         // Keep bill, orbital patch, lens and strap unobstructed.
-        const x=p.x-.229,y=p.y-2.551+.38*x
-        if(Math.hypot(x*.694,y)<.071&&Math.abs(p.z)>.05)continue
+        const x=p.x-.2245,y=p.y-2.556+.396*x
+        if(Math.hypot(x*(x<0?1.076:.62),y*(y>0?1.144:.937))<.078&&Math.abs(p.z)>.052)continue
         const band=p.y-2.607-.385*(p.x-.101)
         const long=ease(.094,-.115,p.x)
         const short=ease(-.026,.051,Math.abs(band))

@@ -38,10 +38,10 @@ export function shadowRig(pip,articulate){
   const lens=new OrthographicCamera(-2.53,2.53,2.53,-2.53,1,12)
   const scene=new Scene()
   const mat=new ShaderMaterial({
-    uniforms:{joints:{value:pip.palette}},
+    uniforms:{joints:{value:pip.palette},blink:light.blink},
     defines:{JOINT_COUNT:pip.palette.length},
     vertexShader:articulate+`
-      void main(){gl_Position=projectionMatrix*modelViewMatrix*pose()*vec4(position,1.);}`,
+      void main(){gl_Position=projectionMatrix*modelViewMatrix*pose()*vec4(binding.w==24.?animateLid(position,uv.x):position,1.);}`,
     fragmentShader:'void main(){gl_FragColor=vec4(1.);}',
     side:DoubleSide,colorWrite:false
   })

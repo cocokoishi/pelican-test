@@ -18,13 +18,12 @@ float noise(vec3 p){
   float h=textureLod(weather,(uv+vec2(37.5,17.5))/512.,0.).b;
   return mix(g,h,f.z);
 }
-float skinPatch(vec3 p){
-  vec2 q=p.xy-vec2(.229,2.551);
-  float h=q.y+.38*q.x;
-  float taper=1.-smoothstep(.061,.162,q.x);
-  float radius=length(vec2(q.x*.714,h*mix(1.49,1.,taper)));
-  float region=1.-smoothstep(.066,.076,radius);
-  return region*smoothstep(.037,.114,abs(p.z));
+vec3 emboss(vec3 P,vec3 n,float h,float strength){
+  vec3 a=dFdx(P),b=dFdy(P);
+  vec3 e=cross(b,n),f=cross(n,a);
+  float det=dot(a,e);
+  vec3 slope=sign(det)*(e*dFdx(h)+f*dFdy(h))/max(1.e-14,abs(det));
+  return normalize(n-strength*slope/(1.+.528*length(slope)));
 }
 vec3 linearize(vec3 c){return pow(max(c,vec3(.0)),vec3(2.16));}
 vec3 encode(vec3 light){return pow(max(light,vec3(.0)),vec3(.454545));}

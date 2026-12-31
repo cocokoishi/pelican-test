@@ -39,7 +39,7 @@ export async function unpack(bytes=packed){
   geometry.setAttribute('uv',new BufferAttribute(uv,2,true))
   geometry.setIndex(sets[0])
   const shadowGeometry=new BufferGeometry()
-  shadowGeometry.attributes={position:geometry.attributes.position,binding:geometry.attributes.binding}
+  shadowGeometry.attributes={position:geometry.attributes.position,binding:geometry.attributes.binding,uv:geometry.attributes.uv}
   shadowGeometry.setIndex(sets[2])
   const palette=joints.map(()=>new Matrix4())
   const bone=Object.fromEntries(joints.map((name,i)=>[name,palette[i]]))

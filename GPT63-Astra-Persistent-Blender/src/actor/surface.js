@@ -1,3 +1,4 @@
+import {face,lids} from './face.js'
 import {terrainUniforms} from '../render/terrain-shade.js'
 import {library,materials} from '../render/materials.js'
 import {groom} from './groom.js'
@@ -8,7 +9,7 @@ import {shadowUniforms} from '../render/shade.js'
 import {ShaderMaterial,Vector3,Mesh} from 'three'
 import {unpack} from './load.js'
 
-export const articulate=`
+export const articulate=lids+`
 attribute vec4 binding;
 uniform mat4 joints[JOINT_COUNT];
 mat4 pose(){
@@ -19,6 +20,7 @@ mat4 pose(){
 `
 
 const vertexShader=articulate+`
+vec3 sculpt(){return binding.w==24.?animateLid(position,uv.x):position;}
 attribute vec4 pigment;
 varying vec4 dye;
 varying vec3 norm;
@@ -28,7 +30,7 @@ varying vec2 grain;
 flat varying float substance;
 void main(){
   mat4 b=pose();
-  vec4 p=modelMatrix*b*vec4(position,1.);
+  vec4 p=modelMatrix*b*vec4(sculpt(),1.);
   norm=mat3(modelMatrix)*mat3(b)*normal;
   dye=pigment;
   pos=p.xyz;
@@ -38,7 +40,7 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*p;
 }
 `
-const fragmentShader=materialLight+materials+`
+const fragmentShader=materialLight+materials+face+`
 varying vec4 dye;
 varying vec3 norm,pos,rest;
 varying vec2 grain;
@@ -60,11 +62,12 @@ void main(){
   if(feather){
     float variable=noise(rest*51.);
     float veil=.32;
-    float patchMask=m==1?skinPatch(rest):0.;
+    float patchMask=m==1?bareSkin(rest):0.;
     if(patchMask>.013){
-      float skin=noise(rest*138.);
-      vec3 bare=mix(vec3(.914,.411,.129),vec3(1.,.808,.351),sat(.57+.38*sin(rest.y*37.)+.19*skin));
-      base=mix(base,bare*(.907+.142*skin),patchMask);
+      float crease;
+      vec3 bare=orbitalSkin(rest,crease);
+      base=mix(base,bare,patchMask);
+      N=normalize(N+patchMask*(crease*vec3(.4,.86,.05)+fine*.136));
       ao=max(ao,.79);
     }
     if(m==2||m==20){
@@ -86,6 +89,10 @@ void main(){
       ao=.215+.785*ao;
     }
     lit=featherLight(linearize(base),N,V,ao,shade,veil);
+    if(patchMask>.01){
+      vec3 eyeSkin=pbr(linearize(base),N,V,max(.866,ao),shade,.0,.568,.511,0.);
+      lit=mix(lit,eyeSkin,patchMask);
+    }
   }else if(m==12){
     lit=linearize(base)*mix(1.34,3.741,lamp);
   }else{
@@ -93,35 +100,51 @@ void main(){
     // translucent pouch have different optical responses.
     if(m==17){
       float u=grain.x;
-      float a=cos(grain.y*2.*pi);
-      float fold=a*(129.+7.*sin(3.41*u))+15.8*u+3.72*sin(a*19.-u*9.)+
-        4.44*noise(vec3(19.,71.,51.)*rest)+13.*noise(vec3(5.4,12.,8.4)*rest);
-      float pores=noise(rest*293.);
-      float ridge=.53*sin(fold)+.27*cos(fold*2.71)+.204*sin(fold*5.89+4.*pores);
-      float t=smoothstep(.04,.611,u);
-      float broad=noise(rest*vec3(10.,32.,31.));
-      float crease=1.-smoothstep(.05,.18,abs(a+.071*sin(u*6.)));
-      float wrinkles=(1.-t)*(.26*(pores-.5)+.182*(noise(rest*152.)-.5))+ridge*(.056+.055*t);
-      base*=.914+.11*broad+.75*wrinkles-.081*crease;
-      base=mix(base,vec3(.966,.653,.143),.251+.078*ridge);
-      vec3 grainDir=vec3(0.,1.,0.);
-      N=normalize(N+grainDir*(wrinkles*1.076+.056*ridge)+fine*.107*crisp);
-      rough=.563+.152*pores;
-      wax=1.11;
+      float a=grain.y*2.-1.;
+      float taut=smoothstep(.089,.731,u);
+      // Dense, almost cellular creases at the hinge gradually unfold into
+      // long, translucent pleats. Their widths follow the local tension.
+      vec3 p=vec3(rest.x,rest.y+.157*rest.x,abs(rest.z));
+      float mass=noise(p*vec3(8.,18.,17.));
+      float fibre=noise(p*vec3(31.-19.*taut,242.,154.));
+      float vein=noise(p*vec3(41.-30.*taut,553.,287.));
+      float cell=noise(p*vec3(276.,349.,299.));
+      float pores=noise(rest*698.);
+      float deep=1.-smoothstep(.008,.138,abs(cell-.487+pores*.05));
+      float hinge=cell*.742+pores*.203-deep*.511;
+      float lines=sin(66.*a+6.7*u+mass*4.+fibre*.644);
+      float longFold=fibre*.731+vein*.594+.161*lines;
+      float wrinkle=mix(hinge,longFold,.21+.752*taut);
+      float broad=noise(p*vec3(15.,112.,101.));
+      base*=.837+.218*mass+.136*(longFold-.573);
+      base*=1.+(.208*wrinkle-.093)*crisp;
+      base=mix(base,vec3(1.,.756,.176),.116);
+      base+=vec3(.056,.041,.023)*(broad-.5);
+      float ht=.00086*wrinkle+.00049*broad+.00021*pores;
+      N=emboss(pos,N,ht,crisp);
+      rough=.572+.149*pores;
+      wax=.883;
     }else if(m==19||m==9||m==25){
-      float l=grain.x;
-      float h=cos(grain.y*2.*pi);
-      vec2 p=vec2(l*.411,h*1.21);
-      float fibre=texture2D(weather,p*vec2(.79,4.62)).r;
-      float patina=noise(rest*37.);
-      float stria=texture2D(weather,vec2(l*.21,h*.91)+.012*patina).g;
-      base*=.853+.152*patina+.168*fibre+.113*(stria-.5);
-      float worn=pow(sat(noise(vec3(rest.x*42.,rest.yz*177.))),3.);
-      base=mix(base,vec3(.98,.81,.585),.297*worn*crisp);
-      N=normalize(N+vec3(.006*fine.x,.042*(fibre-.5),.0145*fine.y)*crisp);
-      rough=.28+.147*patina;
-      wax=.764;
-      coat=m==25?.0:.171;
+      vec3 p=vec3(rest.x,rest.y+rest.x*.18,rest.z);
+      float cortex=noise(p*vec3(16.,113.,217.));
+      float faint=noise(p*vec3(7.,39.,63.));
+      float crackle=noise(p*vec3(105.,362.,353.));
+      float dry=noise(p*vec3(29.,261.,273.));
+      float spot=noise(p*233.);
+      float bruise=noise(p*68.);
+      float streak=noise(p*vec3(64.,399.,537.));
+      float loss=smoothstep(.741,.982,.58*bruise+.73*spot-.146*streak);
+      base*=.754+.163*cortex+.169*faint+.16*dry+.187*(crackle-.5)*crisp;
+      float cool=1.-smoothstep(.297,.864,rest.x);
+      base=mix(base,mix(vec3(.976,.725,.441),vec3(.824,.789,.727),cool),
+        (.456*loss+.136*crackle)*crisp);
+      float pits=1.-smoothstep(.013,.14,spot);
+      base*=1.-.277*pits*crisp;
+      float ht=.000204*streak+.000271*crackle+.00022*cortex+.00016*dry-.000417*pits;
+      N=emboss(pos,N,ht,crisp);
+      rough=.386+.159*dry-.117*loss;
+      wax=.646;
+      coat=m==25?.0:.053;
     }else if(m==18||m==22||m==14){
       float pores=noise(rest*199.);
       vec2 q=rest.xz*1.85+rest.y*vec2(.69,2.);
@@ -130,25 +153,22 @@ void main(){
       N=normalize(N+fine*.166*crisp);
       rough=.56+.066*fine.x;
       wax=.77;
+    }else if(m==24){
+      float crease;
+      vec3 pigments=orbitalSkin(rest,crease);
+      base=mix(pigments,base,smoothstep(.31,.98,grain.x));
+      base*=1.+.6*crease;
+      ao=max(.867,ao);
+      vec3 derivative=cross(dFdx(pos),dFdy(pos));
+      vec3 geometric=derivative*inversesqrt(max(1.e-22,dot(derivative,derivative)));
+      N=normalize(mix(N,geometric,.52*blink)+fine*.142+vec3(.31,.78,.21)*crease);
+      rough=.515-.282*smoothstep(.91,.99,grain.x);
+      wax=.531;
     }else if(m==10||m==13||m==23){
-      vec2 e=vec2(dot(vec2(rest.x-.227,abs(rest.z)-.154),vec2(.871,-.481)),rest.y-2.565);
-      float fold=abs(e.y-.0025-.005*sq(e.x/.036))-mix(.047,-.001,blink);
-      ao=max(.861,ao);
-      if(fold>-.002){
-        base=mix(vec3(.257,.094,.038),vec3(.863,.574,.31),smoothstep(-.0008,.005,fold));
-        rough=.545;
-        wax=.43;
-      }else{
-        if(m==23){
-          float a=atan(e.y,e.x);
-          float r=length(e)/.031;
-          float spokes=sin(a*71.+noise(rest*235.)*6.)+sin(147.*a);
-          base=mix(vec3(.434,.26,.122),vec3(.517,.661,.73),smoothstep(.34,.886,r));
-          base*=1.+.151*spokes*crisp;
-        }
-        rough=.093;
-        coat=.711;
-      }
+      if(m==23)base=irisColor(rest,crisp);
+      ao=max(.854,ao);
+      rough=.096;
+      coat=.417;
     }else if(m==3||m==4||m==16){
       float d=noise(rest*42.);
       rough=(m==16?.269:.153)+.162*d+.091*fine.z;
@@ -191,6 +211,13 @@ void main(){
       coat=.731;
     }
     lit=pbr(linearize(base),N,V,ao,shade,metal,rough,wax,coat);
+    if(m==23||m==10){
+      vec3 sky=reflect(-V,N);
+      vec3 disk=normalize(vec3(.09,.924,.206)+.293*V);
+      float catchlight=pow(sat(dot(sky,disk)),268.);
+      float accent=pow(sat(dot(sky,normalize(disk+vec3(.164,.0,.107)))),527.);
+      lit+=linearize(fillTint)*(.728*catchlight+.194*accent)*ao;
+    }
     if(m==7||m==8)lit+=vec3(.491,.123,.117)*(.153*pow(1.-nv,2.8)+.028)*ao;
     if(m==11)lit+=vec3(.039,.122,.154)*(.72-nv*.65);
   }

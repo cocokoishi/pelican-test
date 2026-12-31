@@ -76,136 +76,187 @@ def gape(t):
 
 def bill():
     section('Pip • culmen and nail','head')
-    # Cross-sections of the horny upper bill are nearly triangular at the
-    # bridge, flattening toward a widened, hooked nail.
-    rgb=ramp((0,0xc96634),(.134,0xd78058),(.27,0xd99b71),(.57,0xe5a86d),
-        (.82,0xefaf5a),(.92,0xd77836),(1,0xac3820))
+    # Broad grey mantle, ochre midline, and a pink edge of living tissue
+    # visible through the thinner flanks of the upper mandible.
+    palette=ramp((0,0xa97969),(.143,0x82787c),(.284,0x949091),
+        (.45,0xc8a699),(.677,0xe5bb90),(.812,0xf4b366),(.94,0xd4793f),(1,0xb93420))
     def paint(p,u,v):
         h=cos(v*TAU)
-        side=tint(rgb(u),0xb25237,.29+.22*sin(u*71.6))
-        mid=tint(rgb(u),0xf9d984,.31+.18*h)
-        c=tint(side,mid,smooth(.05,.96,h))
-        grey=smooth(.81,.441,u)*smooth(-.24,.29,h)*(1-smooth(.62,.98,h))
-        return tint(c,0x9c9391,.452*grey)
+        k=abs(sin(TAU*v))
+        c=palette(u)
+        base=tint(c,0xc6d2c7,.49*smooth(.56,.116,u))
+        trim=tint(0xa74034,0xee905d,.36+u*.52)
+        root=smooth(.066,.137,u)*smooth(.573,.22,u)
+        base=tint(base,0x77889a,.462*root)
+        cortex=smooth(.436,.027,k)*smooth(-.073,.26,h)
+        c=tint(base,0xf8cf94,cortex)
+        c=tint(c,trim,.906*smooth(.09,.006,abs(k-.28))*cortex)
+        c=tint(c,0xe6a86e,.847*smooth(.22,.026,h))
+        return tint(c,0xcf493d,smooth(.123,.012,h)*.947)
     stations=[.0,.052,.107,.158,.204,.289,.42,.561,.711,.833,.89,.927,.958,.976,.989,1]
-    widths=[.073,.151,.17,.149,.123,.106,.087,.076,.069,.064,.064,.066,.058,.049,.036,.017]
-    depth=[.037,.059,.069,.069,.058,.05,.043,.039,.037,.033,.035,.035,.037,.042,.036,.016]
+    widths=[.078,.146,.169,.155,.129,.106,.089,.078,.071,.068,.069,.069,.061,.049,.036,.017]
+    depth=[.037,.055,.065,.068,.058,.05,.043,.039,.037,.033,.035,.035,.037,.042,.036,.016]
     def crosspoint(t,a):
         height=cos(a);side=sin(a)
         if height<0:height*=.109
-        else:height=height**1.356*1.52
+        else:height=height**1.364*1.537
         folded=t*smooth(.917,1.,t)
         w=spline([(v,) for v in widths],parameter(t))[0]
         h=spline([(v,) for v in depth],parameter(t))[0]
-        return V((.127+1.275*t,gape(t)+.109*h+h*height-.029*folded,w*side))
+        groove=exp(-((abs(a%pi)-.351)/.141)**2)+exp(-((abs(a%pi)-2.791)/.141)**2)
+        gain=smooth(.089,.17,t)*smooth(.966,.912,t)
+        relief=(-.0032*groove+.00082*sin(t*42.33+cos(a)*3.941))*gain
+        return V((.127+1.275*t,gape(t)+.109*h+h*height-.029*folded+relief,w*side))
     def parameter(t):
         i=1
         while i<len(stations)-1 and t>stations[i]:i+=1
         return ((i-1)+(t-stations[i-1])/(stations[i]-stations[i-1]))/(len(stations)-1)
     rings=[]
-    for i in range(81):
-        u=i/80
-        rings.append([(crosspoint(u,TAU*j/52),u,j/52) for j in range(52)])
-    sweep(rings,paint,'horn')
-    tube([crosspoint(t/52,0)+Y*.001 for t in range(7,52)],lambda u:.0039+.0059*(1-u),
-        lambda p,u,v:tint(0xf5d4a2,0xed9150,u),'horn',n=11,wide=Z,flatten=.597)
-    # A convex nail bends over the end of both jaws.
-    tube([(1.307,2.297,0),(1.356,2.294,0),(1.398,2.269,0),
-          (1.414,2.232,0),(1.403,2.197,0),(1.389,2.186,0)],
-        lambda u:.002+.0253*max(0,sin((.203+.797*u)*pi))**.566,
-        lambda p,u,v:tint(0xec8b38,0xbd3920,u),'horn',n=20,steps=5,wide=Z,flatten=.892)
+    for i in range(121):
+        u=i/120
+        rings.append([(crosspoint(u,TAU*j/88),u,j/88) for j in range(88)])
+    sweep(rings,paint,'beak')
+    def taper(t):
+        return .00023+sin(pi*t)**.561*(.0049+.0031*(1.-t))
+    tube([crosspoint(t/80,0)-Y*.0017 for t in range(9,77)],taper,
+        lambda p,u,v:tint(0xedd2a4,0xf7bc66,u),'horn',n=13,wide=Z,flatten=.869)
+    # The nail has a rounded root, a cutting edge and a dark, pointed tip.
+    tube([(1.262,2.291,0),(1.312,2.292,0),(1.372,2.281,0),(1.399,2.261,0),
+          (1.407,2.233,0),(1.4,2.208,0),(1.384,2.19,0),(1.372,2.191,0)],
+        lambda u:.0014+.0234*max(0,sin((.049+.951*u)*pi))**.746,
+        lambda p,u,v:tint(0xf2943c,0xb62721,smooth(.29,.97,u)),'horn',
+        n=28,steps=6,wide=Z,flatten=.932)
     section('Pip • tomia','head')
-    # The gape line follows the articulation. Its depth changes with opening.
     seam=[]
-    for i in range(77):
-        t=.981*i/76
+    for i in range(81):
+        t=.98*i/80
         a=crosspoint(t,pi*.5)
-        seam.append([(V((a.x,gape(t)-.0026+.0076*cos(TAU*j/32),a.z*.968*sin(TAU*j/32))),t,j/32) for j in range(32)])
-    sweep(seam,0x63251e,'seam')
+        seam.append([(V((a.x,gape(t)-.0038+.0084*cos(TAU*j/32),a.z*.971*sin(TAU*j/32))),t,j/32) for j in range(32)])
+    sweep(seam,0x5d211b,'seam')
     for s in (-1,1):
-        tube([crosspoint(i/82,s*1.245) for i in range(9,79)],lambda u:.004*(1.-u*.37),
-             lambda p,u,v:tint(0xe7bd90,0xa45736,u),'horn',n=6)
-        tube([crosspoint(i/82,s*1.904) for i in range(6,80)],lambda u:.0047*(1.-u*.53),
-             lambda p,u,v:tint(0xc23f30,0xe99663,u),'horn',n=6)
-        tube([crosspoint(i/82,s*.538) for i in range(14,72)],lambda u:.0032*(1.-u*.48),
-             0xc2794c,'horn',n=6)
+        tube([crosspoint(i/100,s*1.33) for i in range(9,96)],lambda u:.00026+.00154*sin(pi*u),
+             lambda p,u,v:tint(0xe9c598,0xc97045,u),'horn',n=6)
+        tube([crosspoint(i/100,s*1.688) for i in range(6,99)],lambda u:.00038+.0038*sin(pi*u)**.644,
+             lambda p,u,v:tint(0xb52f2d,0xdf6d51,u),'horn',n=7)
     section('Pip • gular membrane','pouch')
-    # Fine longitudinal pleats in the membrane. Larger folds fan toward the
-    # thinner distal end and crowd together near the hinge.
-    belly=ramp((0,0xcf7721),(.16,0xec9e1d),(.34,0xffb32b),(.65,0xf8b72c),(.88,0xe59625),(1,0xd4662d))
+    # A gathered proximal sac gives way to taut pleats at the narrow end.
+    belly=ramp((0,0xbd6a19),(.116,0xefaf1b),(.257,0xf4b82e),(.586,0xfec741),
+               (.81,0xf9b731),(.903,0xe79024),(1,0xcc5c2c))
     rings=[]
-    for i in range(80):
-        u=i/79
-        t=mix(-.058,.979,u)
+    for i in range(115):
+        u=i/114
+        t=mix(-.079,.976,u)
         x=.127+1.275*t
-        edge=gape(t)-.016
-        width=spline([(.063,),(.166,),(.168,),(.142,),(.117,),(.095,),(.076,),(.058,),(.034,),(.012,)],u)[0]
-        height=spline([(.046,),(.167,),(.277,),(.294,),(.263,),(.223,),(.181,),(.136,),(.101,),(.051,),(.012,)],u)[0]
+        edge=gape(t)-.013
+        width=spline([(.07,),(.169,),(.177,),(.146,),(.125,),(.109,),(.081,),(.062,),(.042,),(.017,)],u)[0]
+        height=spline([(.047,),(.168,),(.241,),(.266,),(.246,),(.224,),(.182,),(.137,),(.101,),(.05,),(.012,)],u)[0]
         row=[]
-        for j in range(92):
-            a=j*TAU/92
-            c=cos(a)
-            w=sin(a)
-            fold=(sin(c*42.+5.61*u)+.61*sin(c*62.-3.72*u)+.21*sin(c*118+17*u))*sin(pi*u)
-            y=edge-.499*height+.5*height*c+.0029*fold*(1.-abs(c))-.034*smooth(.146,.0,u)
-            z=width*w*(.981+.081*c+.018*fold+.0068*sin(38*u+.73*c))
-            row.append((V((x,y,z)),u,j/92))
+        for j in range(126):
+            a=j*TAU/126
+            c=cos(a);w=sin(a)
+            crease=c+.073*sin(4.14*u+.93*c)+.013*sin(17*u+5*c)
+            fold=sin(crease*22.+5.61*u)+.572*sin(crease*37.-3.72*u)+.227*sin(crease*53.9+17*u)
+            fold*=sin(pi*u)**.662
+            texture=.0016*sin(78*u+13*c)+.00353*fold+.00136*cos(79*c+36*u)
+            y=edge-.51*height+.49*height*c+.012*(u-.5)
+            y+=texture*max(0,1.-abs(c))-.042*smooth(.178,.013,u)
+            z=w*(width*(.993+.154*c)+texture)
+            row.append((V((x,y,z)),u,.5+.5*c))
         rings.append(row)
     def membrane(p,u,v):
-        side=.5+.5*cos(v*TAU)
-        return tint(tint(0xbc4e1c,belly(u),.771+.146*side),0xffcf56,.23*side)
+        base=tint(0xc0610d,belly(u),.658+.342*smooth(.0,.55,v))
+        return tint(base,0xffe897,.258*smooth(.39,.875,v))
     sweep(rings,membrane,'pouch')
-    # Lower bony mandible sits on the flexible membrane. Sculpt a blue-grey
-    # lateral plane with a salmon-coloured lip and a golden lower rim.
     for s in (-1,1):
         path0=[]
-        for i in range(73):
-            u=i/72
-            t=mix(-.005,.977,u)
+        for i in range(89):
+            u=i/88
+            t=mix(-.014,.977,u)
             x=.127+1.275*t
-            ht=(.072-.036*u)*(.68+.32*smooth(.0,.137,u))*(1.-.81*smooth(.90,1.,u))
-            half=spline([(.065,),(.178,),(.158,),(.135,),(.12,),(.101,),(.093,),(.077,),
-                (.063,),(.051,),(.025,)],u)[0]
-            z=(half-.015)*s
-            path0.append([x,gape(t)-.472*ht-.003,z,ht*.46,.021-.009*u])
+            ht=(.074-.039*u)*(.68+.32*smooth(.0,.154,u))*(1.-.81*smooth(.90,1.,u))
+            half=spline([(.056,),(.175,),(.161,),(.134,),(.123,),(.104,),(.093,),
+                (.079,),(.068,),(.046,),(.022,)],u)[0]
+            z=(half-.011)*s
+            path0.append([x,gape(t)-.474*ht-.0039,z,ht*.486,.021-.013*u])
         def lateral(p,u,v):
             y=cos(TAU*v)
-            sl=tint(0x998686,0xe2a17b,smooth(.08,.808,u))
-            return tint(tint(sl,0xfccc81,smooth(-.61,-.94,y)),0xb94134,smooth(.72,.96,y))
-        loft('x',path0,lateral,'horn',n=18,steps=1,shape=.621)
-        tube([V((x,y-h*.76,z+s*w*.63)) for x,y,z,h,w in path0],
-             lambda u:.0029+.0048*(1-u),0xe9b54c,'horn',n=6)
+            plane=tint(0x848796,0xd9aa86,smooth(.157,.816,u))
+            plane=tint(plane,0x617585,smooth(.417,.19,u)*.43)
+            low=tint(plane,0xf8be6d,smooth(-.364,-.904,y))
+            return tint(low,0xc45746,smooth(.612,.98,y))
+        loft('x',path0,lateral,'horn',n=24,steps=1,shape=.721)
+        tube([V((x,y-h*.817,z+s*w*.61)) for x,y,z,h,w in path0],
+             lambda u:.00079+.0049*sin(pi*u)**.5*(1-u*.611),0xf4ca73,'horn',n=7)
+
+EYE=(.2245,2.556,.1712)
+EYE_AXIS=(.425,.127,.901)
 
 def eyes():
-    section('Pip • orbital skin','head')
+    section('Pip • orbital mantle','head')
     for s,side in [(-1,'L'),(1,'R')]:
-        a=V((.227,2.565,.154*s))
-        n=V((.481,.094,.871*s)).normalized()
-        R=Z.rotation_difference(n).to_matrix()
-        # The yellow orbital skin continues on the facial surface.
-        oval(a-.014*n,(.077,.068,.044),0xe6ac58,'skin',orient=R,n=36,k=21)
-        for j in range(4):
-            r=.037+.0044*j
-            hoop(a+n*(.026-.0037*j),r,.00439,
-                 tint(0x8c574c,0xf3b575,j/3),'skin',axis=n,k=36,n=7,
-                 warp=lambda p,u,v:p+Y*(.0017*sin(u*38.33+j)))
-        eye='eye'+side
+        a=V((EYE[0],EYE[1],s*EYE[2]))
+        n=V((EYE_AXIS[0],EYE_AXIS[1],s*EYE_AXIS[2])).normalized()
+        u=V((n.z*s,0,-n.x*s)).normalized()
+        v=n.cross(u)*s
+        R=Matrix((u,v,n)).transposed()
+        sclera='eye'+side
         iris='iris'+side
-        b=a+.024*n
-        oval(b,(.036,.034,.015),0x2f191a,'eye',orient=R,n=30,k=17,bone=eye)
-        oval(b+.002*n,(.034,.032,.016),0xe5e0d1,'eye',orient=R,n=30,k=19,bone=eye)
-        d=b+.013*n+V((.002,0,-.001*s))
-        oval(d,(.0302,.0302,.009),0x393730,'eye',orient=R,n=32,k=17,bone=iris)
-        oval(d+.003*n,(.028,.028,.008),0xabbfc0,
-             'iris',orient=R,n=32,k=19,bone=iris)
-        oval(d+.008*n,(.0172,.0172,.007),0x100c0b,
-             'pupil',orient=R,n=28,k=15,bone=iris)
-        bead(d+.013*n+V((.006,.012,.002*s)),.00329,0xfdfef3,'light',iris,n=12)
-        bead(d+.015*n+V((.014,.008,.002*s)),.00213,0x99c2d3,'light',iris,n=9)
-        tube([a+V((-.041,.019,s*.032)),a+V((-.021,.031,s*.032)),
-              a+V((.017,.034,s*.022)),a+V((.038,.024,-s*.002))],
-              lambda u:.002+.0043*sin(pi*u),0xd3a067,'skin',n=8,steps=4,bone='brow'+side)
+        centre=a-n*.014
+        # The eye is buried in the skull. The visible cap is a continuation
+        # of the globe rather than an extra disc stacked on the pupil.
+        oval(centre-n*.0023,(.0342,.0338,.0336),0x60413c,'eye',orient=R,n=44,k=24,bone=sclera)
+        oval(centre,(.0336,.0336,.0336),0x713528,'iris',orient=R,n=64,k=35,bone=iris)
 
+        # The first few stations form a rolled lash line. The outer stations
+        # blend into the uneven, featherless skin on the side of the head.
+        stations=[
+            (-.084,-.00063,0x672a2b,1.0),(-.037,.00086,0x5d2923,1.0),
+            (.0,.00134,0x6e322c,1.),(.039,.00258,0xc57865,.982),
+            (.102,.00321,0xe7b298,.912),(.161,.00244,0xefc7a7,.827),
+            (.205,.00063,0xbd7b6b,.762),(.281,.00026,0xe3a580,.698),
+            (.331,-.00003,0xe3ad8d,.631),(.451,.00167,0xf3bd90,.473),
+            (.56,.00281,0xe9bb94,.296),(.67,.00147,0xfbd098,.179),
+            (.81,-.00043,0xf6c987,.091),(.968,-.00258,0xe9bc86,.0),
+            (1.13,-.0088,0xebb78c,.0)]
+        pts=[];faces=[]
+        count=88
+        for j,(t,raise_by,pigment,mobility) in enumerate(stations):
+            for i in range(count):
+                k=TAU*i/count
+                f=cos(k);g=sin(k)
+                x=f*(.0306+.0321*t)
+                y=g*((.0253 if g>0 else .0246)+.0326*t)*(1-.194*f*f)+.072*x+.00097
+                natural=.00033*sin(k*4.0+1.13)+.00017*cos(k*7.)
+                x+=natural*(.841+3.14*t)
+                y+=natural*(.45+1.82*t)
+                l=x*x+y*y
+                globe=-.014+sqrt(max(.000006,.03384**2-l))
+                cheek=-2.48*l+.00024*sin(i*1.371+j*.231)
+                if g>.0:cheek+=.0034*g*smooth(.02,.38,t)
+                d=max(globe,cheek)+raise_by
+                d+=.00038*sin(11*k+t*8.)*smooth(0,.16,t)+.00029*sin(25*k+3.71*t)
+                point=a+u*x+v*y+n*d
+                pts.append((point,mobility,.5+.5*g))
+                if j:
+                    left=(j-1)*count+i;right=(j-1)*count+(i+1)%count
+                    face=(left,right,right+count,left+count)
+                    faces.append(tuple(reversed(face)) if s==1 else face)
+        def color(p,l,theta):
+            c=list(reversed([(w,tone) for t,h,tone,w in stations]))
+            return ramp(*c)(l)
+        add(pts,faces,color,'eyelid','head')
+        # Interrupted folds at the temple, converging toward the bill.
+        for j in range(4):
+            row=[]
+            for i in range(21):
+                f=i/20
+                x=-.047+.091*f+.009*j*sin(f*pi)
+                y=.023+.004*j+.021*sin(pi*(.09+f*.817))+.0043*cos(2*pi*f)
+                y+=.0011*sin(11*f+j)
+                d=.0024-2.08*(x*x+y*y)+.0044*sin(f*pi)
+                row.append(a+u*x+v*y+n*d)
+            tube(row,lambda t:.00026+.00076*sin(t*pi),tint(0xd49167,0xf0c08a,j/3),
+                'skin',n=6,bone='brow'+side)
 
 def goggles():
     section('Pip • brass flight goggles','head')
