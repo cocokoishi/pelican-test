@@ -98,3 +98,5 @@ Three.js 和 meshoptimizer 均使用 MIT 许可。数字和英文标志使用 Ba
 两架双浮筒邮机共用一套 Blender 模型，各自独立转动方向舵、升降舵、副翼和螺旋桨。涂装、九缸发动机、双座敞篷驾驶舱和驾驶员均在本目录制作。外形观察参考了 [WACO YMF-5](https://www.wacoaircraft.com/ymf-5)、[General Aviation News 的水上飞机照片](https://generalaviationnews.com/2017/10/15/amphib-waco-ymf-5f-takes-flight/) 和 [AOPA 的飞行报道](https://www.aopa.org/news-and-media/all-news/2018/february/pilot/mind-bender)。参考照片没有嵌入 HTML。
 
 用 `tools/sculpt.sh --plane --samples 48` 重建模型。使用 `PLANE=1 node tools/stage.mjs '[{"a":0.69,"y":1.11,"phase":0.72}]'` 单独检查。航迹由行程位置索引，使用三次样条，以便快进、拖动进度和正常飞行时都能在断桥处汇合。
+
+`src/air/glitter.js` 在加载时生成两套独立的远海斜率场。将两个独立海面的高度放在复数的实部与虚部，通过一次二维逆变换得到，按不同尺度和方向合成四组移动的波列。近岸区域保留逐帧计算的波浪和船体采样，视点拉远时再加入旋转的第二组涌浪。

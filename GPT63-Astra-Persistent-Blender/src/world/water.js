@@ -107,15 +107,32 @@ void main(){
   float shoreDistance=relief.r*25.5;
   float spray=1.-smoothstep(.31,7.4,shoreDistance);
   float local=1.-smoothstep(12.,64.,l);
-  vec2 cloud=texture(weather,(p+wind*.112)/626.).rg;
+  float offshore=smoothstep(46.,173.,l);
+  vec2 tide=current(p,seconds);
+  vec2 w=p+offshore*21.12*tide;
+  vec2 cloud=texture(weather,(gyre*w+wind*.112)/626.).rg;
+  vec2 gust=textureLod(weather,(counterFlow*w+wind*.37)*.005171,2.5).rg;
+  w+=offshore*7.175*(gust-.456);
   vec2 micro=ripples(flow*vec2(.187,.294));
   vec2 micro2=ripples(p.yx*.746+wind*.064+micro*.137);
   vec2 slope=face;
   float height=point.y,compression=0.;
   if(oceanBands>.0){
-    vec4 a=texture(longWaves,p/101.+.00390625);
-    vec4 b=texture(shortWaves,p/14.7+.00390625);
+    vec4 a=texture(longWaves,w/101.+.00390625);
+    vec4 b=texture(shortWaves,w/14.7+.00390625);
     vec4 c=texture(capillaries,p/1.963+.00390625);
+    if(l>46.){
+      // Rotate a second wave train into the wind. Rotate its slopes back
+      // before superposition. Normalise by rms, not by crest height.
+      vec4 d=texture(longWaves,(gyre*w*.92673)/101.+.19171);
+      vec4 e=texture(shortWaves,(counterFlow*w*1.13829)/14.7+.347);
+      d.gb=d.gb*gyre;
+      e.gb=e.gb*counterFlow;
+      float weight=offshore*(.529+.655*cloud.x);
+      float rms=inversesqrt(1.+weight*weight);
+      a=(a+weight*d)*rms;
+      b=(b+weight*e)*rms;
+    }
     slope+=a.gb+.924*b.gb+.701*c.gb;
     height=a.r+b.r+c.r;
     compression=a.a+.843*b.a+.46*c.a;
@@ -134,8 +151,8 @@ void main(){
   float light=skylit(point,vec3(.0,1.,.0));
   float sunVis=light*(.773+.244*cloud.x);
   float froth=smoothstep(.062,.312,compression);
-  float crest=smoothstep(.109,.51,height);
-  vec2 seabed=texture(weather,(p+slope*4.18)*.0178).rg;
+  float crest=smoothstep(.109,.51,height)*(.761+.449*gust.r);
+  vec2 seabed=texture(weather,(w+slope*4.18)*.0178).rg;
   float shallow=1.-smoothstep(.17,.891,relief.g+.119*seabed.y);
   float tint=sat(.234+.277*cloud.r+.077*seabed.r+.331*shallow+.087*crest);
   vec3 subsurface=linearSea(mix(deep,lagoon,tint));
@@ -174,7 +191,7 @@ void main(){
   float lace=smoothstep(.413,.764,sheet.r*.557+.617*bubble+.299*micro2.y);
   float shoal=scum*(.243+.773*lace)+spray*froth*lace;
   float breaker=smoothstep(.206,.338,compression+.079*micro.x+.046*micro2.y);
-  float ribbon=breaker*(.19+.721*lace)*(.316+crest);
+  float ribbon=breaker*(.19+.721*lace)*(.316+crest)*(1.-.49*offshore);
   float bow=0.,crown=0.;
   if(l<123.){
     for(int i=0;i<6;i++){

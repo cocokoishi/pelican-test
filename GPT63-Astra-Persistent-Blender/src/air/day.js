@@ -1,3 +1,4 @@
+import {distantWaves} from './glitter.js'
 import {moonCentre} from './luna.js'
 import {aimSky} from './domes.js'
 import {Vector3} from 'three'
@@ -18,7 +19,7 @@ const climate=[
 const names=['sun','high','low','horizon','sunColor','cloudShade','cloudLight',
   'deep','lagoon','haze','stars','rangeFog']
 export function climateClock(rail,light,texture){
-  const u={...light,seconds:{value:0},weather:{value:texture},eyeCloud:{value:0}}
+  const u={...light,windSea:{value:distantWaves()},seconds:{value:0},weather:{value:texture},eyeCloud:{value:0}}
   names.forEach((key,i)=>{if(!u[key])u[key]={value:i<10?new Vector3():0}})
   const C=climate
   const sun=new Vector3()

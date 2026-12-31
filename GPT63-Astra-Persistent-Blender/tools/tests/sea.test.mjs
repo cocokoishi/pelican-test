@@ -56,3 +56,33 @@ test('the foam follows the actual plane section of a rock',async()=>{
   assert.ok(at(128,128)>14)
   assert.ok(at(139,128)>=5)
 })
+
+test('the two distant slope fields have no short common tile, bias or locked phase',async()=>{
+  const {distantWaves}=await import('../../src/air/glitter.js')
+  const n=256
+  const {image:{data}}=distantWaves(n)
+  const sum=new Float64Array(4),energy=new Float64Array(4)
+  const meanSquare=(38.4**2)
+  for(let i=0;i<data.length;i++){
+    const z=data[i]-127.5
+    sum[i%4]+=z
+    energy[i%4]+=z*z
+  }
+  for(let i=0;i<4;i++){
+    assert.ok(Math.abs(sum[i])<.24*n*n)
+    assert.ok(Math.abs(energy[i]/(n*n*meanSquare)-1)<.36)
+  }
+  for(const [i,k] of [[0,0],[1,1],[2,2],[3,3],[0,2],[1,3]]){
+    for(const [x,z] of [[0,0],[0,16],[16,0],[64,0],[0,64],[64,64],[128,128],[0,128],[128,0]]){
+      if(x+z===0&&i===k)continue
+      let corr=0
+      for(let j=0;j<n;j++)for(let h=0;h<n;h++){
+        const a=4*(j*n+h)+i
+        const b=4*(((j+z)%n)*n+((h+x)%n))+k
+        corr+=(data[a]-127.5)*(data[b]-127.5)
+      }
+      corr/=Math.sqrt(energy[i]*energy[k])
+      assert.ok(Math.abs(corr)<.1,'wave repetition at '+[x,z,i,k,corr])
+    }
+  }
+})
