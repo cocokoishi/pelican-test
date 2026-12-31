@@ -7,8 +7,8 @@ import {materialLight} from './pbr.js'
 const {sin,cos,PI,sqrt}=Math
 const segments=72,around=42
 const vertex=`
-varying vec3 world,N;
-varying vec2 surface;
+centroid varying vec3 world,N;
+centroid varying vec2 surface;
 void main(){
   vec4 p=modelMatrix*vec4(position,1.);
   gl_Position=projectionMatrix*viewMatrix*p;
@@ -18,8 +18,8 @@ void main(){
 }
 `
 const fragment=materialLight+`
-varying vec3 world,N;
-varying vec2 surface;
+centroid varying vec3 world,N;
+centroid varying vec2 surface;
 void main(){
   vec3 V=normalize(cameraPosition-world);
   vec3 n=normalize(N);

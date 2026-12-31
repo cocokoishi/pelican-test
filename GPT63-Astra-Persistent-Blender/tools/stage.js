@@ -15,6 +15,7 @@ async function main(){
   const focus=new T.Vector3(0,1.38,0)
   window.shot=({a=0,y=0,d=7,f=26,x=0,h=1.38,z=0,...state}={})=>{
     rig.animate(state)
+    rider.detail(0,state.speed||0,state.frozen)
     rider.plumes.mesh.visible=state.groom!==false
     camera.fov=f
     camera.updateProjectionMatrix()

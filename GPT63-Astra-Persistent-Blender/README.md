@@ -46,3 +46,15 @@
 鹈鹕、车、云、场景与动画均为本项目创作。配乐《The Last Thermal》、风声和拟音由 Sound 为本片生成。`tools/foley.py` 从原始录音剪出铃声、飞轮、掠过声、鸟鸣和鲸声，调整增益并交叉淡化循环接点。内置播放用的 MP3 和时间表。
 
 Three.js 和 meshoptimizer 采用 MIT 许可，见 [THREE-LICENSE.txt](THREE-LICENSE.txt) 和 [MESH-LICENSE.md](MESH-LICENSE.md)。Barlow Condensed 和 Noto Sans CJK 的子集使用 SIL Open Font License，见 [BARLOW-LICENSE.txt](BARLOW-LICENSE.txt) 和 [NOTO-LICENSE.txt](NOTO-LICENSE.txt)。
+
+## 离线逐帧渲染
+
+`tools/cinema/plan.mjs` 记录独立短片的取景与剪辑。每帧运行五个骑行模拟步，画面由网页中的同一套场景绘制。以下命令固定一份渲染页面和镜头数据，先试拍每个镜头的中间帧，再从中断处继续完整拍摄。
+
+```sh
+W=1280 H=720 node tools/cinema/snapshot.mjs .work/picture
+node tools/cinema/render.mjs .work/picture proofs
+node tools/cinema/render.mjs .work/picture
+```
+
+可以把最后一个参数换成镜头名、帧号或范围，例如 `migration 10 40-120:4`。需要在无显卡的 Linux 机器上重建时，可为渲染命令设置 `ANGLE=gles LIBGL_ALWAYS_SOFTWARE=true LP_NUM_THREADS=2`。生成工具会检查当前快照的内容，以及已完成帧的尺寸和文件尾。更改画面后使用新目录。

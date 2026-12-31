@@ -7,8 +7,8 @@ const vertex=`
 attribute vec4 follicle;
 uniform sampler2D wingSections;
 uniform float splay,clock,gust;
-varying vec4 tuft;
-varying vec3 P,N;
+centroid varying vec4 tuft;
+centroid varying vec3 P,N;
 void main(){
   float wing=sign(follicle.x);
   int row=wing>0.?2:0;
@@ -45,8 +45,8 @@ void main(){
 }
 `
 const fragment=materialLight+`
-varying vec4 tuft;
-varying vec3 P,N;
+centroid varying vec4 tuft;
+centroid varying vec3 P,N;
 void main(){
   float w=abs(tuft.x);
   float u=tuft.y;

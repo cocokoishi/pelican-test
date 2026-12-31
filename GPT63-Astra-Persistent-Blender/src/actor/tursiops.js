@@ -5,9 +5,9 @@ import {undulate} from './breach.js'
 import bottlenose from '../../assets/surf.wing'
 
 const skin=materialLight+medium+`
-varying vec3 rest,normalAt,localNormal,world;
-varying vec4 dye;
-varying vec2 grain;
+centroid varying vec3 rest,normalAt,localNormal,world;
+centroid varying vec4 dye;
+centroid varying vec2 grain;
 flat varying int part;
 uniform float markings,unitLength,flight;
 uniform bool openSea;

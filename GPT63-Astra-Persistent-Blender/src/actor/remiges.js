@@ -9,8 +9,8 @@ import {ease,clamp} from '../ride/rail.js'
 
 const vertexShader=`
 attribute vec4 plume,arch;
-varying vec2 vane;
-varying vec3 world,normalFlight;
+centroid varying vec2 vane;
+centroid varying vec3 world,normalFlight;
 flat varying vec4 type;
 void main(){
   // Every blade is a curved, tapered ribbon around its central rachis.
@@ -46,8 +46,8 @@ void main(){
 }
 `
 const edges=`
-varying vec2 vane;
-varying vec3 world,normalFlight;
+centroid varying vec2 vane;
+centroid varying vec3 world,normalFlight;
 flat varying vec4 type;
 void notches(){
   float t=vane.x,w=abs(vane.y);

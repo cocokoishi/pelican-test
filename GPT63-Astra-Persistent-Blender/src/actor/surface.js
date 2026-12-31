@@ -1,3 +1,4 @@
+import {wheelExposure} from './spin.js'
 import {loadDial,cyclometer} from './dial.js'
 import {lensUniforms} from '../render/reflector.js'
 import {optics} from './optics.js'
@@ -50,13 +51,13 @@ mat4 pose(){
 const vertexShader=articulate+`
 vec3 sculpt(){return binding.w==24.?animateLid(position,uv.x):position;}
 attribute vec4 pigment;
-varying vec4 dye;
-varying vec3 norm;
-varying vec3 pos;
-varying vec3 rest;
-varying vec2 grain;
+centroid varying vec4 dye;
+centroid varying vec3 norm;
+centroid varying vec3 pos;
+centroid varying vec3 rest;
+centroid varying vec2 grain;
 flat varying float substance;
-varying vec3 dialEye;
+centroid varying vec3 dialEye;
 void main(){
   mat4 b=pose();
   vec4 p=modelMatrix*b*vec4(sculpt(),1.);
@@ -71,14 +72,16 @@ void main(){
 }
 `
 const fragmentShader=materialLight+materials+face+coachwork+weave+optics+cyclometer+`
-varying vec4 dye;
-varying vec3 norm,pos,rest;
-varying vec2 grain;
+centroid varying vec4 dye;
+centroid varying vec3 norm,pos,rest;
+centroid varying vec2 grain;
 flat varying float substance;
-varying vec3 dialEye;
+centroid varying vec3 dialEye;
 
 void main(){
   int m=int(substance);
+  if(m==40)m=4;
+  if(m==41)m=3;
   vec3 N=normalize(norm),V=normalize(cameraPosition-pos);
   float ao=mix(.16,1.,dye.a);
   float nv=sat(dot(N,V));
@@ -350,9 +353,11 @@ export async function actor(light=studioLight()){
   mesh.frustumCulled=false
   const plumes=groom(model,light,articulate)
   const remiges=flightFeathers(light)
-  mesh.add(plumes.mesh,remiges.mesh)
-  return {...model,mesh,light,plumes,remiges,detail(n){
+  const spin=wheelExposure(model,light)
+  mesh.add(plumes.mesh,remiges.mesh,spin.mesh)
+  return {...model,mesh,light,plumes,remiges,detail(n,speed=0,frozen=false){
     model.detail(n)
+    spin.use(speed,frozen)
     plumes.detail(n===0?1:.258)
   }}
 }

@@ -6,14 +6,15 @@ import struct
 import json
 import time
 from pathlib import Path
-from random import Random
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from studio import *
-from mathutils.bvhtree import BVHTree
+from occlusion import hemisphere
 import bicycle
 
 args=argparse.ArgumentParser()
-args.add_argument('--samples',type=int,default=0)
+lighting=args.add_mutually_exclusive_group()
+lighting.add_argument('--samples',type=int,default=0)
+lighting.add_argument('--reuse-ao',action='store_true')
 args.add_argument('--save',action='store_true')
 args.add_argument('--bike',action='store_true')
 subjects=args.add_mutually_exclusive_group()
@@ -64,23 +65,7 @@ for i,(ob,data) in enumerate(objects):
 log('model',len(verts),'vertices,',len(faces),'faces,',len(JOINTS),'joints')
 ao=[1.0]*len(verts)
 if cfg.samples:
-    tree=BVHTree.FromPolygons(verts,faces,all_triangles=True)
-    rng=Random(42)
-    for i,(p,n) in enumerate(zip(verts,normals)):
-        # Cosine-weighted hemisphere, with a stable per-vertex Cranley shift.
-        T=n.orthogonal().normalized()
-        B=n.cross(T)
-        h=p+n*.0012
-        a=rng.uniform(0,TAU)
-        occlusion=0
-        for j in range(cfg.samples):
-            d=(j+.5)/cfg.samples
-            e=n*sqrt(1-d)+sqrt(d)*(T*cos(a)+B*sin(a))
-            a+=2.39996323
-            ray=tree.ray_cast(h,e,.49)
-            if ray[3] is not None: occlusion+=1-sqrt(ray[3]/.49)
-        ao[i]=clamp(1-occlusion/cfg.samples,.12,1)
-        if i%50000==0:log('AO',i)
+    ao=hemisphere(verts,normals,faces,cfg.samples,directory,prefix,log)
     # One-ring bilateral denoise within, never across, individual pieces.
     weights=[0.0]*len(verts)
     values=[0.0]*len(verts)
@@ -98,6 +83,19 @@ def sn(x):return round(clamp(x,-1,1)*127)
 def pos(x):
     assert abs(x)<3.2,x
     return round(x*10000)
+if cfg.reuse_ao:
+    # Surface or material changes leave occlusion intact. Check every face,
+    # quantized position and normal before borrowing the old byte values.
+    cache=(directory/(prefix+'.raw')).read_bytes()
+    assert len(cache)==20*len(verts)+12*len(faces),'Cached mesh dimensions changed'
+    for i,(p,n) in enumerate(zip(verts,normals)):
+        assert struct.unpack_from('<hhh',cache,i*20)==(pos(p.x),pos(p.z),pos(-p.y)),'Cached position changed'
+        assert struct.unpack_from('<bbb',cache,i*20+8)==(sn(n.x),sn(n.z),sn(-n.y)),'Cached normal changed'
+    for j,face in enumerate(faces):
+        assert struct.unpack_from('<III',cache,len(verts)*20+12*j)==face,'Cached topology changed'
+    ao=[cache[i*20+11]/255 for i in range(len(verts))]
+    log('reused',len(ao),'verified occlusion values')
+
 header={'count':len(verts),'triangles':len(faces),'joints':JOINTS,'materials':MATS,'groups':groups}
 (directory/(prefix+'.json')).write_text(json.dumps(header,ensure_ascii=False,indent=2))
 with (directory/(prefix+'.raw')).open('wb') as f:

@@ -9,10 +9,12 @@ import {ease} from '../ride/rail.js'
 const vertex=`
 uniform highp sampler2D roots;
 uniform float gust,clock;
-varying vec4 dye;
-varying vec3 point;
-varying vec3 softNormal;
-varying vec3 profile;
+// A subpixel barb may cover only one MSAA sample. Keep its pigment and
+// normal inside that triangle even when the pixel centre lies outside it.
+centroid varying vec4 dye;
+centroid varying vec3 point;
+centroid varying vec3 softNormal;
+centroid varying vec3 profile;
 void main(){
   int blade=gl_VertexID/(2*(FIBRE_STEPS+1));
   int u=blade*5;
@@ -70,10 +72,10 @@ void main(){
 `
 
 const fragment=materialLight+`
-varying vec4 dye;
-varying vec3 point;
-varying vec3 softNormal;
-varying vec3 profile;
+centroid varying vec4 dye;
+centroid varying vec3 point;
+centroid varying vec3 softNormal;
+centroid varying vec3 profile;
 void main(){
   vec3 N=normalize(softNormal);
   vec3 V=normalize(cameraPosition-point);

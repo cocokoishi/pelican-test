@@ -8,9 +8,9 @@ import aircraft from '../../assets/cirrus.wing'
 
 const fragmentShader=materialLight+medium+`
 uniform float livery,unitLength,spinning;
-varying vec3 rest,normalAt,localNormal,world;
-varying vec4 dye;
-varying vec2 grain;
+centroid varying vec3 rest,normalAt,localNormal,world;
+centroid varying vec4 dye;
+centroid varying vec2 grain;
 flat varying int part;
 float mark(float x,float width,float px){
   return 1.-smoothstep(width-.51*px,width+.51*px,abs(x));

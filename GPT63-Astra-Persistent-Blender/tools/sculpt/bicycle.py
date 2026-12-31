@@ -62,8 +62,8 @@ def wheels():
             b=a+(.53 if j%4<2 else -.53)
             e=p+.036*V((cos(b),sin(b),0))+Z*(.049*s)
             f=p+.384*V((cos(a),sin(a),0))
-            rod(e,f,.00165,silver,'chrome',5,bevel=0)
-            rod(f,f.lerp(e,.047),.0032,gilt,'brass',6,bevel=0)
+            rod(e,f,.00165,silver,'spoke',5,bevel=0)
+            rod(f,f.lerp(e,.047),.0032,gilt,'nipple',6,bevel=0)
 
 def lug(a,b,r=.032,mid=paint,trim=True):
     d=(b-a).normalized()

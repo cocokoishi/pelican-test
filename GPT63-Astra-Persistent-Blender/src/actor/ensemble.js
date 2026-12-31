@@ -14,9 +14,9 @@ mat4 skin(){
 `
 const vertexShader=pose+`
 attribute vec4 pigment;
-varying vec3 rest,normalAt,localNormal,world;
-varying vec4 dye;
-varying vec2 grain;
+centroid varying vec3 rest,normalAt,localNormal,world;
+centroid varying vec4 dye;
+centroid varying vec2 grain;
 flat varying int part;
 void main(){
   mat4 s=modelMatrix*skin();

@@ -103,7 +103,7 @@ export async function createScene(canvas,rail,renderOptions={}){
     lamp.update(f,pip.bone.steer,graded)
     pip.mesh.position.copy(f.p)
     pip.mesh.quaternion.copy(f.q)
-    pip.detail(lod)
+    pip.detail(lod,a.speed,frozen||a.mild)
     pod.update(cam,a,lod)
     squad.update(cam,a,lod)
     surf.update(cam,a,lod,canvas.height)

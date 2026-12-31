@@ -6,9 +6,9 @@ import pod from '../../assets/humpback.wing'
 
 const fragmentShader=materialLight+medium+`
 uniform float markings,unitLength;
-varying vec3 rest,normalAt,localNormal,world;
-varying vec4 dye;
-varying vec2 grain;
+centroid varying vec3 rest,normalAt,localNormal,world;
+centroid varying vec4 dye;
+centroid varying vec2 grain;
 flat varying int part;
 void main(){
   vec3 N=normalize(normalAt),V=normalize(cameraPosition-world);
