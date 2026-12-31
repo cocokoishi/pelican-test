@@ -73,7 +73,7 @@ Three.js 和 meshoptimizer 均使用 MIT 许可。数字和英文标志使用 Ba
 
 ## 展翼
 
-`src/actor/wing.js` 负责肩、肘、腕和手部的转动。`src/actor/remiges.js` 将每一排飞羽和覆羽附着在动态翼骨上。羽毛的轮廓和黑白分区参考了 [Birds in Flight 的白鹈鹕飞行照片](https://birds-in-flight.net/wp-content/uploads/2017/04/BIF1767_MPU_I1Q3098_04012015_gwpelican-AD_eth_lake-chamo.jpg)。照片没有打包进 HTML。
+`src/actor/wing.js` 负责肩、肘、腕和手部的转动。`src/actor/remiges.js` 将每一排飞羽和覆羽附着在动态翼骨上。`src/actor/mantle.js` 按肩、肘、腕和翼端的位置生成弯曲的翼面。双翼共 68 根长飞羽、上下两面各六排覆羽和 44,608 根前缘细羽，共用同一套翼面截面。羽毛的轮廓和黑白分区参考了 [Birds in Flight 的白鹈鹕飞行照片](https://birds-in-flight.net/wp-content/uploads/2017/04/BIF1767_MPU_I1Q3098_04012015_gwpelican-AD_eth_lake-chamo.jpg)。照片没有打包进 HTML。
 
 ## 云海中的座头鲸
 

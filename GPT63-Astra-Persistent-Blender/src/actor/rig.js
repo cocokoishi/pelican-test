@@ -115,7 +115,9 @@ export function makeRig(bones,light,feathers=null){
         -tuck+.012*cadence+.015*sin(t*2.47),null,0,lift,0)
     rotate(bones.tail,rump,.054*turn,.06*sin(t*3.7)+.143*turn,
         .031*cos(t*5.21)+.075*sin(t*2.81),bones.chest)
+    const scanFlight=ease(.16,.95,open)*ease(.08,.58,turn)
     const scanning=sin(t*1.1)*.082+sin(t*2.43)*.031+turn*.32+look*.277+bell*.32
+      -scanFlight*(.318*turn+.243+.049*sin(.887*t))
     const nod=.035*sin(t*2.24-.27)+.012*cos(angle*2)+.024*sin(t*4.48)-pitch*.082
     rotate(bones.head,pivot,-.083*turn+.035*sin(t*1.39),-scanning,
       tuck*.74+nod+.032+bell*.09,bones.chest,0,-.027*effort+.009*cadence,0)
@@ -133,6 +135,7 @@ export function makeRig(bones,light,feathers=null){
     for(let i=0;i<2;i++){
       wings[i].advance(open,t,turn,stroke)
       hands[i].move(open,pressure,strike,wings[i].beat,wind)
+      wings[i].foldIn(open)
     }
     light?.jointRows?.write()
     if(feathers)feathers.pose(wings,open,t)

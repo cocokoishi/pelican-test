@@ -137,7 +137,7 @@ export function director(rail){
     cam.updateProjectionMatrix()
     const size=Math.max(viewHeight,(3.38+3.65*a.open)/Math.max(.34,cam.aspect))
     const tan=Math.tan(fov*rad*.5),distance=size/(2*tan)
-    focus.copy(f.p).addScaledVector(f.y,1.216+.026*motion*Math.sin(.99*t)).addScaledVector(f.x,lead)
+    focus.copy(f.p).addScaledVector(f.y,1.216+.026*motion*Math.sin(.99*t)+.118*a.open).addScaledVector(f.x,lead)
     up.copy(f.y)
     front.copy(f.x)
     cross.copy(f.z)
@@ -158,15 +158,17 @@ export function director(rail){
     cam.rotateZ(roll)
     const safe=framing(f,distance,tan)
     let travel=safe
-    if(a.open>.02){
-      for(const z of [-1,1])for(const x of [-1.27,.55])for(const y of [1.31,2.67]){
+    if(a.open>0){
+      const ceiling=2.842+1.171*a.stroke
+      for(const z of [-1,1])for(const x of [-1.166,.439])for(const y of [.84-.35*a.stroke,ceiling]){
         delta.subVectors(f.p,focus).addScaledVector(f.x,x).addScaledVector(f.y,y)
-             .addScaledVector(f.z,z*(.322+2.643*a.open))
+             .addScaledVector(f.z,z*(.332+2.47*a.open))
         const h=delta.dot(vertical)
         const width=Math.abs(delta.dot(right))/.917/cam.aspect
         travel=Math.max(travel,Math.max(width,h/(h>0?.833:-.71))/tan+delta.dot(back))
       }
     }
+    travel=safe+(travel-safe)*ease(0,.873,a.open)
     const wanted=travel*input.zoom
     const distanceToEye=arrival?arrival(a.s,focus,offset,wanted):wanted
     if(distanceToEye<Math.min(travel,wanted)){

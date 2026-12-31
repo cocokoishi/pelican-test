@@ -138,3 +138,50 @@ test('the running lights and approach consoles keep the landing corridor open',a
     }
   }
 })
+
+test('the upper and lower coverts remain attached to the changing wing section',()=>{
+  const frame=new Matrix4(),root=new Vector3(),surface=new Vector3()
+  for(let j=0;j<=15;j++){
+    const open=.101+.899*j/15
+    rig.animate({open,time:2.387+j*.362,stroke:.939,wind:1,turn:Math.cos(j)})
+    const {geometry}=fan.back.mesh
+    assert.ok(geometry.attributes.position.array.every(Number.isFinite))
+    assert.ok(geometry.attributes.normal.array.every(Number.isFinite))
+    assert.ok(fan.mesh.geometry.attributes.arch.array.every(Number.isFinite))
+    for(let i=0;i<fan.count;i++){
+      const f=fan.feathers[i]
+      fan.mesh.getMatrixAt(i,frame)
+      root.setFromMatrixPosition(frame)
+      const wing=fan.back.sections[f.s]
+      if(f.layer){
+        wing.surface(surface,f.u,f.start,f.sign)
+        assert.ok(root.distanceTo(surface)<.015)
+      }else{
+        wing.surface(surface,f.u,.361,0)
+        assert.ok(root.distanceTo(surface)<1e-6)
+      }
+    }
+  }
+})
+
+test('the dolly eases through the first lift and the last fold',()=>{
+  const d=director(rail),offset=new Vector3(),last=new Vector3()
+  const inverse=ride.here.q.clone()
+  for(const aspect of [21/9,16/9,1,390/844]){
+    d.cam.aspect=aspect
+    for(const {from,to} of crossings)for(const start of [from-28,to+20]){
+      for(let mode=0;mode<3;mode++){
+        d.input.mode=mode
+        for(let step=0;step<=180;step++){
+          ride.seek(start+step*.05)
+          d.reset()
+          const f=ride.here
+          const cam=d.update(ride.state,f,0)
+          offset.subVectors(cam.position,f.p).applyQuaternion(inverse.copy(f.q).invert())
+          if(step)assert.ok(offset.distanceTo(last)<.052,'jump at '+ride.state.s)
+          last.copy(offset)
+        }
+      }
+    }
+  }
+})

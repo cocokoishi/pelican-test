@@ -34,7 +34,39 @@ export function pinion(side,bones){
     const offset=matrix.elements
     offset[12]+=center.x-point.x;offset[13]+=center.y-point.y;offset[14]+=center.z-point.z
   }
-  const rig={upper,mantle,secondaries,fore,hand,s,shoulder,elbow,wrist,tip,beat:0,lift:0,spread:0,advance}
+  const rig={upper,mantle,secondaries,fore,hand,s,shoulder,elbow,wrist,tip,beat:0,lift:0,spread:0,advance,foldIn}
+  // The short closed coverts settle under the new rows. Keep the live
+  // joint centres above for the leading edge, fan, and shoulder feathers.
+  const fingers=['palm','arch','hook','clasp'].map(key=>bones[key+side])
+  if(s>0)fingers.push(bones.alula)
+  function flattenInto(m,p,amount,ratio){
+    if(!amount)return
+    const e=m.elements,scale=1-(1-ratio)*amount
+    const drift=amount*(1-ratio)
+    e[12]=scale*e[12]+drift*p.x
+    e[13]=scale*e[13]+drift*p.y
+    e[14]=scale*e[14]+drift*p.z
+    for(let j=0;j<12;j++)e[j]*=scale
+  }
+  function foldIn(open){
+    if(open<.272)return
+    const base=ease(.272,.596,open),joint=ease(.311,.6,open)
+    center.lerpVectors(shoulder,elbow,.41)
+    center.x-=.063
+    flattenInto(upper,center,base,.239)
+    center.copy(elbow)
+    center.x-=.049
+    flattenInto(mantle,center,base,.161)
+    center.x-=.158
+    flattenInto(secondaries,center,base,.128)
+    center.lerpVectors(elbow,wrist,.68)
+    center.x-=.154
+    flattenInto(fore,center,joint,.146)
+    const tuck=ease(.282,.624,open)
+    center.lerpVectors(wrist,tip,.612)
+    center.x-=.137
+    for(const finger of fingers)flattenInto(finger,center,tuck,.108)
+  }
   function advance(open,time,turn,stroke){
     shoulder.copy(S).applyMatrix4(bones.chest)
     if(open<=0){
