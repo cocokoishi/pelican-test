@@ -1,3 +1,4 @@
+import {coachwork,loadInk} from './coachwork.js'
 import {chainSkin,driveTexture} from './transmission.js'
 import {face,lids} from './face.js'
 import {terrainUniforms} from '../render/terrain-shade.js'
@@ -44,7 +45,7 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*p;
 }
 `
-const fragmentShader=materialLight+materials+face+`
+const fragmentShader=materialLight+materials+face+coachwork+`
 varying vec4 dye;
 varying vec3 norm,pos,rest;
 varying vec2 grain;
@@ -97,6 +98,8 @@ void main(){
       vec3 eyeSkin=pbr(linearize(base),N,V,max(.866,ao),shade,.0,.568,.511,0.);
       lit=mix(lit,eyeSkin,patchMask);
     }
+  }else if(m==32){
+    lit=lampGlass(rest,N,V,ao,shade);
   }else if(m==12){
     lit=linearize(base)*mix(1.34,3.741,lamp);
   }else{
@@ -214,9 +217,11 @@ void main(){
       coat=.727;
       metal=.518;
       ao=max(ao,.776);
-    }else if(m==6||m==5){
+    }else if(m==33||m==34){
+      base=rubber(rest,pos,N,crisp,m,base,rough);
+    }else if(m==6||m==5||m==36){
       float hide=noise(rest*221.);
-      if(m==6){
+      if(m==6||m==36){
         vec3 detail;float r;
         vec3 leather=outcrop(rest*4.46,N,9.,detail,r);
         base*=vec3(.779)+.817*leather;
@@ -224,8 +229,15 @@ void main(){
       }
       base*=.901+.179*hide;
       N=normalize(N+fine*.109*crisp);
-      rough=m==6?.471:.786;
-      coat=m==6?.071:0.;
+      rough=m==5?.786:.492;
+      coat=m==5?.0:.066;
+      if(m==36){
+        vec2 hole=fract(grain*vec2(73.,23.))-.5;
+        float d=1.-smoothstep(.129,.217,length(hole));
+        float f=1.-smoothstep(.1,.511,fwidth(grain.x)*73.);
+        base*=1.-.677*d*f;
+        N=emboss(pos,N,-d*.0017,f);
+      }
     }else if(m==7||m==8||m==15){
       float threads=noise(rest*535.);
       float weave=noise(rest*89.);
@@ -239,9 +251,16 @@ void main(){
       wax=.431;
       ao=max(.461,ao);
     }else{
-      rough=.223+fine.g*.041;
-      metal=.164;
-      coat=.731;
+      if(m==35)base=inscription(rest,base);
+      float grit=noise(rest*476.);
+      float soot=noise(rest*49.);
+      float dust=smoothstep(.776,.993,grit*.579+soot*.563);
+      base*=.953+.086*soot;
+      base=mix(base,vec3(.471,.309,.167),.261*dust*crisp);
+      rough=.19+.081*soot+.112*dust;
+      metal=.129;
+      N=normalize(N+fine*.021*crisp);
+      coat=.539;
     }
     lit=pbr(linearize(base),N,V,ao,shade,metal,rough,wax,coat);
     if(m==23||m==10){
@@ -270,8 +289,8 @@ export function studioLight(){
   }
 }
 export async function actor(light=studioLight()){
-  const [model,domes,atlas]=await Promise.all([unpack(),loadDomes(),library()])
-  Object.assign(light,domes,atlas,{weather:{value:weatherMap()}})
+  const [model,domes,atlas,ink]=await Promise.all([unpack(),loadDomes(),library(),loadInk()])
+  Object.assign(light,domes,atlas,ink,{weather:{value:weatherMap()}})
   aimSky(light)
   const material=new ShaderMaterial({
     uniforms:{joints:{value:model.palette},...light},

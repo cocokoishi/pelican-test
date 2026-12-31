@@ -8,7 +8,7 @@ front=V((.775,R,0))
 crank=V((-.118,.428,0))
 seat=V((-.338,1.063,0))
 top=V((.528,1.043,0))
-bottom=V((.586,.862,0))
+bottom=V((.548,.964,0))
 head=V((.485,1.177,0))
 saddle=V((-.377,1.178,0))
 HUB=(.645,1.243)
@@ -32,21 +32,31 @@ def pedal(s,angle=bind_angle):
 def wheels():
     for name,p in [('Front',front),('Rear',rear)]:
         section(name+' • beaded tyre',name.lower())
-        hoop(p,.427,.033,0x152030,'tyre',n=16,k=112,flat=.92)
+        hoop(p,.427,.033,0x232426,'tread',n=27,k=168,flat=.928)
         hoop(p,.395,.014,steel,'rim',n=10,k=100,flat=1.6)
         hoop(p,.382,.004,silver,'chrome',n=6,k=96,flat=3.9)
         for s in [-1,1]:
-            hoop(p+Z*(s*.0215),.408,.014,0xf7d495,'tyre',n=9,k=104,flat=.60)
-            hoop(p+Z*(s*.030),.423,.0024,cream,'paint',n=5,k=104)
+            hoop(p+Z*(s*.0215),.408,.014,0xdfb577,'gum',n=16,k=158,flat=.606)
+            hoop(p+Z*(s*.030),.423,.00182,cream,'paint',n=6,k=143)
             hoop(p+Z*(s*.0221),.397,.003,silver,'chrome',n=6,k=100)
             # Offset valve and counterweight.
-            if s==1:rod(p+Y*.35,p+Y*.388,.0047,gold,'brass',8)
+            if s==1:
+                rod(p+Y*.336,p+Y*.388,.0047,gold,'brass',9)
+                disc(p+Y*.344,Y,.0056,.0169,coal,'tyre',9)
+                disc(p+Y*.379,Y,.008,.0098,silver,'chrome',8)
+                for i in range(3):
+                    hoop(p+Y*(.359+.0044*i),.00456,.0009,steel,'chrome',axis=Y,k=11,n=4)
         section(name+' • spoke lacing')
         disc(p,Z,.031,.123,silver,'chrome',24)
         disc(p,Z,.021,.168,steel,'chrome',16)
         for s in [-1,1]:
             disc(p+s*.048*Z,Z,.045,.01,gold,'brass',24)
             disc(p+s*.061*Z,Z,.029,.015,silver,'chrome',12)
+            hoop(p+s*.052*Z,.042,.0025,silver,'chrome',n=5,k=26)
+            for j in range(14):
+                angle=(j+.5)*TAU/14
+                q=p+Z*.054*s+V((.033*cos(angle),.033*sin(angle),0))
+                bead(q,.0036,0x56382b,'chrome',n=6)
         for j in range(28):
             a=TAU*(j+.5)/28;s=1 if j%2 else -1
             b=a+(.53 if j%4<2 else -.53)
@@ -80,26 +90,25 @@ def chassis():
             rod(a.lerp(b,.12)+n*.011+Z*s*(r-.003),a.lerp(b,.88)+n*.011+Z*s*(r-.003),
                 .00155,gilt,'brass',5,bevel=0)
     d=(bottom-crank).normalized()
-    band=crank.lerp(bottom,.53)
-    for gap,l,color in [(0,.26,cream),(.152,.009,cream),(-.152,.009,cream)]:
-        disc(band+d*gap,d,.0389,l,color,'paint',20,bevel=.012)
-    # Recessed brass dart on either side of the down tube.
-    for s in [-1,1]:
-        u=V((-d.y,d.x,0))
-        a=band+s*.039*Z
-        for j in range(-1,2):
-            c=a+j*.054*d
-            for sign in [-1,1]:
-                rod(c-.022*d+u*.018*sign-Z*(s*.003),c+.013*d,.005,paint,'paint',6)
+    band=crank.lerp(bottom,.542)
+    disc(band,d,.0391,.324,cream,'transfer',32,bevel=.013)
+    for side in [-1,1]:
+        for gap,l,color in [(.166,.006,red),(.173,.007,gilt),(.182,.004,cream),(.198,.011,cream)]:
+            disc(band+side*d*gap,d,.0393,l,color,'brass' if color==gilt else 'paint',26,bevel=.006)
     for s in [-1,1]:
         end=rear+s*.072*Z
         disc(end,Z,.042,.015,red,'paint',14)
         tube([end,rear+V((.15,-.01,.079*s)),crank+V((-.18,0,.066*s)),crank+Z*.045*s],
             lambda u:.016+.008*u,paint,n=10,steps=3)
-        rod(end,seat+Z*(.026*s),(.012,.0195),paint,'paint',12)
+        rod(end,seat+Z*(.034*s),(.012,.0195),paint,'paint',12)
         for hub in [front,rear]:
+            if hub==front:section('Swift • fork washers','steer')
+            else:section('Swift • rear washers','root')
             disc(hub+Z*s*.086,Z,.023,.022,gold,'brass',6)
             disc(hub+Z*s*.098,Z,.012,.008,silver,'chrome',8)
+            hoop(hub+Z*s*.091,.021,.0028,silver,'chrome',k=21,n=6)
+            disc(hub+Z*s*.103,Z,.0073,.004,coal,'chrome',6)
+        section('Swift • double diamond','root')
     section('Swift • crown and fork','steer')
     direction=(head-bottom).normalized()
     rod(top,head,.025,silver,'chrome',16)
@@ -108,7 +117,7 @@ def chassis():
     for s in [-1,1]:
         end=front+s*.071*Z
         disc(end,Z,.031,.016,red,'paint',14)
-        tube([bottom-direction*.018,bottom+V((.024,-.077,.066*s)),(.68,.569,.071*s),
+        tube([bottom-direction*.018,bottom+V((.024,-.077,.066*s)),(.684,.574,.071*s),
              (.73,.488,.071*s),end],lambda u:.028-.012*u,paint,n=14,steps=4,wide=Z,flatten=1.15)
         rod(bottom+Z*.067*s+V((.024,-.078,0)),bottom+Z*.068*s+V((.035,-.111,0)),.0285,gold,'brass',14)
     disc(bottom+V((.008,-.033,0)),Z,.039,.139,gold,'brass',14)
@@ -136,11 +145,11 @@ def cockpit():
         bar=[center+Z*.19*s,(.656,1.243,.261*s),(.706,1.224,.298*s),
              (.764,1.193,.307*s),(.786,1.127,.308*s),(.748,1.065,.31*s),(.59,1.042,.316*s)]
         tube(bar,.021,silver,'chrome',n=12,steps=6)
-        tube(bar[1:],.030,honey,'leather',n=12,steps=6)
+        tube(bar[1:],.030,honey,'tape',n=19,steps=12)
         # Staggered leather wrapping and fluted brass end plugs.
         pts=path(bar[1:],40)
         for i in range(1,39,2):
-            hoop(pts[i],.0299,.00185,brown,'leather',axis=pts[i+1]-pts[i-1],n=4,k=12)
+            hoop(pts[i],.0301,.00127,brown,'leather',axis=pts[i+1]-pts[i-1],n=5,k=18)
         disc(pts[-1],pts[-1]-pts[-2],.032,.014,gold,'brass',n=16)
         disc(pts[-1]-.008*X,X,.021,.004,0x233448,'leather')
         # Hood and brake lever.
@@ -151,30 +160,82 @@ def cockpit():
         route=[(.775,1.224,.289*s),(.86,1.26,.198*s),(.91,1.15,.129*s),
            (.79,.996,.074*s),(.58,.98,.075*s)]
         if s<0:
-            route+=[(.34,1.015,.054*s),(-.277,1.04,.044*s),(-.56,.795,.065*s)]
-        else: route+=[(.563,.886,.073),(.609,.844,.067)]
+            route+=[(.34,1.015,.054*s),(-.277,1.04,.044*s),(-.431,.938,.079*s)]
+        else: route+=[(.564,.963,.096),(.591,.979,.105)]
         tube(route,.0048,coal,'tyre',n=6,steps=6,
              bone=lambda p,u,v:('root','steer',smooth(.137,.726,p.x)))
-    section('Swift • bell and headlight')
+    section('Swift • turned bell','steer')
     bell=V((.638,1.288,.147))
-    disc(bell-Y*.02,Y,.016,.049,steel,'chrome')
+    disc(bell-Y*.027,Y,.015,.059,steel,'chrome')
+    hoop((.638,1.244,.147),.026,.0047,gold,'brass',k=27,n=7)
     disc(bell,Y,.051,.016,coal,'paint')
-    oval(bell+Y*.01,(.052,.034,.052),gold,'brass',n=18,k=9)
+    hoop(bell+Y*.008,.051,.0036,gilt,'brass',axis=Y,k=38,n=6)
+    oval(bell+Y*.01,(.052,.034,.052),gold,'brass',n=30,k=17)
+    for h in [.019,.024]:
+        R=.052*sqrt(1-((h-.01)/.034)**2)
+        hoop(bell+Y*h,R,.00078,honey,'brass',axis=Y,k=42,n=5)
     bead(bell+Y*.042,.009,steel,'chrome')
-    rod(bell+.014*Y,bell-.08*X,.007,steel,'chrome',7)
-    bead(bell-.08*X,.014,coal,'tyre')
-    lamp=V((.762,.998,0))
-    rod((.58,.857,0),lamp,.012,silver,'chrome')
-    oval(lamp,(.112,.079,.079),red,'paint',n=24,k=12)
-    disc(lamp+.057*X,X,.075,.026,gold,'brass',24)
-    oval(lamp+.083*X,(.041,.066,.066),0xffe7a6,'light',n=24,k=12)
-    hoop(lamp+.071*X,.066,.006,gilt,'brass',axis=X,k=26)
-    for p in (V((.605,.829,0)),V((-.546,.776,0))):
-        section('Swift • calipers','steer' if p.x>0 else 'root')
-        disc(p,Z,.022,.172,steel,'chrome',12)
+    section('Swift • sprung striker','striker')
+    rod(bell-.021*Y,bell-.083*X-.018*Y,.0053,steel,'chrome',7)
+    rod(bell-.083*X-.018*Y,bell-.081*X+.012*Y,.0041,silver,'chrome',7)
+    bead(bell-.081*X+.012*Y,.0128,0x554231,'brass',n=14)
+    rod(bell-.076*X-.015*Y,bell-.129*X-.014*Y,.0052,gilt,'brass',6)
+    oval(bell-.129*X-.014*Y,(.016,.0056,.013),coal,'tyre',n=12,k=6)
+    section('Swift • parabolic headlight','steer')
+    lamp=V((.762,1.035,0))
+    for s in [-1,1]:
+        arm=lamp+V((-.032,-.006,.069*s))
+        tube([(.559,.966,.034*s),(.628,.984,.069*s),(.681,1.009,.077*s),arm],
+             .0071,silver,'chrome',steps=5,n=9,wide=Z,flatten=1.42)
+        disc(arm,Z,.014,.014,gold,'brass',12)
+        disc(arm+s*.009*Z,Z,.0091,.009,silver,'chrome',6)
+    loft('x',[(.636,1.035,0,.009,.009),(.646,1.035,0,.026,.026),
+        (.673,1.035,0,.046,.046),(.704,1.035,0,.066,.066),(.745,1.035,0,.078,.078),
+        (.787,1.035,0,.079,.079),(.812,1.035,0,.077,.077),(.824,1.035,0,.071,.071)],
+        lambda p,u,v:tint(0x671b1c,0xb62618,smooth(.0,.733,u)),'paint',n=42,steps=4)
+    for x,r,w,metal,c in [(.741,.077,.0027,'brass',gold),(.778,.079,.0017,'paint',cream),
+          (.803,.078,.0053,'brass',gold),(.815,.0758,.0063,'brass',gilt),
+          (.824,.073,.008,'chrome',silver),(.832,.069,.0036,'tyre',coal)]:
+        hoop((x,1.035,0),r,w,c,metal,axis=X,k=52,n=9)
+    # The shader simulates the ridged glass and a recessed filament.
+    loft('x',[(.822,1.035,0,.071,.071),(.831,1.035,0,.069,.069),
+        (.843,1.035,0,.059,.059),(.848,1.035,0,.041,.041),(.852,1.035,0,.024,.024),
+        (.853,1.035,0,.006,.006),(.8531,1.035,0,.001,.001)],0xffdda1,
+        'headlamp',n=52,steps=4)
+    for i in range(6):
+        angle=TAU*i/6
+        q=V((.824,1.035+.074*cos(angle),.074*sin(angle)))
+        disc(q,X,.0039,.019,gold,'brass',9)
+    tube([(.574,.947,.049),(.611,.947,.063),(.686,.963,.061),(.733,.987,.048)],.0037,coal,'tyre',n=7,steps=5)
+    for wheel,out in [(front,1),(rear,-1)]:
+        up=(bottom-front).normalized() if out>0 else (seat-rear).normalized()
+        tangent=V((up.y,-up.x,0))*out
+        section('Swift • wheel brake '+('front' if out>0 else 'rear'),'steer' if out>0 else 'root')
+        # The bridge is above the tread. Only the two pads reach in to the rim.
+        pivot=wheel+up*.514+tangent*.041
+        disc(pivot,Z,.017,.147,steel,'chrome',16)
+        rod(pivot,pivot-.053*tangent,.012,steel,'chrome',9)
         for s in [-1,1]:
-            disc(p+Z*s*.079,Z,.019,.023,gold,'brass',10)
-            rod(p+Z*s*.079,p+V((-.021,.012,.049*s)),.013,steel,'chrome',9)
+            side=Z*s
+            pad=wheel+up*.388+tangent*.026+side*.034
+            disc(pivot+side*.069,Z,.016,.021,gold,'brass',14)
+            disc(pivot+side*.082,Z,.0086,.008,steel,'chrome',6)
+            cable=pivot+side*.082+up*.047
+            tube([cable,pivot+side*.068,pivot+side*.065-up*.025+tangent*.006,
+                  pad+up*.041+side*.022,pad+side*.017],
+                  lambda t:.0088+.0039*sin(pi*t),silver,'chrome',n=9,steps=4,wide=Z,flatten=1.35)
+            disc(pad+side*.007,Z,.014,.023,0x493328,'brass',10)
+            disc(pad+side*.021,Z,.008,.01,0x8e8e86,'chrome',6)
+            rod(pad-side*.004-tangent*.029,pad-side*.004+tangent*.028,.008,coal,'tyre',8)
+            disc(cable,Z,.011,.017,gold,'brass',9)
+        bend=pivot+up*.047
+        rod(bend-.082*Z,bend+.082*Z,.0028,steel,'chrome',5)
+        q=bend+Z*(.082*out)
+        if out==1:
+            controls=[(.591,.979,.105),(.617,1.006,.095),q]
+        else:
+            controls=[(-.431,.938,-.079),(-.485,.95,-.071),q]
+        tube(controls,.004,coal,'tyre',n=6,steps=4)
 
 def drive():
     section('Swift • bottom bracket','root')
@@ -184,12 +245,12 @@ def drive():
     for p,r,bone,count in [(crank,big,'crank',chain.teeth),(rear,small,'cog',chain.rear_teeth)]:
         section('Swift • '+bone,bone)
         a=p+Z*.098
-        hoop(a,r-.012,.012,gold,'brass',n=8,k=64 if r==big else 32,flat=.56)
+        hoop(a,r-.013,.0082,gold,'brass',n=10,k=87 if r==big else 42,flat=.68)
         hoop(a,r-.025,.004,silver,'chrome',n=6,k=60 if r==big else 24)
         for j in range(count):
             t=TAU*j/count+(chain.front_clock if r==big else chain.rear_clock)
             d=V((cos(t),sin(t),0))
-            rod(a+d*(r-.008),a+d*(r+.007),(.0066,.0037),silver,'chrome',5,bevel=0)
+            rod(a+d*(r-.008),a+d*(r+.007),(.0068,.0033),silver,'chrome',7,bevel=0)
         if r==big:
             for j in range(5):
                 t=TAU*j/5+bind_angle
@@ -198,7 +259,11 @@ def drive():
                 disc(a+d*(r-.028),Z,.009,.039,gilt,'brass',8)
                 disc(a+d*(r-.028)+Z*.021,Z,.004,.004,coal,'chrome',6)
         else:
-            disc(a,Z,.033,.015,silver,'chrome')
+            disc(a,Z,.0306,.015,steel,'chrome',27)
+            disc(a+Z*.009,Z,.023,.0095,0xa59b82,'chrome',12)
+            disc(a+Z*.016,Z,.014,.007,gold,'brass',6)
+            disc(a+Z*.021,Z,.0067,.0063,coal,'tyre',6)
+            hoop(a+Z*.012,.022,.0022,coal,'chrome',k=24,n=5)
     for s,side in [(1,'R'),(-1,'L')]:
         section('Swift • crank '+side,'crank')
         start=crank+Z*.119*s

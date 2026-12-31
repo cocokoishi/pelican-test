@@ -8,7 +8,8 @@ const q=new Quaternion(),euler=new Euler(),tmp=new Vector3(),tmp2=new Vector3()
 const AXLE=v(-.118,.428,0),SADDLE=v(-.337,1.19,0)
 const REAR=v(-.775,.46,0),FRONT=v(.775,.46,0),ANKLE=v(-.082,.105,0)
 const BIND=crankRest
-const headset=v(.586,.862,0),rake=v(.485-.586,1.177-.862,0).normalize()
+const hammer=v(.638,1.267,.147)
+const headset=v(.548,.964,0),rake=v(.485-.548,1.177-.964,0).normalize()
 const pivot=v(.077,2.069,0),mandible=v(.137,2.446,0)
 const crest=v(.104,2.57,0),rump=v(-.50,1.55,0)
 const vec=v(0,0,0),p=v(0,0,0)
@@ -127,6 +128,8 @@ export function makeRig(bones,light){
     bones.steer.makeRotationAxis(rake,yaw)
     tmp.copy(headset).applyMatrix4(bones.steer)
     bones.steer.setPosition(tmp.subVectors(headset,tmp))
+    rotate(bones.striker,hammer,0,0,-.421*bell+.051*bell*sin(34.*t),bones.steer)
+    if(light?.strike)light.strike.value=bell
     rotate(bones.front,FRONT,0,0,-distance/.46,bones.steer)
     rotate(bones.rear,REAR,0,0,-distance/.46)
     rotate(bones.cog,REAR,0,0,(angle-BIND)*gear)
