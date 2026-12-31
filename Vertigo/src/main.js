@@ -1,3 +1,6 @@
+import {aviation} from './world/aeronauts.js'
+import {workshop} from './world/workshop.js'
+import {port} from './world/port.js'
 import {Scene,WebGLRenderer} from 'three'
 import {actor} from './actor/surface.js'
 import {makeRig} from './actor/rig.js'
@@ -18,6 +21,11 @@ async function launch(){
   const rig=makeRig(pip.bone,pip.light)
   const clock=climateClock(rail,pip.light,weatherMap())
   const u=clock.u
+  const work=workshop(u)
+  port(work)
+  aviation(work)
+  work.build()
+  scene.add(work.group)
   const deck=viaduct(rail,u)
   const cloud=await clouds(u)
   scene.add(pip.mesh,deck.mesh,cloud.mesh,sky(u))
@@ -36,6 +44,7 @@ async function launch(){
     rig.animate(a)
     pip.mesh.position.copy(f.p)
     pip.mesh.quaternion.copy(f.q)
+    work.update(cam,a.s,a.time)
     deck.update(cam,a.s)
     cloud.update(cam)
     renderer.render(scene,cam)
