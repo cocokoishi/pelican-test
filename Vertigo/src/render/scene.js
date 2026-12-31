@@ -1,3 +1,6 @@
+import {ternFlocks,leapers} from '../world/flight.js'
+import {coast} from '../world/coast.js'
+import {oceanSurface} from '../world/water.js'
 import {Scene,WebGLRenderer,Vector2} from 'three'
 import {actor,articulate} from '../actor/surface.js'
 import {makeRig} from '../actor/rig.js'
@@ -24,10 +27,13 @@ export async function createScene(canvas,rail,renderOptions={}){
   const work=workshop(u)
   port(work)
   aviation(work)
+  const sea=oceanSurface(u,coast(work,rail))
+  ternFlocks(work,rail)
+  leapers(work,rail)
   work.build()
   const deck=viaduct(rail,u)
   const cloud=await clouds(u)
-  scene.add(work.group,pip.mesh,deck.mesh,cloud.mesh,sky(u))
+  scene.add(work.group,sea.mesh,pip.mesh,deck.mesh,cloud.mesh,sky(u))
   renderer.info.autoReset=false
   function resize(w,h){
     renderer.setSize(Math.round(w),Math.round(h),false)
@@ -39,11 +45,12 @@ export async function createScene(canvas,rail,renderOptions={}){
     pip.mesh.position.copy(f.p)
     pip.mesh.quaternion.copy(f.q)
     pip.detail(lod)
-    work.update(cam,a.s,a.time)
     deck.update(cam,a.s)
-    cloud.update(cam)
     renderer.info.reset()
     cast(renderer,f,shadow)
+    sea.update(renderer,cam,scene,work,cloud,a,graded,pip)
+    work.update(cam,a.s,a.time)
+    cloud.update(cam)
     print.draw(scene,cam,a,f,graded,frozen)
     return renderer.info.render
   }

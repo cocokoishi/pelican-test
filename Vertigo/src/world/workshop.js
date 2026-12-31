@@ -185,15 +185,29 @@ flat varying int kind;
 uniform float seconds;
 void main(){
   mat4 basis=modelMatrix*instanceMatrix;
-  vec4 p=basis*vec4(position,1.);
   kind=int(dye.a);
+  vec3 q=position;
+  vec3 nn=normal;
+  if(kind==16){
+    float phase=seconds*7.28+dot(basis[3].xz,vec2(.028,.059));
+    float beat=.063+sin(phase-uv.x*.83)*(.44+.33*uv.x)*(.55+.45*sin(.31*phase));
+    float a=uv.y*beat;
+    mat2 flap=mat2(cos(a),-sin(a),sin(a),cos(a));
+    q.yz=flap*q.yz;
+    nn.yz=flap*nn.yz;
+  }
+  if(kind==17){
+    float arc=smoothstep(.0,1.31,-position.x);
+    q.y+=arc*(.146*sin(8.411*seconds+position.x)+position.x*.107);
+  }
+  vec4 p=basis*vec4(q,1.);
   if(kind==5){
     p.z+=uv.x*(.22*sin(uv.x*5.-seconds*5.5+p.y)+.11*sin(uv.x*3.1-seconds*7.));
     p.y+=uv.x*.097*sin(uv.x*6.32-seconds*5.3+p.x);
   }
   if(kind==4)p.x+=.053*uv.y*sin(2.9*p.y+seconds*2.41+p.z);
   point=p.xyz;
-  N=normalize(mat3(basis)*normal);
+  N=normalize(mat3(basis)*nn);
   pigment=dye.rgb*(1./255.);
   local=uv;
   gl_Position=projectionMatrix*viewMatrix*p;
@@ -218,6 +232,7 @@ void main(){
   float glow=0.;
   float floorOcclusion=1.;
   float near=1.-smoothstep(130.,420.,length(d));
+  if(kind==17)shine=.89;
   if(kind==1 || kind==10)shine=kind==1?.46:.76;
   if(kind==2){
     float flash=hash(floor(point.xz*.24)+floor(point.y*.37));
@@ -241,6 +256,9 @@ void main(){
     vec2 detail=texture2D(weather,uv*6.41+vec2(.01,point.y*.27)).rg;
     p*=.764+.29*bump.x+.18*detail.y;
     if(kind==8){
+      vec2 strata=texture2D(weather,uv*vec2(.881,1.1)+vec2(point.x*.014,point.y*.214)).rg;
+      float weathered=texture2D(weather,uv*vec2(10.,6.)+point.y*.04).r;
+      p*=.906+.143*strata.r+.063*weathered;
       float lichen=smoothstep(.56,.75,bump.y*.79+detail.x*.28)*smoothstep(.09,.87,n.y);
       p=mix(p,vec3(.32,.48,.218),lichen*.54);
       p+=vec3(.063,.048,.038)*smoothstep(.57,.63,detail.x)*near;
@@ -300,6 +318,7 @@ export function workshop(uniforms){
       let count=0
       for(const {anchor,far,near,animate} of items){
         const model=animate?animate(m.copy(anchor),t,s):anchor
+        if(!model)continue
         bounds.copy(sphere).applyMatrix4(model)
         const l=Math.max(0,bounds.center.distanceTo(cam.position)-bounds.radius)
         if(l<near||l>far||!frustum.intersectsSphere(bounds))continue

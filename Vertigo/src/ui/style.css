@@ -135,7 +135,7 @@ dd{margin:0;color:var(--paper);background:#ffffff16;border-radius:5px;min-width:
 .spinner{position:relative;width:177px;height:2px;border-radius:2px;overflow:hidden;background:#ffffff4f;margin-top:12px}
 .spinner:after{content:"";position:absolute;inset:0;background:#fff;animation:takeoff 1.62s infinite ease-in-out}
 @keyframes takeoff{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
-@media(max-width:760px),(max-height:460px){
+@media(max-width:760px),(max-height:590px){
  :root{--side:20px;--cap:18px}
  .identity{gap:4px}.emblem{width:43px;height:31px}.wordmark{font-size:27px}.edition{display:none}
  .round{width:39px;height:39px}.round svg{width:19px;height:19px}nav{gap:6px}

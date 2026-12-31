@@ -146,7 +146,8 @@ void main(){
   vec3 rgb=base*irradiance*ao+(fluff+spec*gloss)*(1.-shade*.74)*sq(ao);
   float edge=pow(1.-nv,2.39);
   float key=max(dot(N,L),0.);
-  rgb+=ao*base*(.058+.088*sq(nv))*max(.0,1.-key)*smoothstep(.45,1.,keyTint.r);
+  if(m==1||m==2)rgb*=1.-.093*smoothstep(.26,.97,key);
+  rgb+=ao*base*(.051+.072*sq(nv))*max(.0,1.-key)*smoothstep(.45,1.,keyTint.r);
   rgb+=(1.-shade)*.17*edge*keyTint*(.35+.65*key)*ao;
 
   gl_FragColor=vec4(rgb,mask);
