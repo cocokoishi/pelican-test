@@ -16,16 +16,22 @@ args=argparse.ArgumentParser()
 args.add_argument('--samples',type=int,default=0)
 args.add_argument('--save',action='store_true')
 args.add_argument('--bike',action='store_true')
+args.add_argument('--whale',action='store_true')
 cfg=args.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
 start=time.time()
 directory=Path(__file__).resolve().parents[2]/'.work'
 directory.mkdir(exist_ok=True)
 
 def log(*a): print('%.2fs'%(time.time()-start),*a,flush=True)
-bicycle.make()
-if not cfg.bike:
-    import pelican
-    pelican.make()
+prefix='whale' if cfg.whale else 'model'
+if cfg.whale:
+    import mysticete
+    mysticete.make()
+else:
+    bicycle.make()
+    if not cfg.bike:
+        import pelican
+        pelican.make()
 
 objects=build()
 verts=[]
@@ -81,8 +87,8 @@ def pos(x):
     assert abs(x)<3.2,x
     return round(x*10000)
 header={'count':len(verts),'triangles':len(faces),'joints':JOINTS,'materials':MATS,'groups':groups}
-(directory/'model.json').write_text(json.dumps(header,ensure_ascii=False,indent=2))
-with (directory/'model.raw').open('wb') as f:
+(directory/(prefix+'.json')).write_text(json.dumps(header,ensure_ascii=False,indent=2))
+with (directory/(prefix+'.raw')).open('wb') as f:
     for i,(p,n,light,data) in enumerate(zip(verts,normals,ao,attributes)):
         rgb,m,j,h,w,u,v=data
         f.write(struct.pack('<hhhBBbbbBBBBBBBBB',pos(p.x),pos(p.z),pos(-p.y),m,j,

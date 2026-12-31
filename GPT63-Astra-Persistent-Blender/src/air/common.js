@@ -1,9 +1,12 @@
-export const air=`
-uniform vec3 sun,high,low,horizon,sunColor,cloudShade,cloudLight,deep,lagoon,haze;
-uniform float seconds,rangeFog,stars,eyeCloud;
+export const directLight=`
+uniform vec3 sun;
 uniform sampler2D weather;
 float sat(float f){return clamp(f,0.,1.);}
 float sq(float x){return x*x;}
+`
+export const medium=`
+uniform vec3 high,low,horizon,sunColor,cloudShade,cloudLight,deep,lagoon,haze;
+uniform float seconds,rangeFog,stars,eyeCloud;
 float hash(vec2 p){
   vec3 q=fract(vec3(p.xyx)*.1031);
   q+=dot(q,q.yzx+33.33);
@@ -26,3 +29,4 @@ vec3 aerial(vec3 color,vec3 p){
   return mix(color,hazeAt(ray/max(.001,t)),fogAt(t));
 }
 `
+export const air=directLight+medium

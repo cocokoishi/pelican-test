@@ -1,14 +1,12 @@
+import {directLight} from '../air/common.js'
 import {landscapeShade} from '../render/terrain-shade.js'
 import {domes} from '../air/radiance.js'
 import {shadow} from '../render/shade.js'
 
-export const materialLight=shadow+domes+landscapeShade+`
-uniform vec3 sun,keyTint,fillTint,bounceTint;
+export const materialLight=directLight+shadow+domes+landscapeShade+`
+uniform vec3 keyTint,fillTint,bounceTint;
 uniform float lamp,blink,mask;
-uniform sampler2D weather;
 const float pi=3.14159265;
-float sat(float f){return clamp(f,.0,1.);}
-float sq(float f){return f*f;}
 float fifth(float x){return x*x*x*x*x;}
 float noise(vec3 p){
   vec3 l=floor(p),f=fract(p);

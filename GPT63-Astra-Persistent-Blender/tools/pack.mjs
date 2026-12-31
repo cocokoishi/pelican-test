@@ -2,8 +2,10 @@ import {readFileSync,writeFileSync} from 'node:fs'
 import {MeshoptEncoder as encoder,MeshoptSimplifier as simplify} from 'meshoptimizer'
 
 await Promise.all([encoder.ready,simplify.ready])
-const model=JSON.parse(readFileSync('.work/model.json','utf8'))
-const bytes=readFileSync('.work/model.raw')
+const pod=process.argv.includes('--whale')
+const base=pod?'.work/whale':'.work/model'
+const model=JSON.parse(readFileSync(base+'.json','utf8'))
+const bytes=readFileSync(base+'.raw')
 const {count,triangles,joints,materials}=model
 if(bytes.length!==count*20+triangles*12) throw Error('mesh layout mismatch')
 const source=new Uint32Array(bytes.buffer,bytes.byteOffset+count*20,triangles*3)
@@ -31,7 +33,8 @@ function reduce(shadow){
     if(/wheel|tyre|diamond|fork|cockpit/.test(name))ratio=.45
     if(/scarf|silk/.test(name))ratio=.62
     if(/mandible|mantle|foot|neck|pouch/.test(name))ratio=.412
-    const goal=3*Math.floor((shadow?.113:ratio)*faces)
+    if(pod)ratio=.264
+    const goal=3*Math.floor((shadow?(pod?.046:.113):ratio)*faces)
     const [lod]=shadow?simplify.simplify(local,pos,3,goal,.014):
       simplify.simplifyWithAttributes(local,pos,3,attrs,4,[.016,.016,.016,.008],null,goal,.026)
     for(const i of lod)output.push(remap[i+start])
@@ -44,5 +47,5 @@ const indexBlocks=sets.map(arr=>encoder.encodeIndexBuffer(new Uint8Array(arr.buf
 const lods=sets.map((arr,k)=>[arr.length,indexBlocks[k].byteLength])
 const header=Buffer.from(JSON.stringify({size,triangles,joints,materials,vertexBytes:v.length,lods})+'\n')
 const wing=Buffer.concat([header,v,...indexBlocks])
-writeFileSync('assets/aviator.wing',wing)
+writeFileSync(pod?'assets/humpback.wing':'assets/aviator.wing',wing)
 console.log(size,'vertices. Triangle counts by LOD',sets.map(arr=>arr.length/3),Math.ceil(wing.length/1024),'KiB')

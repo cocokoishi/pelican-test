@@ -67,6 +67,15 @@ export function weatherGrid(list,rail,places){
     const w=34+19*ease(1660,1820,s)*(1-ease(1870,2110,s))
     lobe(p.x,p.y,p.z,w,w*.87,w,-.565)
   }
+  // The evening updraught. Keep the inner walls dense below the rider,
+  // with clear sightlines across the two channels used by the pod.
+  lobe(-258,344,-957,143,74,96,-.676)
+  lobe(-389,372,-872,145,79,104,-.744)
+  lobe(-416,341,-825,94,59,99,-.709)
+  lobe(-493,293,-797,81,68,89,-.659)
+  lobe(-524,306,-866,69,74,82,-.678)
+  lobe(-555,348,-882,85,101,98,-.661)
+  lobe(-634,409,-820,132,82,141,-.731)
   // Low sea fog does not cover the waterline.
   for(let k=0;k<nz;k++)for(let j=0;j<13;j++){
     const factor=ease(9,55,fieldOrigin.y+(j+.5)*dy)

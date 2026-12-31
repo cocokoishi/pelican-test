@@ -1,3 +1,4 @@
+import {migration} from '../world/pod.js'
 import {launchPoints} from '../world/takeoff.js'
 import sprigs from '../../assets/sprigs.webp'
 import {gardens} from '../world/groves.js'
@@ -43,12 +44,13 @@ export async function createScene(canvas,rail,renderOptions={}){
   solar(work,rail)
   launchPoints(work,rail)
   work.build()
-  const sunlight=terrainLight(u,work)
+  const pod=await migration(u)
+  const sunlight=terrainLight(u,work,pod.casters)
   const deck=viaduct(rail,u)
   const cloud=await clouds(u)
   const vapour=await atmosphere(u,cloud.list,rail,ports)
   const print=film(renderer,u,pip,vapour,renderOptions)
-  scene.add(work.group,sea.mesh,pip.mesh,deck.mesh,cloud.mesh,sky(u))
+  scene.add(work.group,pod.group,sea.mesh,pip.mesh,deck.mesh,cloud.mesh,sky(u))
   renderer.info.autoReset=false
   function resize(w,h){
     renderer.setSize(Math.round(w),Math.round(h),false)
@@ -60,6 +62,7 @@ export async function createScene(canvas,rail,renderOptions={}){
     pip.mesh.position.copy(f.p)
     pip.mesh.quaternion.copy(f.q)
     pip.detail(lod)
+    pod.update(cam,a,lod)
     deck.update(cam,a.s)
     renderer.info.reset()
     cast(renderer,f,shadow)

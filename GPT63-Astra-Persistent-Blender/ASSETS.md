@@ -60,3 +60,9 @@ Three.js 和 meshoptimizer 均使用 MIT 许可。数字和英文标志使用 Ba
 ## 展翼
 
 `src/actor/wing.js` 负责肩、肘、腕和手部的转动。`src/actor/remiges.js` 将每一排飞羽和覆羽附着在动态翼骨上。羽毛的轮廓和黑白分区参考了 [Birds in Flight 的白鹈鹕飞行照片](https://birds-in-flight.net/wp-content/uploads/2017/04/BIF1767_MPU_I1Q3098_04012015_gwpelican-AD_eth_lake-chamo.jpg)。照片没有打包进 HTML。
+
+## 云海中的座头鲸
+
+`tools/sculpt/mysticete.py` 生成躯干截面、喉褶、成对的呼吸孔、瘤节、藤壶、胸鳍和中央有缺口的尾鳍。运行 `tools/sculpt.sh --whale --samples 36` 可以重建浏览器模型。`src/actor/cetacean.js` 逐节传递尾部摆动，两侧胸鳍各有六个关节。五条迁徙路径由骑行里程驱动。
+
+形态参考来自 [NOAA 侧面图](https://commons.wikimedia.org/wiki/File%3AMegaptera_novaeangliae_NOAA.jpg)、[国际捕鲸委员会图解](https://wwhandbook.iwc.int/en/species/humpback-whale)、[NOAA 母子同游航拍](https://sanctuaries.noaa.gov/news/sep18/humpback-whales-navigating-an-ocean-of-change.html) 和 [Koen Hoekemeijer 拍摄的颌下细节](https://www.werkaandemuur.nl/nl/werk/Dancing-cheek-to-cheek-with-a-humpback-whale/280292)。这些图像只用于观察形态。片中鲸的尺寸、花纹和空中迁徙均为艺术创作。

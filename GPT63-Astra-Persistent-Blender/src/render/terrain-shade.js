@@ -81,7 +81,7 @@ function cascade({map,matrix,size,radius,lag,interval}){
     map.value=rt.depthTexture
   }
 }
-export function terrainLight(u,world){
+export function terrainLight(u,world,casters){
   const material=new ShaderMaterial({
     vertexShader:world.shader,
     fragmentShader:`
@@ -106,6 +106,12 @@ export function terrainLight(u,world){
       world.update(cam,a.s,a.time,f.p,bias)
       for(const mesh of world.group.children)mesh.material=material
       renderer.render(world.group,cam)
+      if(casters.visible){
+        const clear=renderer.autoClear
+        renderer.autoClear=false
+        renderer.render(casters,cam)
+        renderer.autoClear=clear
+      }
       for(const mesh of world.group.children)mesh.material=world.material
     }
     near(renderer,sun,f.p,a.time,cam=>draw(cam,1))

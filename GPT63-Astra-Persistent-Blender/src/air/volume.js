@@ -65,10 +65,10 @@ float billows(vec3 p,float d,float field){
   float b=sat((field+f-.423)*3.367);
   return b*b*(3.-2.*b);
 }
-float column(vec3 p,float d){
+float column(vec3 p,vec3 drift){
   float base=profile(p);
   if(base<.068)return 0.;
-  vec2 n=textureLod(erosion,p*vec3(.0059,.0068,.0059),0.).rg;
+  vec2 n=textureLod(erosion,(p-drift)*vec3(.0059,.0068,.0059),0.).rg;
   return sat(3.36*(base+.643*(n.r-.511)+.292*(n.g-.516)-.438));
 }
 float phase(float mu,float g){
@@ -108,8 +108,8 @@ void main(){
     float extinction=billows(q,t,field);
     extinction*=smoothstep(9.,33.,t)*(1.-smoothstep(884.,1330.,t));
     if(extinction>.004){
-      float depthToLight=column(q+sun*7.,t)*.594+column(q+sun*18.,t)*.793+
-        column(q+sun*36.,t)*.881+column(q+sun*68.,t)*1.017;
+      float depthToLight=column(p+sun*7.,drift)*.594+column(p+sun*18.,drift)*.793+
+        column(p+sun*36.,drift)*.881+column(p+sun*68.,drift)*1.017;
       // First-order transport plus a wider multiple-scattering lobe.
       float direct=exp(-depthToLight*1.573);
       float bounce=exp(-depthToLight*.298);
