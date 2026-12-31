@@ -205,6 +205,12 @@ void main(){
     p.z+=uv.x*(.22*sin(uv.x*5.-seconds*5.5+p.y)+.11*sin(uv.x*3.1-seconds*7.));
     p.y+=uv.x*.097*sin(uv.x*6.32-seconds*5.3+p.x);
   }
+  if(kind==20){
+    float gust=sin(seconds*1.164+.46*p.z+.169*p.x)+.436*sin(seconds*2.484+p.y+1.52*p.z);
+    float wind=.048*gust*fract(uv.y*2.)*(.64+.31*sin(p.x+p.y));
+    p.x+=wind;
+    p.y+=.561*wind;
+  }
   if(kind==4)p.x+=.053*uv.y*sin(2.9*p.y+seconds*2.41+p.z);
   point=p.xyz;
   mat3 axes=mat3(basis);
@@ -235,7 +241,9 @@ export function workshop(uniforms){
       }
       catalog.set(key,{geo,items:[]})
     }
-    catalog.get(key).items.push({anchor,far,near,animate})
+    const entry=catalog.get(key)
+    const fixed=animate?null:entry.geo.boundingSphere.clone().applyMatrix4(anchor)
+    entry.items.push({anchor,far,near,animate,fixed})
   }
   function build(){
     for(const {geo,items} of catalog.values()){
@@ -251,12 +259,12 @@ export function workshop(uniforms){
     frustum.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
     for(const {mesh,sphere,items} of entries){
       let count=0
-      for(const {anchor,far,near,animate} of items){
+      for(const {anchor,far,near,animate,fixed} of items){
         const model=animate?animate(m.copy(anchor),t,s):anchor
         if(!model)continue
-        bounds.copy(sphere).applyMatrix4(model)
-        const l=Math.max(0,bounds.center.distanceTo(eye)-bounds.radius)*bias
-        if(l<near||l>far||!frustum.intersectsSphere(bounds))continue
+        const test=fixed||bounds.copy(sphere).applyMatrix4(model)
+        const l=Math.max(0,test.center.distanceTo(eye)-test.radius)*bias
+        if(l<near||l>=far||!frustum.intersectsSphere(test))continue
         mesh.setMatrixAt(count++,model)
       }
       mesh.count=count

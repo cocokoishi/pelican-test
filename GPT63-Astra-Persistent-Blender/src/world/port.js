@@ -6,26 +6,6 @@ const redRoof=[C.vermilion,C.red,C.bronze,C.raspberry,C.amber,0xb73e28,0xed6730]
 const walls=[C.cream,C.plaster,0xf8ac60,C.ivory,C.ivory,0xff913e,0xffdca1]
 const pick=(list,r)=>list[Math.floor(list.length*r())]
 
-function cypress(b,r,x,y,z,h,detail){
-  const R=h*(.086+r()*.04)
-  const c=pick([0x128358,C.cypress,0x205e44,0x327736,0x026953,C.peacock],r)
-  if(detail)b.rod([x,y-.11,z],[x,y+h*.61,z],.066,C.timber,0,5,false)
-  b.rod([x,y+h*.069,z],[x,y+h*.31,z],[R*.35,R],c,4,detail?7:4,false)
-  b.rod([x,y+h*.31,z],[x+.17,y+h,z],[R,.015],mixColor(c,0xcae633,.185),4,detail?7:4,false,.84)
-}
-function stonePine(b,r,x,y,z,h){
-  const width=(.29+.14*r())*h
-  b.rod([x,y-.25,z],[x+.11,y+h,z],[.057*h,.025*h],C.timber,3,6)
-  for(let j=0;j<4;j++){
-    const k=j*2.094
-    const w=j===3?0:width*.6
-    const p=v(x+w*cos(k),y+h*(j===3?1.06:.94),z+w*sin(k))
-    if(j<3)b.rod([x,y+h*.6,z],p,.024*h,C.timber,3,5,false)
-    b.ellipsoid(p,width*.85,.239*h,width*.79,
-      mixColor(0x39782f,0xc0cb27,j*.161+r()*.21),4,7,4,.537,.22,r)
-  }
-}
-
 function cottage(b,r,detail,w,d,h,wall,roof){
   const hRoof=.27*w+.39
   b.box([0,h*.491,0],w,h*1.02,d,wall,11,.67)
@@ -206,18 +186,6 @@ export function settlement(b,seed,detail,landmark){
       b.scope([R*sin(a),-.23,R*cos(a)],a+.26*(r()-.5),1,()=>cottage(b,r,detail,w,d,h,wall,roof))
     }
   }
-  if(detail){
-    for(let i=0;i<26;i++){
-      const a=r()*TAU,R=15.871+1.45*r()
-      const x=R*cos(a),z=R*sin(a)
-      const h=2.06+4.902*r()
-      if(r()>.76)stonePine(b,r,x,.04,z,h*.812)
-      else cypress(b,r,x,.076,z,h,detail)
-    }
-  }else for(let j=0;j<12;j++){
-    const a=TAU*j/12
-    cypress(b,r,16.6*cos(a),0,16.6*sin(a),5.36*r()+1.8,detail)
-  }
 }
 // x, plateau y, z, scale, centrepiece, rotation about gravity
 export const ports=[
@@ -251,7 +219,9 @@ export function port(work,places=ports){
     const stretch=spire?Math.min(1.61,y/(s*138)):1.06+.11*cos(index*3.94)
     const base=anchor.clone().scale(v(20,20*stretch,20))
     work.rock(rock,base,20*s)
+    work.plant?.(rock,base,20*s,kind!=='rock')
     index++
+    if(kind==='rock')continue
     const near=262*s+79
     for(const detail of [false,true]){
       work.place('port'+kind+detail,b=>settlement(b,seed,detail,kind),anchor,

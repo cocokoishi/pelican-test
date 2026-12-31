@@ -92,6 +92,7 @@ export function coast(work,rail){
     const name=key?'table'+variant%2:'stack'+variant%4
     const anchor=mount([x,0,z],x*.158).scale(v(r,h,r))
     work.rock?.(name,anchor,r)
+    work.plant?.(name,anchor,r,!!key)
     if(work.rock){
       const rng=random(variant*12311+717)
       for(let i=0;i<21;i++){
@@ -119,7 +120,9 @@ export function coast(work,rail){
     const {p,x}=rail.at(s)
     const z=x.clone().cross(Y).normalize()
     const angle=Math.atan2(-z.z,z.x)
-    work.rock?.('arch',mount([p.x,.71,p.z],angle).scale(v(R,R*k,R)),R*1.7,920)
+    const arch=mount([p.x,.71,p.z],angle).scale(v(R,R*k,R))
+    work.rock?.('arch',arch,R*1.7,920)
+    work.plant?.('arch',arch,R)
     for(const side of [-1,1]){
       const q=p.clone().addScaledVector(z,side*R*1.33)
       stack(q.x,q.z,.56*R,R*(side===1?.94:1.194),0,s+side)

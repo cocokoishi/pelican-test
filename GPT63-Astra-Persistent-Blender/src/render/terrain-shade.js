@@ -84,8 +84,15 @@ function cascade({map,matrix,size,radius,lag,interval}){
 export function terrainLight(u,world){
   const material=new ShaderMaterial({
     vertexShader:world.shader,
-    fragmentShader:'void main(){gl_FragColor=vec4(1.);}',
-    uniforms:{seconds:u.seconds},
+    fragmentShader:`
+      flat varying int kind;
+      varying vec2 local;
+      uniform sampler2D leaves;
+      void main(){
+        if(kind==20&&texture(leaves,local).a<.34)discard;
+        gl_FragColor=vec4(1.);
+      }`,
+    uniforms:{seconds:u.seconds,leaves:u.leaves},
     colorWrite:false,side:DoubleSide
   })
   const near=cascade({map:u.streetMap,matrix:u.lightStreet,size:1536,radius:88,lag:4.1,interval:.25})

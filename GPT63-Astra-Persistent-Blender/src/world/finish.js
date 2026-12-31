@@ -13,6 +13,7 @@ varying vec2 local;
 flat varying int kind;
 uniform vec3 fillTint,keyTint,bounceTint;
 uniform float lamp;
+uniform sampler2D leaves;
 
 vec3 tangentSlope(vec3 n,vec3 b,float intensity) {
   return normalize(n+intensity*(b-dot(b,n)*n));
@@ -136,7 +137,19 @@ void main(){
     n=surfaceNormal(n,point,uv,detail.xy*.828*close);
     rough=.43+.311*detail.z;
   }
-  if(kind==4||kind==20){
+  if(kind==20){
+    vec4 leaf=texture(leaves,local);
+    if(leaf.a<mix(.311,.131,smoothstep(39.,237.,l)))discard;
+    float growth=soot(point*.189);
+    float sap=leaf.b;
+    p*=.264+leaf.r*1.249+.204*growth;
+    p=mix(vec3(.226,.143,.076),p,smoothstep(.043,.389,sap));
+    n=normalize(n+vec3(leaf.g-.53,leaf.r-.39,sap-.37)*.887);
+    rough=.738;
+    transmit=.46;
+    lightWrap=.371;
+  }
+  if(kind==4){
     float green=soot(point*.281);
     float fleck=soot(point*1.941);
     float leaf=texture(weather,point.xy*1.21+point.z*.85).g;

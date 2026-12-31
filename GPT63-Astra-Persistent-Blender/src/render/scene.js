@@ -1,3 +1,5 @@
+import sprigs from '../../assets/sprigs.webp'
+import {gardens} from '../world/groves.js'
 import {atmosphere} from '../air/volume.js'
 import terrain from '../../assets/landforms.wing'
 import {quarry,landforms} from '../world/geology.js'
@@ -6,7 +8,7 @@ import {solar} from '../world/solar.js'
 import {ternFlocks,leapers} from '../world/flight.js'
 import {coast} from '../world/coast.js'
 import {oceanSurface} from '../world/water.js'
-import {Scene,WebGLRenderer,Vector2} from 'three'
+import {Scene,WebGLRenderer,TextureLoader} from 'three'
 import {actor,articulate} from '../actor/surface.js'
 import {makeRig} from '../actor/rig.js'
 import {sky} from '../air/sky.js'
@@ -22,13 +24,16 @@ import {shadowRig} from './shade.js'
 export async function createScene(canvas,rail,renderOptions={}){
   const renderer=new WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',alpha:false})
   const scene=new Scene()
-  const [pip,rock]=await Promise.all([actor(),quarry(terrain)])
+  const [pip,rock,leaves]=await Promise.all([actor(),quarry(terrain),new TextureLoader().loadAsync(sprigs)])
   const cast=shadowRig(pip,articulate)
   const rig=makeRig(pip.bone,pip.light)
   const clock=climateClock(rail,pip.light,pip.light.weather.value)
   const u=clock.u
+  leaves.anisotropy=4
+  u.leaves={value:leaves}
   const work=workshop(u)
   landforms(work,rock)
+  gardens(work)
   port(work)
   aviation(work)
   const sea=oceanSurface(u,coast(work,rail))
