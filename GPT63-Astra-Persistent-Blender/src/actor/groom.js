@@ -119,7 +119,7 @@ export function groom(model,light,articulate){
     if(!area)continue
     d.fromBufferAttribute(normal,ia);e.fromBufferAttribute(normal,ib);h.fromBufferAttribute(normal,ic)
     const bone=binding.getX(ia)
-    const thigh=bone===ids.legL||bone===ids.legR
+    const thigh=bone===ids.legL||bone===ids.legR||bone===ids.thighL||bone===ids.thighR
     const count=Math.floor(area*(vane?4100:thigh?21400:27200)+rnd())
     for(let k=0;k<count;k++){
       let u=rnd(),v=rnd()
@@ -139,7 +139,7 @@ export function groom(model,light,articulate){
         width=.001+.0018*rnd()
         g.set(p.x>.128?1:-1,-.43+.17*Math.sin(p.y*19+p.x*8),.09*side)
       }else if(thigh){
-        g.set(.37,-1,.083*side)
+        g.set(bone===ids.legL||bone===ids.legR?-.76:.46,-1,.083*side)
         length=.022+.054*rnd()
         lift=.005+.011*rnd()
         width=.0016+.00233*rnd()

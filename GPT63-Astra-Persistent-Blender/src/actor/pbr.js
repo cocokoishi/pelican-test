@@ -18,6 +18,23 @@ float noise(vec3 p){
   float h=textureLod(weather,(uv+vec2(37.5,17.5))/512.,0.).b;
   return mix(g,h,f.z);
 }
+vec2 scaleCells(vec2 p){
+  vec2 id=floor(p);
+  vec2 uv=fract(p);
+  float m=8.,n=8.,tone=0.;
+  for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
+    vec2 shift=vec2(x,y);
+    vec3 q=fract((id+shift).xyx*vec3(.12923,.11987,.14243));
+    q+=dot(q,q.yzx+29.19);
+    vec2 f=fract((q.xx+q.yz)*q.zy);
+    vec2 delta=shift+.5+.731*(f-.5)-uv;
+    float d=dot(delta,delta);
+    if(d<m)tone=f.x;
+    n=min(n,max(m,d));
+    m=min(m,d);
+  }
+  return vec2(sqrt(n)-sqrt(m),tone);
+}
 vec3 emboss(vec3 P,vec3 n,float h,float strength){
   vec3 a=dFdx(P),b=dFdy(P);
   vec3 e=cross(b,n),f=cross(n,a);

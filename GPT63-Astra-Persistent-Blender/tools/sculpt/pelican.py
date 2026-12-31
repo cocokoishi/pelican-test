@@ -446,46 +446,149 @@ def arms():
 def solve(s):
     hip=V((-.222,1.282,s*.178))
     ankle=pedal(s)+V((-.082,.105,0))
-    d=ankle-hip
-    length=sqrt(.504**2-(d.length*.5)**2)
-    knee=hip+d*.5+V((-d.y,d.x,0)).normalized()*length
-    return hip,knee,ankle
+    direction=ankle-hip
+    dist=direction.length
+    direction.normalize()
+    pole=V((-direction.y,direction.x,0)).normalized()
+    thigh,tibia,tarsus=.275,.396,.372
+    along=(dist*dist+thigh*thigh-(tibia+tarsus-.009)**2)/(2*dist*thigh)
+    target=.761+.396*smooth(.931,.492,dist)
+    along=min(.999999,max(along,cos(target)))
+    knee=hip+thigh*(direction*along+pole*sqrt(1-along*along))
+    direction=ankle-knee
+    length=direction.length
+    direction.normalize()
+    pole=V((-direction.y,direction.x,0)).normalized()
+    stride=(length*length+tibia*tibia-tarsus*tarsus)/(2*length)
+    hock=knee+direction*stride-pole*sqrt(tibia*tibia-stride*stride)
+    return hip,knee,hock,ankle
+
+def foot(s,side):
+    section('Pip • totipalmate foot '+side,'pedal'+side)
+    p=pedal(s)
+    def local(x,y,z):return p+V((x,y,z*s))
+    loft('x',[(-.123,.071,0,.015,.021),(-.099,.071,0,.03,.038),
+          (-.063,.068,0,.045,.054),(-.01,.054,.0,.042,.069),(.033,.047,0,.033,.06),
+          (.073,.044,0,.019,.047),(.092,.043,0,.006,.022)],0xe48844,'sole',n=27,steps=3,
+          warp=lambda q,u,v:p+q)
+    # All four toes share the web. The short medial toe points inwards and
+    # the longest digit bends over the front edge of the pedal block.
+    paths=[
+        [(-.087,.079,-.007),(-.09,.057,-.042),(-.084,.043,-.073),(-.071,.038,-.094),(-.037,.028,-.109)],
+        [(-.082,.087,-.026),(-.024,.072,-.048),(.051,.052,-.065),(.096,.039,-.079),(.158,.028,-.097)],
+        [(-.076,.091,0),(-.003,.072,.0),(.057,.054,.0),(.126,.042,.0),(.212,.014,.0)],
+        [(-.081,.078,.032),(-.023,.066,.055),(.037,.049,.075),(.109,.042,.093),(.163,.022,.129)]]
+    def digit(k,t):return local(*spline(paths[k],t))
+    for k in range(3):
+        rings=[]
+        for i in range(32):
+            t=i/31
+            row=[]
+            for j in range(34):
+                a=TAU*j/34
+                v=.5-.5*cos(a)
+                bound=1.-(.191 if k==0 else .111)*sin(pi*v)**.741
+                u=(.026+.953*t)*bound
+                L=digit(k,u)
+                R=digit(k+1,u)
+                q=L.lerp(R,v)
+                sink=.0113*sin(pi*t)*sin(pi*v)
+                folds=sin(pi*v)*(.00184*sin(18*v-1.9*t)+.0011*sin(29*v+4*t))
+                q.y+=sin(a)*(.00467+.0029*(1.-t))-sink+folds
+                row.append((q,u,v))
+            rings.append(row)
+        def web(p,u,v):
+            amber=tint(0xcc6337,0xe99855,smooth(.119,.88,u))
+            return tint(amber,0xf7ad5d,.563*sin(pi*v))
+        sweep(rings,web,'web')
+    for k in range(4):
+        thickness=.69 if k==0 else 1.018 if k==2 else .889
+        def radius(u):
+            section=spline([(.025,),(.026,),(.0183,),(.0191,),(.016,),(.014,),
+                        (.015,),(.013,),(.0147,),(.0111,),(.004,)],u)[0]
+            return thickness*(section+.00073*sin(49.2*u))
+        points=[digit(k,i/30) for i in range(31)]
+        tube(points,radius,lambda p,u,v:tint(0xd27242,0xe7a163,u),
+            'toescale',n=15,wide=Z,flatten=.864)
+        d=(points[-1]-points[-3]).normalized()
+        # Small keratin nails curve down past the web margin.
+        tip=points[-1]
+        claw=[tip-.013*d,tip+.002*Y,tip+.019*d-Y*.004,tip+.029*d-Y*.013,tip+.031*d-Y*.019]
+        tube(claw,lambda u:thickness*(.0012+.0084*cos(u*pi*.5)**.76),
+             lambda p,u,v:tint(0xb0835b,0x543e35,u),'claw',n=13,steps=3,wide=Z,flatten=.704)
 
 def legs():
     for s,side in [(-1,'L'),(1,'R')]:
-        hip,knee,ankle=solve(s)
+        hip,knee,hock,ankle=solve(s)
+        section('Pip • thigh '+side,'thigh'+side)
+        axis=(knee-hip).normalized()
+        pts=[hip-axis*.106+Y*.071,hip+Y*.036,hip.lerp(knee,.56),knee,knee+axis*.068]
+        def thigh_r(u):
+            return spline([(.078,),(.123,),(.135,),(.11,),(.054,)],u)[0]
+        tube(pts,thigh_r,lambda p,u,v:tint(0xcdc4b6,white,.697+.228*cos(v*TAU)),
+            'down',n=28,steps=5,wide=Z,flatten=1.116)
+        oval(knee,(.108,.112,.092),0xe3dace,'down',n=22,k=14)
+        # Tibia, covered in decreasing lengths of contour feathers down to
+        # the exposed heel. The hock bends behind the concealed knee.
         section('Pip • leg '+side,'leg'+side)
-        D=(knee-hip).normalized()
-        tube([hip-D*.153,hip-D*.09,hip,knee-D*.168,knee-D*.052,knee],lambda u:.063*sin(u*pi)+.058,
-            lambda p,u,v:tint(snow,0xffc462,smooth(.63,.98,u)),'down',
-            n=20,steps=3,wide=Z,flatten=1.164)
-        section('Pip • hock '+side,'shin'+side)
-        bead(knee,.066,saffron,'sole',n=22)
-        tube([knee,knee.lerp(ankle,.41),ankle],lambda u:.036+.013*(1-u)+.009*cos(6*u),
-            lambda p,u,v:tint(saffron,coral,u),'sole',n=16,steps=5)
-        for i in range(6):
-            u=.69+.047*i
-            hoop(knee.lerp(ankle,u),.036+.018*(1-u)+.009*cos(6*u),.0031,0xf07831,
-                'sole',axis=ankle-knee,k=13,n=5)
-        section('Pip • foot '+side,'pedal'+side)
-        p=pedal(s)
-        oval(p+V((-.066,.077,0)),(.071,.073,.063),coral,'sole',.27,n=16,k=9)
-        loft('x',[(-.115,.072,0,.021,.032),(-.071,.067,0,.049,.061),
-          (-.01,.055,0,.039,.074),(.079,.047,0,.031,.106),(.141,.038,0,.025,.119),
-          (.173,.035,0,.018,.103),(.196,.032,0,.004,.087)],sherbet,'sole',n=22,steps=3,
-          warp=lambda q,u,v:p+q-X*(.051*abs(sin(TAU*v)*.93)*u**6+.034*abs(sin(TAU*v*2.0))*u**6))
-        for t in [-1,0,1]:
-            d=abs(t)
-            tube([p+V((-.081,.087,.034*t)),p+V((.011,.072,.061*t)),
-             p+V((.131-.025*d,.055,.104*t)),p+V((.203-.046*d,.032,.119*t))],
-             lambda u:.009+.018*(1-u**3),0xff9c26,'sole',n=10,steps=4,wide=Z)
-            oval(p+V((.197-.047*d,.029,.119*t)),(.018,.013,.013),0xe66b23,
-                'sole',-.31,n=9,k=6)
+        axis=(hock-knee).normalized()
+        curve=[knee-.036*axis,knee,knee.lerp(hock,.32),knee.lerp(hock,.61),knee.lerp(hock,.78),hock-.041*axis]
+        def muscle(u):
+            return spline([(.052,),(.103,),(.111,),(.084,),(.061,),(.044,)],u)[0]
+        tube(curve,muscle,lambda p,u,v:tint(0xece2d5,0xd89f6f,smooth(.619,1.,u)),
+             'down',n=25,steps=6,wide=Z,flatten=1.079)
+        section('Pip • tarsometatarsus '+side,'shin'+side)
+        # One loft from the distal tibia to the sole avoids spherical caps at
+        # the joints. Blend weights before and after each turning point.
+        direction=(ankle-hock).normalized()
+        toward=V((-direction.y,direction.x,0)).normalized()
+        cross=direction.cross(toward).normalized()
+        def centre(t):
+            return hock.lerp(ankle,t)+toward*(.009*sin(pi*t))
+        def radius(u):
+            return spline([(.047,),(.047,),(.044,),(.038,),(.036,),(.034,),(.033,),
+                    (.034,),(.036,),(.039,),(.039,)],u)[0]
+        def bare(p,u,v):
+            heat=.5+.337*sin(TAU*v)+.174*sin(127*u+cos(TAU*v)*.716)
+            tone=tint(0xe39765,0xd68253,heat)
+            back=smooth(.031,.29,u)*smooth(.939,.727,u)
+            return tint(tone,0xa86e55,.226*back+.139*sin(v*TAU))
+        base=pedal(s)
+        samples=[(knee.lerp(hock,.41),.042),(knee.lerp(hock,.62),.051),
+                 (knee.lerp(hock,.81),.049),(knee.lerp(hock,.929),.048),
+                 (hock,.049)]
+        samples+=[(centre(j/10),radius(j/10)) for j in range(1,10)]
+        samples+=[(ankle,.044),
+                  (base+V((-.075,.087,0)),.047),
+                  (base+V((-.051,.072,0)),.047),
+                  (base+V((-.019,.059,0)),.039),
+                  (base+V((.017,.054,0)),.034)]
+        def weight(p,u,v):
+            k=u*(len(samples)-1)
+            if k<7:return ('leg'+side,'shin'+side,smooth(1.74,5.713,k))
+            return ('shin'+side,'pedal'+side,smooth(12.656,15.8,k))
+        def width(t):return spline([(u,) for p,u in samples],t)[0]
+        def flatten(t):return 1.069+.079*sin(t*pi)-.177*smooth(.706,.941,t)
+        def tendon(p,u,v):
+            # Narrow Achilles ridges with a relaxed transition into the heel.
+            q=sin(TAU*v)
+            ridge=exp(-((q+.919)/.136)**2)*.0039
+            lift=smooth(.224,.43,u)*smooth(.82,.693,u)
+            return p-ridge*toward*lift
+        tube([p for p,u in samples],width,bare,'scale',n=32,steps=5,wide=Z,flatten=flatten,bone=weight,warp=tendon)
         if s==1:
-            section("Pip • leg ring","shinR")
-            t=.675
-            disc(knee.lerp(ankle,t),ankle-knee,.056,.029,gold,'brass',16)
-            disc(knee.lerp(ankle,t),ankle-knee,.057,.016,0x396353,'paint',16)
+            section('Pip • brass field band','shinR')
+            t=.628
+            for offset in [-.046,.046]:
+                disc(centre(t+offset),direction,.0463,.005,0xd6a75f,'brass',32)
+            disc(centre(t),direction,.0453,.033,0x9f7045,'brass',32)
+            disc(centre(t),direction,.0459,.022,0x286457,'paint',32)
+            for j in range(10):
+                a=j*TAU/10
+                ridge=toward*cos(a)+cross*sin(a)
+                bead(centre(t)+ridge*.0454,.0026,0xd8a468,'brass',n=7)
+        foot(s,side)
+
 def make():
     plumage()
     bill()

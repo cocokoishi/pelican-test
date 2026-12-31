@@ -145,14 +145,42 @@ void main(){
       rough=.386+.159*dry-.117*loss;
       wax=.646;
       coat=m==25?.0:.053;
-    }else if(m==18||m==22||m==14){
-      float pores=noise(rest*199.);
+    }else if(m==18||m==22||m==14||m==26||m==28){
+      float pores=noise(rest*247.);
+      float macula=noise(rest*86.);
+      float speckle=noise(rest*428.);
       vec2 q=rest.xz*1.85+rest.y*vec2(.69,2.);
-      float grooved=texture2D(weather,q).g;
-      base*=.892+.14*pores+.108*grooved;
-      N=normalize(N+fine*.166*crisp);
-      rough=.56+.066*fine.x;
-      wax=.77;
+      float grooved=texture(weather,q).g;
+      float ridge=0.;
+      if(m==22||m==28){
+        float toe=m==28?1.:0.;
+        vec2 q=grain*mix(vec2(43.772,22.),vec2(31.3,9.),toe);
+        q+=vec2(.57*macula+.29*pores,.52*pores+.24*speckle);
+        vec2 edge=scaleCells(q);
+        float scales=1.-smoothstep(.021,.271,edge.x);
+        float fade=1.-smoothstep(.22,.69,max(fwidth(q.x),fwidth(q.y)));
+        float band=q.x*.861+.095*edge.y;
+        float scute=1.-smoothstep(.012,.181,abs(fract(band)-.5));
+        ridge=fade*mix(scales,scute,toe*.544);
+        base*=.922+.114*edge.y*fade+.093*macula-ridge*.166;
+        base=mix(base,vec3(.729,.433,.301),.151*scales);
+      }
+      if(m==26){
+        float stretch=grain.y+.036*macula;
+        float cord=smoothstep(.682,.99,cos(stretch*17.99));
+        base=mix(base,vec3(.941,.674,.359),.271*cord);
+        ridge=cord*.37;
+      }
+      base*=.811+.182*pores+.109*grooved+.101*macula;
+      float displacement=.000691*pores+.00041*speckle-.000428*ridge;
+      N=emboss(pos,N,displacement,crisp);
+      rough=.577+.116*fine.x;
+      wax=m==26?.978:.677;
+    }else if(m==27){
+      base*=.823+.24*noise(rest*157.);
+      N=normalize(N+fine*.059*crisp);
+      wax=.134;
+      rough=.414;
     }else if(m==24){
       float crease;
       vec3 pigments=orbitalSkin(rest,crease);

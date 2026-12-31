@@ -24,17 +24,34 @@ function align(m,a,b,C,D){
   tmp.copy(a).applyMatrix4(m)
   m.setPosition(tmp.subVectors(C,tmp))
 }
-export function kneeAt(hip,foot,knee){
-  // The knee stays in front of the hip in the plane containing both endpoints.
-  p.subVectors(foot,hip)
-  const length=sqrt(Math.max(0,.504**2-p.lengthSq()*.25))
-  vec.set(-p.y,p.x,0).setLength(length)
-  return knee.copy(hip).addScaledVector(p,.5).add(vec)
+// Hip, hidden knee, rear-facing hock and webbed foot. The upper leg adopts
+// a preferred flexion that does not take the ankle beyond the remaining
+// bones' reach. The second triangle then closes exactly on the pedal.
+export const limbLengths=Object.freeze([.275,.396,.372])
+const [femur,tibia,tarsus]=limbLengths
+const pole=new Vector3(),axis=new Vector3()
+export function articulateLeg(hip,foot,knee,hock){
+  axis.subVectors(foot,hip)
+  const dist=axis.length()
+  axis.multiplyScalar(1/dist)
+  pole.set(-axis.y,axis.x,0).normalize()
+  const extension=(dist*dist+femur*femur-(tibia+tarsus-.009)**2)/(2*dist*femur)
+  const preferred=.761+.396*ease(.931,.492,dist)
+  const along=Math.min(.999999,Math.max(extension,cos(preferred)))
+  knee.copy(hip).addScaledVector(axis,femur*along).addScaledVector(pole,femur*sqrt(1-along*along))
+  axis.subVectors(foot,knee)
+  const length=axis.length()
+  axis.multiplyScalar(1/length)
+  pole.set(-axis.y,axis.x,0).normalize()
+  const stride=(length*length+tibia*tibia-tarsus*tarsus)/(2*length)
+  hock.copy(knee).addScaledVector(axis,stride).addScaledVector(pole,-sqrt(Math.max(0,tibia*tibia-stride*stride)))
 }
 function leg(s,side){
   const hip=v(-.222,1.282,s*.178)
   const pedal=v(AXLE.x+.195*s*cos(BIND),AXLE.y+.195*s*sin(BIND),.157*s)
-  const ankle=ANKLE.clone().add(pedal),knee=kneeAt(hip,ankle,new Vector3())
+  const ankle=ANKLE.clone().add(pedal),knee=new Vector3(),hock=new Vector3()
+  articulateLeg(hip,ankle,knee,hock)
+  const joint=new Vector3()
   const toe=new Vector3(),a=new Vector3(),b=new Vector3(),c=new Vector3()
   const eye=v(.2245,2.556,.1712*s)
   const centre=eye.clone().addScaledVector(v(.425,.127,.901*s).normalize(),-.014)
@@ -47,9 +64,10 @@ function leg(s,side){
         toe.x-pedal.x,toe.y-pedal.y,0)
     a.copy(hip).applyMatrix4(bones.chest)
     c.copy(ankle).applyMatrix4(pedalBone)
-    kneeAt(a,c,b)
-    align(bones['leg'+side],hip,knee,a,b)
-    align(bones['shin'+side],knee,ankle,b,c)
+    articulateLeg(a,c,joint,b)
+    align(bones['thigh'+side],hip,knee,a,joint)
+    align(bones['leg'+side],knee,hock,joint,b)
+    align(bones['shin'+side],hock,ankle,b,c)
     rotate(bones['wrist'+side],SADDLE,0,0,0,null,sway*.013,lift*.25,s*.009*sway)
     const lid=bones['eye'+side],iris=bones['iris'+side]
     lid.makeTranslation(-.0011*blink,0,-.001*s*blink)
@@ -58,7 +76,7 @@ function leg(s,side){
     rotate(bones['brow'+side],eye,0,0,.035*look*s,bones.head,0,
         -.0021*blink+Math.max(s*look,0)*.0022,0)
   }
-  return {move,a,b,c,toe}
+  return {move,a,joint,b,c,toe}
 }
 
 function streamer(j,bones){

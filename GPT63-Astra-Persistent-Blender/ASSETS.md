@@ -4,7 +4,7 @@
 
 鹈鹕和自行车由本目录的 Blender 脚本建模。`assets/aviator.wing` 包含静止网格、表面编号、顶点遮蔽、绑定权重和三种精度的索引。颈部、躯干和羽翼上的细羽在浏览器里根据曲面法线生成。所有关节与布料飘带均由 JavaScript 驱动。
 
-造型观察参考了 [Jiří Bohdal 的白鹈鹕侧面](https://www.naturephoto-cz.com/fullsize/birds/great-white-pelican-78746.jpg)、[慕尼黑海拉布伦动物园的喙部近照](https://www.hellabrunn.de/fileadmin/_processed_/2/1/csm_pelikan-hellabrunn-tierpark-welt-der-voegel_7656202a94.jpg)、[SA-Venues 的眼部近照](https://www.sa-venues.com/wildlife/birds_great_white_pelican.php) 和 [康奈尔鸟类学实验室的美洲白鹈鹕照片](https://cdn.download.ams.birds.cornell.edu/api/v2/asset/553537011/1200)。这些照片仅用于观察形态，未嵌入成品。
+造型观察参考了 [Jiří Bohdal 的白鹈鹕侧面](https://www.naturephoto-cz.com/fullsize/birds/great-white-pelican-78746.jpg)、[慕尼黑海拉布伦动物园的喙部近照](https://www.hellabrunn.de/fileadmin/_processed_/2/1/csm_pelikan-hellabrunn-tierpark-welt-der-voegel_7656202a94.jpg)、[SA-Venues 的眼部近照](https://www.sa-venues.com/wildlife/birds_great_white_pelican.php)、[Animal Photos 的步态照片](https://www.animal.photos/bird9/pel-rosgw.htm) 和 [康奈尔鸟类学实验室的美洲白鹈鹕照片](https://cdn.download.ams.birds.cornell.edu/api/v2/asset/553537011/1200)。这些照片仅用于观察形态，未嵌入成品。
 
 `tools/weather/clouds.cpp` 按体积分布计算散射，输出用于近景和云瀑的八组透明云图。`src/world` 里的建筑、仪器、鸟群、海豚和飞行器以代码建模。
 
