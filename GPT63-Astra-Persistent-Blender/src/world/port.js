@@ -1,48 +1,6 @@
+import {plaza} from './hamlet.js'
 import {Matrix4} from 'three'
 import {PI,TAU,sin,cos,abs,v,X,Y,Z,colors as C,mixColor,mount} from './workshop.js'
-import {random} from '../air/noise.js'
-
-const redRoof=[C.vermilion,C.red,C.bronze,C.raspberry,C.amber,0xb73e28,0xed6730]
-const walls=[C.cream,C.plaster,0xf8ac60,C.ivory,C.ivory,0xff913e,0xffdca1]
-const pick=(list,r)=>list[Math.floor(list.length*r())]
-
-function cottage(b,r,detail,w,d,h,wall,roof){
-  const hRoof=.27*w+.39
-  b.box([0,h*.491,0],w,h*1.02,d,wall,11,.67)
-  const cap=h+hRoof,e=.22
-  for(const s of [-1,1]){
-    const z=s*d*.5
-    b.quad([-.5*w,h,z],[.5*w,h,z],[0,cap,z],null,wall,11)
-    const x=s*(w*.5+e)
-    const z0=s*(d*.5+e)
-    b.quad([x,h-.063,-z0],[0,cap,-z0],[0,cap,z0],[x,h-.063,z0],roof,13,.74,[w,d])
-    if(!detail)continue
-    b.rod([x,h-.067,-z0],[x,h-.067,z0],.094,C.timber,3,5,false)
-    // Shutters, muntins and sills on both street fronts.
-    const rows=Math.max(1,Math.floor((h+.66)/2.4))
-    for(let j=0;j<rows;j++){
-      const y=h-1.15-j*2.22
-      for(let k=-1;k<=1;k++){
-        const x=k*w*.307
-        if(j===rows-1 && k===0){
-          b.box([0,.806,z],1.04,1.84,.13,C.timber,3)
-          b.box([0,1.78,z],1.371,.162,.43,roof,3)
-          continue
-        }
-        b.box([x,y,z],.609,1.136,.133,C.navy,2)
-        b.box([x,y-.597,z],.819,.148,.404,C.plaster,11)
-        if(w>4.1)b.box([x-.452,y,z],.238,1.171,.131,C.peacock,1)
-      }
-      for(let k=0;k<2;k++)b.box([s*.5*w,y,(k-.5)*d*.5],.105,1.05,.717,C.navy,2)
-    }
-    b.box([s*w*.479,h*.5,z],.18,h,.21,mixColor(C.ivory,C.timber,.23),11)
-  }
-  if(detail){
-    b.rod([0,cap,-d*.5-e],[0,cap,d*.5+e],.118,C.bronze,3,6)
-    b.box([-.25*w,cap-.22,.19*d],.538,1.947,.61,C.ivory,11)
-    b.box([-.25*w,cap+.756,.19*d],.76,.34,.79,C.vermilion,13)
-  }
-}
 
 export function pennant(b,p,length,c,yaw=0){
   b.scope(p,yaw,1,()=>{
@@ -75,7 +33,7 @@ export function lighthouse(b,detail){
   const radius=h=>4.53-h*.085
   for(let i=0;i<6;i++){
     const y=i*3.71+1.07
-    D(y+1.855,[radius(y),radius(y+3.71)],3.71,i%2===1?C.vermilion:C.cream,11)
+    D(y+1.855,[radius(y),radius(y+3.71)],3.71,i%2===1?0xb8271d:0xefe3cc,27)
     if(detail){
       D(y+.09,radius(y)+.085,.156,i%2===1?C.cranberry:0xecc890,11)
       for(let j=0;j<4;j++)b.scope([0,y+1.94,0],PI*j*.5,1,()=>{
@@ -91,10 +49,25 @@ export function lighthouse(b,detail){
   D(24.246,4.1,.157,C.gold,1)
   railing(b,3.97,24.29,1.16,detail)
   D(24.72,2.684,1.272,C.patina,1)
-  D(26.94,2.542,3.145,C.paleGold,7)
+  D(26.94,2.542,3.145,C.paleGold,26)
   for(let j=0;j<12;j++){
     const a=j*TAU/12
     b.drum(2.59*cos(a),26.8,2.59*sin(a),.143,3.71,C.navy,1,5)
+  }
+  if(detail){
+    for(let i=0;i<6;i++)b.ring([0,25.511+i*.553,0],Y,2.571,.032,C.coal,1,28,4)
+    for(let s=0;s<2;s++)b.scope([0,0,0],s*PI,1,()=>{
+      b.box([0,2.126,4.464],2.068,2.916,.303,C.ivory,22)
+      b.box([0,2.008,4.651],1.591,2.784,.163,C.peacock,3)
+      b.box([0,3.651,4.612],2.377,.182,.776,C.bronze,1)
+      b.box([0,2.898,4.762],.851,.436,.088,C.coal,2)
+      for(let k=0;k<4;k++)b.box([0,.757-.176*k,4.88+.374*k],1.972,.227,.423,0xb2a190,22)
+      for(let k=0;k<9;k++){
+        const a=.63+k*.248
+        const r=radius(23.2)+.16
+        b.rod([r*cos(a),22.011,r*sin(a)],[3.898*cos(a),23.6,3.898*sin(a)],.087,C.timber,1,5)
+      }
+    })
   }
   D(28.51,3.03,.529,C.navy,1)
   D(28.89,3.23,.227,C.gold,1)
@@ -168,24 +141,9 @@ function blades(b){
 }
 const spinM=new Matrix4()
 export function settlement(b,seed,detail,landmark){
-  const r=random(81772+seed*131)
+  plaza(b,seed,detail,landmark)
   const key=landmark==='lamp'?lighthouse:landmark==='church'?basilica:landmark==='mill'?millBase:null
-  if(key){
-    b.drum(0,.477,0,8.91,1.091,0x966347,8,21)
-    b.drum(0,1.076,0,9.28,.421,0xe3bb78,11,21)
-    b.scope([0,1.27,0],.18,1,()=>key(b,detail))
-  }
-  if(landmark!=='rock'){
-    const n=landmark==='church'?18:15
-    for(let i=0;i<n;i++){
-      const a=TAU*i/n+.083*r()
-      if(sin(a)>.919&&landmark==='mill')continue
-      const R=11.31+2.75*r()
-      const w=3.24+1.33*r(),d=3.56+1.05*r(),h=3.037+r()**1.54*5.43
-      const wall=pick(walls,r),roof=pick(redRoof,r)
-      b.scope([R*sin(a),-.23,R*cos(a)],a+.26*(r()-.5),1,()=>cottage(b,r,detail,w,d,h,wall,roof))
-    }
-  }
+  if(key)b.scope([0,1.27,0],.18,1,()=>key(b,detail))
 }
 // x, plateau y, z, scale, centrepiece, rotation about gravity
 export const ports=[
@@ -212,7 +170,7 @@ export const ports=[
 export function port(work,places=ports){
   let index=0
   for(const [x,y,z,s,kind,yaw] of places){
-    const seed=['rock','church','mill','lamp'].indexOf(kind)
+    const seed=['rock','church','mill','lamp'].indexOf(kind)+4*(Math.abs(Math.floor((x+z)*.27))%2)
     const anchor=mount([x,y,z],yaw,s)
     const spire=[2,3,7,10,12,13,15,16,18].includes(index)
     const rock=spire?'spire':'isle'+(index%3)
@@ -224,7 +182,7 @@ export function port(work,places=ports){
     if(kind==='rock')continue
     const near=262*s+79
     for(const detail of [false,true]){
-      work.place('port'+kind+detail,b=>settlement(b,seed,detail,kind),anchor,
+      work.place('port'+kind+seed+detail,b=>settlement(b,seed,detail,kind),anchor,
         detail?near:1280,detail?0:near)
     }
     if(kind==='mill'){

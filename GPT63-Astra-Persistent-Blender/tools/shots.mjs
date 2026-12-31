@@ -4,7 +4,8 @@ import {performance} from 'node:perf_hooks'
 const dev=process.env.RELEASE!=='1'
 if(!process.env.SKIP_BUILD)execFileSync(process.execPath,['tools/build.mjs',...(dev?['--dev']:[])],{stdio:'inherit'})
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/chromium',
- args:['--no-sandbox','--enable-unsafe-swiftshader','--disable-dev-shm-usage']})
+ args:['--no-sandbox','--enable-unsafe-swiftshader','--disable-dev-shm-usage',
+   ...(process.env.ANGLE?['--ozone-platform=headless','--use-gl=angle','--ignore-gpu-blocklist','--use-angle='+process.env.ANGLE]:[])]})
 const page=await browser.newPage({viewport:{width:Number(process.env.W)||1280,height:Number(process.env.H)||720},offline:true})
 const errors=[]
 page.on('pageerror',e=>{errors.push(e);console.error(e)})

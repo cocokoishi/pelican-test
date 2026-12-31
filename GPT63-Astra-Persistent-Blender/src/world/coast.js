@@ -1,3 +1,4 @@
+import {plaza} from './hamlet.js'
 import {Matrix4} from 'three'
 import {TAU,PI,cos,sin,abs,v,X,Y,Z,mount,colors as C,mixColor} from './workshop.js'
 import {random} from '../air/noise.js'
@@ -110,7 +111,8 @@ export function coast(work,rail){
     }
     if(key===2){
       const villageAnchor=mount([x,h,z],z,Math.min(1,r*.027))
-      work.place('village',coastalTown,villageAnchor,694)
+      work.place('village',b=>plaza(b,18,true,'coast'),villageAnchor,234)
+      work.place('smallVillage',b=>plaza(b,18,false,'coast'),villageAnchor,694,234)
     }
     shoals.push([x,z,r*.966])
   }
@@ -147,16 +149,4 @@ export function coast(work,rail){
     }
   }
   return shoals
-}
-function coastalTown(b){
-  const r=random(455)
-  for(let i=0;i<24;i++){
-    const a=i*2.4,w=2.55*Math.sqrt(i)
-    b.scope([w*cos(a),-.19,w*sin(a)],a,1,()=>{
-      const h=2.381+4*r(),W=2.29+r()*1.12
-      b.box([0,h*.5,0],W,h,3.4,r()>.4?C.plaster:C.cream,11)
-      b.drum(0,h+1.027,0,[W,0],2.121,r()>.45?C.red:C.amber,13,4)
-      for(const s of [-1,1])b.box([.02,h*.67,s*1.71],.758,1.2,.09,C.navy,2)
-    })
-  }
 }

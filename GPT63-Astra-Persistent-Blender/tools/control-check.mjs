@@ -3,7 +3,8 @@ import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
 execFileSync(process.execPath,['tools/build.mjs','--dev'],{stdio:'inherit'})
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/chromium',
- args:['--no-sandbox','--enable-unsafe-swiftshader','--disable-dev-shm-usage']})
+ args:['--no-sandbox','--enable-unsafe-swiftshader','--disable-dev-shm-usage',
+   ...(process.env.ANGLE?['--ozone-platform=headless','--use-gl=angle','--ignore-gpu-blocklist','--use-angle='+process.env.ANGLE]:[])]})
 const errors=[]
 async function check(mobile=false){
  const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1024,height:620},

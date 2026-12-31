@@ -27,3 +27,27 @@ test('all the port prototypes have a valid mesh at both distances',()=>{
     }
   }
 })
+
+test('sloping lots leave enough room for the neighbouring foundations',async()=>{
+  const {plan}=await import('../../src/world/hamlet.js')
+  // Independent projection of every corner onto both local coordinate frames.
+  const dot=(p,u,v)=>p[0]*u+p[1]*v
+  function corners({x,z,w,d,u,v}){
+    return [-.5,.5].flatMap(s=>[-.5,.5].map(t=>[x+w*s*u+d*t*v,z-w*s*v+d*t*u]))
+  }
+  function clear(a,b){
+    const A=corners(a),B=corners(b)
+    for(const {u,v} of [a,b]){
+      for(const [x,z] of [[u,-v],[v,u]]){
+        const left=A.map(q=>dot(q,x,z)),right=B.map(q=>dot(q,x,z))
+        if(Math.min(...left)>Math.max(...right)||Math.min(...right)>Math.max(...left))return true
+      }
+    }
+    return false
+  }
+  for(const [seed,kind] of [[1,'church'],[2,'mill'],[3,'lamp'],[5,'church'],[6,'mill'],[7,'lamp'],[18,'coast']]){
+    const lots=plan(seed,kind)
+    assert.ok(lots.length>=14)
+    for(let i=0;i<lots.length;i++)for(let j=0;j<i;j++)assert.ok(clear(lots[i],lots[j]))
+  }
+})

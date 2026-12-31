@@ -190,6 +190,73 @@ void main(){
     n=surfaceNormal(n,point,uv,detail.xy*.94);
     rough=.375+.323*detail.z;
   }
+  if(kind==22){
+    vec3 a;
+    float g;
+    vec3 t=outcrop(point*.181,n,3.,a,g);
+    float uvx=abs(n.z)>.608||abs(n.y)>.711?point.x:point.z;
+    float uvy=abs(n.y)>.711?point.z:point.y;
+    vec2 uv=vec2(uvx*1.41,uvy*2.18);
+    uv.x+=floor(uv.y)*.491;
+    float aa=max(.023,length(fwidth(uv))*.36);
+    vec2 face=abs(fract(uv)-.5);
+    float joints=1.-smoothstep(.0,.031+aa,.5-max(face.x,face.y));
+    float id=hash(floor(uv));
+    p*=mix(.621+.996*t,.449+t,.363);
+    p*=.718+.234*id+.266*soot(point*.144);
+    p*=1.-joints*.327*(1.-smoothstep(.21,.794,aa));
+    n=tangentSlope(n,a,.793);
+    rough=.817;
+  }
+  if(kind==24){
+    vec2 plane=local;
+    vec2 dist=abs(plane-.5);
+    float aa=max(fwidth(local.x),fwidth(local.y))*.51+.001;
+    float wood=smoothstep(.429-aa,.475+aa,max(dist.x,dist.y));
+    wood=max(wood,1.-smoothstep(.013-aa,.026+aa,dist.x));
+    wood=max(wood,1.-smoothstep(.016-aa,.03+aa,abs(dist.y-.162)));
+    float glazing=soot(point*.484);
+    vec3 room=mix(vec3(.046,.077,.085),vec3(.084,.136,.162),glazing);
+    float blinds=.732+.268*smoothstep(.19,.71,plane.y);
+    vec3 frames=mix(vec3(.259,.217,.173),vec3(.79,.686,.526),plane.y);
+    p=mix(room*blinds,frames,wood*.84);
+    rough=mix(.116,.533,wood);
+    float light=smoothstep(.473,.652,soot(point*.059))*lamp;
+    emit=vec3(1.48,.774,.244)*light*(1.-.826*wood);
+  }
+  if(kind==25){
+    float slot=fract(14.*local.y);
+    float fine=(1.-smoothstep(.17,.56,fwidth(local.y)*14.));
+    p*=.78+.249*soot(point*.476)+.26*fine*slot;
+    p*=1.-.326*fine*(1.-smoothstep(.0,.22,slot));
+    n=normalize(n+vec3(0.,.523*fine*slot,0.));
+  }
+  if(kind==26){
+    float optic=.5+.5*cos(seconds*.917+local.x*12.566);
+    float pulse=pow(optic,17.);
+    float diamond=smoothstep(.279,.473,abs(fract(local.y*4.18)-.5));
+    p=vec3(.137,.194,.228);
+    rough=.096;
+    metal=.431;
+    emit=vec3(1.26,.899,.422)*(.459+.383*lamp+pulse*1.493)*(1.-.076*diamond);
+  }
+  if(kind==27){
+    vec2 m=vec2(point.x*.291+point.z*.231,point.y*.13);
+    vec2 run=texture(weather,m*vec2(.291,.037)).rg;
+    vec3 scratches=samplePaint(m*.32,5.);
+    vec3 detail=sampleDetail(m*.62,7.);
+    float flake=smoothstep(.126,.483,scratches.r-scratches.b);
+    p=mix(p,vec3(.681,.567,.417),.357*flake);
+    p*=.893+.193*run.g+.064*run.r;
+    n=surfaceNormal(n,point,m,detail.xy*.558);
+    rough=.752;
+  }
+  if(kind==28){
+    float f=abs(fract(local.x*5.)-.5);
+    p=mix(p,vec3(.945,.885,.773),smoothstep(.216,.254,f));
+    p*=.816+.141*soot(point*.316);
+    transmit=.247;
+  }
   if(kind==16){transmit=.42;lightWrap=.33;}
   if(kind==17)rough=.239;
   float nl=dot(n,sun);

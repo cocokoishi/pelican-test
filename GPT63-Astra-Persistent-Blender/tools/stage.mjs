@@ -5,7 +5,8 @@ const bundle=await build({entryPoints:['tools/stage.js'],bundle:true,format:'iif
  loader:{'.wing':'binary','.webp':'dataurl'},write:false})
 writeFileSync('.work/stage.html','<!doctype html><style>body{margin:0;background:linear-gradient(156deg,#107cb1,#9ad8e1 68%,#ffeccc)}</style><body><script>'+bundle.outputFiles[0].text+'</script>')
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/chromium',
- args:['--no-sandbox','--enable-unsafe-swiftshader','--disable-dev-shm-usage']})
+ args:['--no-sandbox','--enable-unsafe-swiftshader','--disable-dev-shm-usage',
+   ...(process.env.ANGLE?['--ozone-platform=headless','--use-gl=angle','--ignore-gpu-blocklist','--use-angle='+process.env.ANGLE]:[])]})
 const page=await browser.newPage({viewport:{width:Number(process.env.W)||1280,height:Number(process.env.H)||960}})
 page.on('pageerror',e=>console.error(e))
 page.on('console',m=>{if(!/GPU stall/.test(m.text()))console.log(m.text())})
