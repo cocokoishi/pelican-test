@@ -110,7 +110,8 @@ async function launch(){
     ui.toast('图形上下文中断，正在恢复')
   })
   canvas.addEventListener('webglcontextrestored',()=>{resize();ui.toast('画面已恢复，可以继续骑行')})
-  draw(0)
+  if(!stage)draw(0)
+  else ui.display(rail.actAt(a.s))
   $('loading').hidden=true
   document.body.dataset.ready='yes'
   if(!stage)requestAnimationFrame(animate)

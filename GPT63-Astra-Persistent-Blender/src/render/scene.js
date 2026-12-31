@@ -1,3 +1,4 @@
+import {terrainLight} from './terrain-shade.js'
 import {solar} from '../world/solar.js'
 import {ternFlocks,leapers} from '../world/flight.js'
 import {coast} from '../world/coast.js'
@@ -32,6 +33,7 @@ export async function createScene(canvas,rail,renderOptions={}){
   leapers(work,rail)
   solar(work,rail)
   work.build()
+  const sunlight=terrainLight(u,work)
   const deck=viaduct(rail,u)
   const cloud=await clouds(u)
   scene.add(work.group,sea.mesh,pip.mesh,deck.mesh,cloud.mesh,sky(u))
@@ -49,6 +51,7 @@ export async function createScene(canvas,rail,renderOptions={}){
     deck.update(cam,a.s)
     renderer.info.reset()
     cast(renderer,f,shadow)
+    sunlight(renderer,f,a,shadow)
     sea.update(renderer,cam,scene,work,cloud,a,graded,pip)
     work.update(cam,a.s,a.time)
     cloud.update(cam)

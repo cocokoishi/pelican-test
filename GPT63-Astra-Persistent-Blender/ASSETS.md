@@ -21,3 +21,20 @@
 Sound 为本片生成了原创器乐配乐《The Last Thermal》、风声与一组独立音效。音效截取、增益和循环处理见 `tools/foley.py`。全部播放素材均已放入 HTML。
 
 Three.js 和 meshoptimizer 均使用 MIT 许可。数字和英文标志使用 Barlow Condensed，中文为 Noto Sans CJK SC 的子集。相关许可文件在本目录中。
+
+## 材质
+
+下列素材来自 [Poly Haven 的 CC0 材质库](https://polyhaven.com/license)。表面颜色、微观遮蔽、法线与粗糙度贴图由 `tools/optics/laminate.mjs` 处理，并打包为两个纹理数组。
+
+| 原始材质 | 作者 |
+| --- | --- |
+| [Rock Face 03](https://polyhaven.com/a/rock_face_03) | Dario Barresi、Rico Cilliers |
+| [Cliff Side](https://polyhaven.com/a/cliff_side) | James Ray Cock、Jenelle van Heerden、Dario Barresi |
+| [Aerial Grass Rock](https://polyhaven.com/a/aerial_grass_rock) | Rob Tuytel |
+| [Aerial Ground Rock](https://polyhaven.com/a/aerial_ground_rock) | Rob Tuytel |
+| [Rough Wood](https://polyhaven.com/a/rough_wood) | Rob Tuytel |
+| [Rusty Metal 02](https://polyhaven.com/a/rusty_metal_02) | Rob Tuytel |
+| [Clay Roof Tiles 02](https://polyhaven.com/a/clay_roof_tiles_02) | Amal Kumar |
+| [Plastered Wall 02](https://polyhaven.com/a/plastered_wall_02) | Charlotte Baglioni |
+| [Denim Fabric 03](https://polyhaven.com/a/denim_fabric_03) | colormass、Rico Cilliers |
+| [Brown Leather](https://polyhaven.com/a/brown_leather) | Rob Tuytel |

@@ -3,7 +3,7 @@ import {
   BufferGeometry,Float32BufferAttribute,Uint8BufferAttribute,ShaderMaterial,DoubleSide,
   Vector3,Matrix4,Quaternion,InstancedMesh,Sphere,Frustum,Group,DynamicDrawUsage
 } from 'three'
-import {air} from '../air/common.js'
+import {workshopFinish as fragmentShader} from './finish.js'
 
 export const {PI,cos,sin,sqrt,abs}=Math,TAU=2*PI
 export const v=(...a)=>new Vector3(...a)
@@ -213,87 +213,6 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*p;
 }
 `
-const fragmentShader=air+`
-varying vec3 pigment;
-varying vec3 point;
-varying vec3 N;
-varying vec2 local;
-flat varying int kind;
-uniform vec3 fillTint,keyTint,bounceTint;
-uniform float lamp;
-void main(){
-  if(point.y<-.055)discard;
-  vec3 n=normalize(N),d=cameraPosition-point;
-  vec3 V=normalize(d);
-  float nl=dot(n,sun);
-  vec3 p=pigment;
-  float shine=.0;
-  float env=n.y*.5+.5;
-  float glow=0.;
-  float floorOcclusion=1.;
-  float near=1.-smoothstep(130.,420.,length(d));
-  if(kind==18){
-    vec2 uv=local+seconds*vec2(.016,-.021);
-    vec2 flow=texture2D(weather,uv).rg;
-    float hot=texture2D(weather,uv*2.917+flow*.241).r;
-    float limb=1.-sat(dot(n,V));
-    vec3 gas=mix(vec3(1.74,.413,.037),vec3(2.9,1.946,.628),smoothstep(.2,.927,hot+flow.x*.283));
-    gas+=vec3(1.18,1.28,.794)*pow(limb,3.);
-    gl_FragColor=vec4(aerial(gas,point),1.);
-    return;
-  }
-  if(kind==17)shine=.89;
-  if(kind==1 || kind==10)shine=kind==1?.46:.76;
-  if(kind==2){
-    float flash=hash(floor(point.xz*.24)+floor(point.y*.37));
-    glow=lamp*(.5+.9*smoothstep(.11,.72,flash));
-    p=mix(p,vec3(1.,.72,.36),min(1.,glow*1.49));
-    shine=.37;
-  }
-  if(kind==3){
-    vec2 m=texture2D(weather,point.xy*vec2(.27,2.17)+point.z*.15).rg;
-    p*=.89+.193*m.x;
-  }
-  if(kind==4) {
-    float edge=pow(1.-sat(dot(n,V)),2.);
-    p+=vec3(.17,.13,.0)*edge*sat(nl+.28);
-  }
-  if(kind==6)glow=.58;
-  if(kind==7)glow=1.16+lamp;
-  if(kind==8||kind==14){
-    vec2 uv=(point.xz+point.y*vec2(.21,.36))*.033;
-    vec2 bump=texture2D(weather,uv).rg;
-    vec2 detail=texture2D(weather,uv*6.41+vec2(.01,point.y*.27)).rg;
-    p*=.764+.29*bump.x+.18*detail.y;
-    if(kind==8){
-      vec2 strata=texture2D(weather,uv*vec2(.881,1.1)+vec2(point.x*.014,point.y*.214)).rg;
-      float weathered=texture2D(weather,uv*vec2(10.,6.)+point.y*.04).r;
-      p*=.906+.143*strata.r+.063*weathered;
-      float lichen=smoothstep(.56,.75,bump.y*.79+detail.x*.28)*smoothstep(.09,.87,n.y);
-      p=mix(p,vec3(.32,.48,.218),lichen*.54);
-      p+=vec3(.063,.048,.038)*smoothstep(.57,.63,detail.x)*near;
-    }
-  }
-  if(kind==9){shine=.77;p+=vec3(.11,.16,.14)*sat(n.y);}
-  if(kind==11)p*=.95+.091*texture2D(weather,point.xy*.388+point.z*.38).r;
-  if(kind==12){
-    float a=abs(fract(local.x*24.)-.5);
-    p*=mix(.83,1.,smoothstep(.0,.083,a));
-  }
-  if(kind==13){
-    float roof=abs(fract(local.y*4.)-.5);
-    p*=1.-.15*(1.-smoothstep(0.,.11,roof))*near;
-  }
-  vec3 daylight=mix(mix(bounceTint*.88,fillTint,env),keyTint,smoothstep(-.39,.96,nl));
-  if(kind==5||kind==12)daylight+=.155*keyTint*max(0.,-nl);
-  vec3 c=daylight*p;
-  float edge=pow(1.-sat(dot(n,V)),3.);
-  c+=shine*sunColor*(.74*pow(sat(dot(n,normalize(sun+V))),83.)+.17*edge);
-  if(glow>0.)c=mix(c,p*max(1.,glow),min(glow,1.));
-  gl_FragColor=vec4(aerial(c,point),1.);
-}
-`
-
 export function mount(p,yaw=0,scale=1){
   const m=new Matrix4().makeRotationY(yaw)
   return m.scale(v(scale,scale,scale)).setPosition(point(p))
@@ -322,7 +241,7 @@ export function workshop(uniforms){
     }
   }
   const frustum=new Frustum(),pv=new Matrix4(),m=new Matrix4(),bounds=new Sphere()
-  function update(cam,s,t){
+  function update(cam,s,t,eye=cam.position,bias=1){
     frustum.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
     for(const {mesh,sphere,items} of entries){
       let count=0
@@ -330,7 +249,7 @@ export function workshop(uniforms){
         const model=animate?animate(m.copy(anchor),t,s):anchor
         if(!model)continue
         bounds.copy(sphere).applyMatrix4(model)
-        const l=Math.max(0,bounds.center.distanceTo(cam.position)-bounds.radius)
+        const l=Math.max(0,bounds.center.distanceTo(eye)-bounds.radius)*bias
         if(l<near||l>far||!frustum.intersectsSphere(bounds))continue
         mesh.setMatrixAt(count++,model)
       }
@@ -339,5 +258,5 @@ export function workshop(uniforms){
       if(count)mesh.instanceMatrix.needsUpdate=true
     }
   }
-  return {group,place,build,update}
+  return {group,place,build,update,material,shader:vertexShader}
 }

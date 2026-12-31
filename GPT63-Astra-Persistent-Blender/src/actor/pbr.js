@@ -1,7 +1,8 @@
+import {landscapeShade} from '../render/terrain-shade.js'
 import {domes} from '../air/domes.js'
 import {shadow} from '../render/shade.js'
 
-export const materialLight=shadow+domes+`
+export const materialLight=shadow+domes+landscapeShade+`
 uniform vec3 sun,keyTint,fillTint,bounceTint;
 uniform float lamp,blink,mask;
 uniform sampler2D weather;

@@ -1,3 +1,5 @@
+import {terrainUniforms} from '../render/terrain-shade.js'
+import {library,materials} from '../render/materials.js'
 import {groom} from './groom.js'
 import {materialLight} from './pbr.js'
 import {loadDomes,aimSky} from '../air/domes.js'
@@ -36,7 +38,7 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*p;
 }
 `
-const fragmentShader=materialLight+`
+const fragmentShader=materialLight+materials+`
 varying vec4 dye;
 varying vec3 norm,pos,rest;
 varying vec2 grain;
@@ -52,7 +54,7 @@ void main(){
   vec3 fine=mote(rest);
   float lightArea=max(length(dFdx(rest)),length(dFdy(rest)));
   float crisp=1.-smoothstep(.005,.027,lightArea);
-  float shade=cover(pos,N);
+  float shade=1.-(1.-cover(pos,N))*skylit(pos,N);
   vec3 lit;
   bool feather=(m==1||m==2||m==20);
   if(feather){
@@ -161,15 +163,25 @@ void main(){
       ao=max(ao,.776);
     }else if(m==6||m==5){
       float hide=noise(rest*221.);
-      base*=.856+.28*hide;
-      N=normalize(N+fine*.106*crisp);
+      if(m==6){
+        vec3 detail;float r;
+        vec3 leather=outcrop(rest*4.46,N,9.,detail,r);
+        base*=vec3(.779)+.817*leather;
+        N=normalize(N+detail*.51);
+      }
+      base*=.901+.179*hide;
+      N=normalize(N+fine*.109*crisp);
       rough=m==6?.471:.786;
       coat=m==6?.071:0.;
     }else if(m==7||m==8||m==15){
       float threads=noise(rest*535.);
       float weave=noise(rest*89.);
-      base*=.879+.151*weave+.129*threads;
-      N=normalize(N+fine*.066*crisp);
+      vec2 weft=(rest.xy+rest.z*vec2(.32,.78))*3.977;
+      vec3 stitching=sampleDetail(weft,8.);
+      float lustre=dot(samplePaint(weft,8.),vec3(.375,.477,.148));
+      base*=.724+.151*weave+.109*threads+.557*lustre;
+      N=surfaceNormal(N,pos,weft,stitching.xy*.477);
+      N=normalize(N+fine*.067*crisp);
       rough=.796;
       wax=.431;
       ao=max(.461,ao);
@@ -188,7 +200,7 @@ void main(){
 `
 export function studioLight(){
   return {
-    ...shadowUniforms(),
+    ...shadowUniforms(),...terrainUniforms(),
     sun:{value:new Vector3(.52,.84,.24).normalize()},
     keyTint:{value:new Vector3(1.15,1.089,1.012)},
     fillTint:{value:new Vector3(.72,.8,.93)},
@@ -198,8 +210,8 @@ export function studioLight(){
   }
 }
 export async function actor(light=studioLight()){
-  const [model,domes]=await Promise.all([unpack(),loadDomes()])
-  Object.assign(light,domes,{weather:{value:weatherMap()}})
+  const [model,domes,atlas]=await Promise.all([unpack(),loadDomes(),library()])
+  Object.assign(light,domes,atlas,{weather:{value:weatherMap()}})
   aimSky(light)
   const material=new ShaderMaterial({
     uniforms:{joints:{value:model.palette},...light},

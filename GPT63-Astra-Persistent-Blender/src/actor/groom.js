@@ -68,7 +68,7 @@ void main(){
   float visible=1.-smoothstep(.013,.169,fwidth(t));
   float barbs=sin(t*101.)*.044*visible+sin(t*69.)*.022*visible;
   float ao=.32+.68*dye.a;
-  float occ=cover(point,N);
+  float occ=1.-(1.-cover(point,N))*skylit(point,N);
   float core=1.-smoothstep(.008,.088,rib);
   float fibre=.838+.164*taper+.076*profile.z-.032*rib+barbs+.061*core;
   vec3 base=linearize(dye.rgb);

@@ -1,3 +1,4 @@
+import {landscapeShade} from '../render/terrain-shade.js'
 import {
   BufferGeometry,Float32BufferAttribute,Mesh,ShaderMaterial,PerspectiveCamera,WebGLRenderTarget,
   DoubleSide,Matrix4,Vector3,DataTexture,RedFormat,UnsignedByteType,LinearFilter
@@ -73,7 +74,7 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*vec4(point,1.);
 }
 `
-const fragmentShader=air+`
+const fragmentShader=air+landscapeShade+`
 uniform sampler2D mirror,shore;
 uniform float reflected;
 varying vec3 point;
@@ -108,6 +109,8 @@ void main(){
   c+=vec3(.01,.091,.041)*near*(1.+r1.x);
   vec3 ray=reflect(-V,normal);
   vec3 m=mix(horizon,low,.95*smoothstep(.0,.33,ray.y));
+  float light=skylit(point,vec3(0.,1.,0.));
+  c*=mix(vec3(.456,.556,.726),vec3(1.),light);
   float brilliance=sat(dot(ray,sun));
   if(reflected>.0){
     vec2 q=source.xy/source.w*.5+.5;
@@ -119,7 +122,7 @@ void main(){
   float f=pow(1.-nv,3.5);
   c=mix(c,m*(.936+.076*r2.y),.21+.704*f);
   float fleck=pow(brilliance,1751.)*1.68+pow(brilliance,483.)*.72;
-  c+=sunColor*(fleck+.21*pow(brilliance,34.));
+  c+=light*sunColor*(fleck+.21*pow(brilliance,34.));
   // Wind streaks and broken scallops of beach foam.
   vec2 f0=texture2D(weather,(p-flow)*.124+.163*r1).rg;
   float crest=smoothstep(.295,.453,foam+.162*wind.y+.085*r2.y);
@@ -128,7 +131,7 @@ void main(){
   float lace=smoothstep(.31,.70,.51*f0.g+.411*r2.x+.39*f0.r+.148*shoal);
   float white=sat(near*(crest*lace+.056*smoothstep(.6,.75,f0.g)*r2.y)+shoal*(.22+.613*lace));
   c*=.812+.188*smoothstep(1.,12.,shoreDist);
-  c=mix(c,mix(haze,cloudLight,.71),white);
+  c=mix(c,mix(haze*.71,cloudLight,.12+.66*light),white);
   c=mix(c,horizon,1.-exp2(-l/(1.22*rangeFog)));
   c=mix(c,hazeAt(-V),eyeCloud*.86);
   gl_FragColor=vec4(c,1.);

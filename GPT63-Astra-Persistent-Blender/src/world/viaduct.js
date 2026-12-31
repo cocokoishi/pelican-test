@@ -1,3 +1,6 @@
+import {landscapeShade} from '../render/terrain-shade.js'
+import {domes} from '../air/domes.js'
+import {materials} from '../render/materials.js'
 import {shadow} from '../render/shade.js'
 import {BufferGeometry,Float32BufferAttribute,ShaderMaterial,Mesh,Group,DoubleSide,Vector3} from 'three'
 import {air} from '../air/common.js'
@@ -17,12 +20,12 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
 }
 `
-const fragmentShader=air+shadow+`
+const fragmentShader=air+domes+shadow+materials+landscapeShade+`
 varying vec3 point;
 varying vec3 N;
 varying vec2 coord;
 flat varying float kind;
-uniform float riderS,lap;
+uniform float riderS,lap,lamp;
 uniform vec3 fillTint,keyTint,bounceTint;
 float band(float x,float lo,float hi,float aa){
   return smoothstep(lo-aa,lo+aa,x)*(1.-smoothstep(hi-aa,hi+aa,x));
@@ -31,81 +34,121 @@ void main(){
   vec3 eye=cameraPosition-point;
   float z=length(eye);
   vec3 V=eye/z,n=normalize(N);
-  float nl=dot(n,sun),sky=n.y*.5+.5;
-  float gloss=.014;
   vec3 c;
-  float occ=1.;
+  float occ=1.,metal=.0,rough=.64;
   float s=coord.x,h=coord.y;
   float x=abs(h);
   float d=mod(s-riderS+.5*lap,lap)-.5*lap;
-  float w=max(fwidth(s),.001),e=max(fwidth(h),.001);
-  vec3 cream=vec3(1.,.858,.595),paint=vec3(.91,.175,.095);
-  vec3 dark=vec3(.097,.153,.207),gold=vec3(.93,.618,.286);
+  float w=max(fwidth(s),.0002),e=max(fwidth(h),.0002);
+  vec3 cream=vec3(.945,.856,.634),paint=vec3(.654,.133,.074);
+  vec3 dark=vec3(.084,.116,.132),gold=vec3(.871,.604,.317);
+  float detail=1.-smoothstep(18.,75.,z);
+  float glint=0.;
   if(kind<.5){
-    // Every plank is sawn on the workshop lattice. The grain follows its
-    // long axis, with individual end grain, filled nail heads and wear.
-    float pitch=lap/round(lap/.272);
+    float pitch=lap/round(lap/.224);
     float index=floor(s/pitch);
-    vec2 g=texture2D(weather,vec2(s*.81,h*.31+index*.692)).rg;
-    float grain=texture2D(weather,vec2(s*5.3,h*.31+index*.13)+.042*g.y).r;
     float id=hash(vec2(index,4.));
-    c=mix(vec3(.538,.273,.193),vec3(.919,.583,.306),
-         clamp(.056+.36*id+.49*g.r+.21*grain,0.,1.));
-    c=mix(c,vec3(.721,.41,.252),smoothstep(.03,.22,w));
-    float stripe=band(x,.265,.348,e);
-    c=mix(c,cream,.92*stripe);
-    c=mix(c,paint,band(x,.281,.342,e));
-    float seam=abs(fract(s/pitch+.5)-.5)*pitch;
-    c=mix(c,dark,(1.-smoothstep(.001,.006+w*.62,seam))*(1.-smoothstep(.015,.092,w)));
-    c+=.083*band(seam,.006,.011,w)*max(0.,1.-w*20.);
+    float id2=hash(vec2(index,1.3));
+    vec2 q=vec2(.671*s+id,.831*h+id2);
+    vec3 relief=sampleDetail(q,4.);
+    vec3 wood=samplePaint(q,4.);
+    vec3 stains=samplePaint(vec2(s*.457,h*.943),5.);
+    float mass=dot(wood,vec3(.32,.51,.17));
+    vec2 dust=texture2D(weather,vec2(s*.224,h*1.42)).rg;
+    c=mix(wood,wood*vec3(1.39,1.071,.853),.681+.19*id);
+    c*=.856+.207*id2+.086*dust.y;
+    float wear=1.-smoothstep(-.016,.127,x-.019*dust.g);
+    c*=1.-.183*wear;
+    rough=relief.z*.62+.251-.116*wear;
+    float edge=fract(s/pitch+.5)-.5;
+    float seam=abs(edge)*pitch;
+    float width=.0026+.001*id;
+    float line=(1.-smoothstep(width-.0008,width+.001+w*.57,seam))*(1.-smoothstep(.011,.08,w));
+    vec2 tangent=relief.xy*.684;
+    tangent.x+=sign(-edge)*band(seam,.002,.0062,w)*.68;
+    n=surfaceNormal(n,point,q,tangent*detail);
+    float paintMask=smoothstep(.086,.67,.61*mass+.53*stains.g-.186*dust.y);
+    float stripe=band(x,.278,.312,e)+band(x,.324,.331,e);
+    c=mix(c,vec3(.927,.699,.298)*(.774+.51*mass),min(1.,stripe)*paintMask*.987);
+    c=mix(c,vec3(.093,.063,.046),line);
     float gap=abs(fract(s/pitch)-.5)*pitch;
-    float bolt=length(vec2(x-.231,gap));
-    c=mix(c,dark,(1.-smoothstep(.01,.013+w,bolt))*(1.-smoothstep(.01,.063,w)));
-    c+=vec3(.4,.29,.19)*(1.-smoothstep(.005,.009+w,bolt))*(1.-smoothstep(.006,.025,w));
-    float arrow=mod(s+x*.91,12.);
-    float mark=band(arrow,1.,1.135,w)+band(arrow,1.31,1.445,w)+band(arrow,1.62,1.755,w);
-    c=mix(c,cream,.95*mark*(1.-smoothstep(.145-e,.146+e,x)));
+    float bolt=length(vec2(x-.229,gap));
+    float hide=1.-smoothstep(.011,.039,w);
+    c=mix(c,dark,(1.-smoothstep(.013,.021+w,bolt))*hide*.91);
+    float screw=(1.-smoothstep(.009,.011+w,bolt))*hide;
+    c=mix(c,vec3(.411,.394,.377),screw);
+    metal=screw*.834;
+    rough=mix(rough,.263,screw);
+    n=normalize(n+screw*vec3((x-.229)*24.,0.,gap*12.));
+    float arrow=mod(s+x*.79,24.);
+    float mark=band(arrow,1.,1.076,w)+band(arrow,1.253,1.329,w)+band(arrow,1.505,1.581,w);
+    c=mix(c,cream*(.694+.591*mass),.811*paintMask*mark*(1.-smoothstep(.146-e,.146+e,x)));
     float contact=exp(-sq(x*9.)-sq((abs(d)-.775)*6.));
     float shade=exp(-sq(h*3.)-sq(d*.84));
-    occ=.98-.38*shade-.73*contact;
-    gloss=.08;
-  }else if(kind<1.5){
-    c=gold;
-    gloss=.72;
-  }else if(kind<2.5){
-    c=dark;
-    float plate=abs(fract(s/1.8)-.5);
-    c=mix(c,paint,band(-h,.034,.138,e));
-    c=mix(c,cream,band(-h,.109,.125,e));
-    c=mix(c,gold,band(plate,.484,.5,w));
-    occ=.71+.264*smoothstep(.03,.14,-h);
-    gloss=.18;
-  }else if(kind<3.5){
-    c=dark;
-    occ=.75;
-    gloss=.14;
-  }else if(kind<4.5){
-    c=cream;
-    occ=.88;
-    gloss=.23;
-  }else if(kind<5.5){
-    c=paint;
-    gloss=.43;
+    occ=.991-.347*shade-.73*contact;
   }else{
-    c=dark;
-    occ=.72;
+    vec2 q=kind<2.5?vec2(s*.83,h*1.09):point.xy*.53+point.z*.34;
+    vec3 patina=samplePaint(q,5.);
+    vec3 detailMap=sampleDetail(q,5.);
+    float oxide=smoothstep(.065,.58,patina.r-patina.b);
+    float stains=texture2D(weather,q*.65).g;
+    float mixin=oxide*.7+.259*stains;
+    vec3 steel=mix(vec3(.309,.326,.345),vec3(.525,.237,.116),mixin);
+    rough=.245+.46*detailMap.z;
+    metal=.771-mixin*.268;
+    if(kind<1.5){
+      c=mix(gold,steel,mixin);
+      metal=.93;
+      rough=.169+.4*oxide;
+      float caps=abs(fract(s/4.)-.5);
+      float edge=1.-smoothstep(.0,.042+w,caps);
+      glint=lamp*(edge*.451+.104);
+    }else if(kind<2.5){
+      float plate=abs(fract(s/1.814)-.5);
+      c=mix(vec3(.295,.107,.053),paint,band(-h,.029,.131,e));
+      c=mix(c,cream,.682*band(-h,.115,.121,e));
+      c=mix(c,steel,band(plate,.464,.5,w));
+      c=mix(c,steel,mixin*.717);
+      float rivet=length(vec2(plate*.526-.241,abs(h+.079)-.042));
+      c=mix(c,gold,(1.-smoothstep(.004,.009+e,rivet))*(1.-smoothstep(.018,.061,w)));
+      occ=.61+.32*smoothstep(.022,.145,-h);
+    }else if(kind<3.5){
+      c=mix(dark,steel,.4);
+      occ=.684;
+    }else if(kind<4.5){
+      c=mix(steel,vec3(.494,.449,.373),.368);
+      occ=.848;
+    }else if(kind<5.5){
+      c=mix(vec3(.336,.126,.061),steel,mixin);
+    }else{
+      c=dark;occ=.72;
+    }
+    c*=.74+.35*patina.r;
+    if(kind<2.5)n=surfaceNormal(n,point,q,.49*detailMap.xy*detail);
   }
-  vec3 irradiance=mix(mix(bounceTint,fillTint,sky),keyTint,smoothstep(-.43,.96,nl));
-  if(abs(d)<4.8){
-    float mask=cover(point,n)*smoothstep(-.07,.43,nl);
-    irradiance=mix(irradiance,fillTint*vec3(.65,.708,.856),mask);
-    gloss*=1.-mask;
+  float nl=dot(n,sun);
+  float sunlightMask=skylit(point,n);
+  if(abs(d)<4.8) sunlightMask*=1.-cover(point,n)*smoothstep(-.07,.43,nl);
+  float fres=pow(1.-sat(dot(V,n)),4.);
+  vec3 base=pow(max(c,vec3(0.)),vec3(2.13));
+  vec3 direct=keyTint*keyTint*.795;
+  vec3 diffuse=mix(bounceTint*bounceTint,fillTint*fillTint,n.y*.5+.5)*.757;
+  diffuse+=direct*sunlightMask*sat(nl*.864+.136);
+  vec3 outLight=base*diffuse;
+  float spec=pow(sat(dot(n,normalize(sun+V))),mix(207.,24.,rough));
+  outLight+=direct*spec*sunlightMask*(.084+.49*metal)*(.86-.41*rough);
+  if(kind<5.5){
+    vec3 env=environment(reflect(-V,n),rough);
+    outLight+=env*(mix(vec3(.016),base*.48,metal)+fres*(.13+.36*metal));
   }
-  float F=1.-sat(dot(V,n));
-  float shine=pow(max(0.,dot(n,normalize(sun+V))),97.)+.19*pow(F,3.);
-  c=(c*irradiance+sunColor*shine*gloss)*max(.093,occ);
-  if(kind>5.5) c=mix(c,cloudShade,.22);
-  gl_FragColor=vec4(aerial(c,point),kind>5.5?1.-smoothstep(180.,430.,z):1.);
+  vec3 rgb=outLight*max(.067,occ);
+  rgb+=vec3(.98,.813,.461)*glint;
+  if(kind<.5&&d>.82){
+    float cone=exp(-sq((d-4.)*.271))*smoothstep(.99,2.29,d);
+    rgb+=vec3(1.,.678,.307)*base*(lamp*lamp*.96)*cone;
+  }
+  rgb=pow(max(rgb,vec3(.0)),vec3(.454545));
+  gl_FragColor=vec4(aerial(rgb,point),kind>5.5?1.-smoothstep(180.,430.,z):1.);
 }
 `
 
@@ -198,8 +241,8 @@ export function viaduct(rail,u){
       const a=place(d,-.193,-.431).clone(),b=place(d,-.193,.431).clone()
       const c=place(d,-.484,0).clone()
       tube(a,b,.036,3,6)
-      tube(a,c,.024,4,5)
-      tube(b,c,.024,4,5)
+      tube(a,c,.028,4,6)
+      tube(b,c,.028,4,6)
       if(i%2===0){
         const e=rail.at((i+1)*rail.length/count,frame())
         tube(c,place(d,-.192,.312,e).clone(),.024,3)
