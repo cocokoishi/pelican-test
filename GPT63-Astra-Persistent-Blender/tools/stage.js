@@ -9,6 +9,7 @@ async function main(){
   renderer.setSize(innerWidth,innerHeight)
   document.body.append(renderer.domElement)
   const rider=await actor()
+  console.log('Groom',rider.plumes.count)
   scene.add(rider.mesh)
   const rig=makeRig(rider.bone,rider.light)
   const focus=new T.Vector3(0,1.38,0)

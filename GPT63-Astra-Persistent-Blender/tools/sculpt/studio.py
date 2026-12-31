@@ -10,7 +10,8 @@ ORIGIN = V((0,0,0))
 PARTS = OrderedDict()
 JOINTS = ['root']
 MATS = ['paint', 'down', 'feather', 'brass', 'chrome', 'tyre', 'leather', 'velvet',
-        'silk', 'beak', 'eye', 'glass', 'light', 'pupil', 'sole', 'thread', 'rim']
+        'silk', 'beak', 'eye', 'glass', 'light', 'pupil', 'sole', 'thread', 'rim',
+        'pouch','skin','horn','vane','filament','scale','iris','eyelid','seam']
 BONE = 'root'
 GROUP = ''
 DETAIL = 1

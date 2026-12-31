@@ -37,6 +37,8 @@
 
 ## 素材
 
+高动态范围全景由 Poly Haven 提供，用于光照和反射。详见[画面与声音素材清单](ASSETS.md)。
+
 鹈鹕、车、云、场景与动画均为本项目创作。配乐《The Last Thermal》、风声和拟音由 Sound 为本片生成。`tools/foley.py` 从原始录音剪出铃声、飞轮、掠过声、鸟鸣和鲸声，调整增益并交叉淡化循环接点。内置播放用的 MP3 和时间表。
 
 Three.js 和 meshoptimizer 采用 MIT 许可，见 [THREE-LICENSE.txt](THREE-LICENSE.txt) 和 [MESH-LICENSE.md](MESH-LICENSE.md)。Barlow Condensed 和 Noto Sans CJK 的子集使用 SIL Open Font License，见 [BARLOW-LICENSE.txt](BARLOW-LICENSE.txt) 和 [NOTO-LICENSE.txt](NOTO-LICENSE.txt)。

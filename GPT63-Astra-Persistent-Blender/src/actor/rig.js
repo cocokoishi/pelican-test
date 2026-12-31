@@ -7,8 +7,8 @@ const q=new Quaternion(),euler=new Euler(),tmp=new Vector3(),tmp2=new Vector3()
 const AXLE=v(-.118,.428,0),SADDLE=v(-.337,1.19,0)
 const REAR=v(-.775,.46,0),FRONT=v(.775,.46,0),ANKLE=v(-.082,.105,0)
 const BIND=-.24
-const pivot=v(-.019,1.94,0),mandible=v(.077,2.225,0)
-const crest=v(.047,2.50,0),rump=v(-.50,1.55,0)
+const pivot=v(.077,2.069,0),mandible=v(.137,2.446,0)
+const crest=v(.104,2.57,0),rump=v(-.50,1.55,0)
 const vec=v(0,0,0),p=v(0,0,0)
 function rotate(m,anchor,x,y,z,parent=null,dx=0,dy=0,dz=0){
   m.makeRotationFromEuler(euler.set(x,y,z,'YXZ'))
@@ -36,7 +36,7 @@ function leg(s,side){
   const pedal=v(AXLE.x+.195*s*cos(BIND),AXLE.y+.195*s*sin(BIND),.157*s)
   const ankle=ANKLE.clone().add(pedal),knee=kneeAt(hip,ankle,new Vector3())
   const toe=new Vector3(),a=new Vector3(),b=new Vector3(),c=new Vector3()
-  const eye=v(.239,2.36,.215*s)
+  const eye=v(.227,2.565,.154*s)
   function move(bones,angle,blink,look,lift,sway){
     const sr=s*sin(angle),cr=s*cos(angle)
     const pedalBone=bones['pedal'+side]
@@ -51,22 +51,22 @@ function leg(s,side){
     align(bones['shin'+side],knee,ankle,b,c)
     rotate(bones['wrist'+side],SADDLE,0,0,0,null,sway*.013,lift*.25,s*.009*sway)
     const lid=bones['eye'+side],iris=bones['iris'+side]
-    lid.makeTranslation(-.008*blink,0,-.008*s*blink)
-    iris.makeTranslation(.005*look*s,.004*sin(4*look),-.004*look)
+    lid.makeTranslation(-.0011*blink,0,-.001*s*blink)
+    iris.makeTranslation(.0014*look*s,.0011*sin(4*look),-.001*look)
     iris.premultiply(lid).premultiply(bones.head)
     lid.premultiply(bones.head)
     rotate(bones['brow'+side],eye,0,0,.035*look*s,bones.head,0,
-        -.016*blink+Math.max(s*look,0)*.014,0)
+        -.0061*blink+Math.max(s*look,0)*.0048,0)
   }
   return {move,a,b,c,toe}
 }
 
 function streamer(j,bones){
-  const L=j===0?1.46:1.144
+  const L=j===0?1.617:1.371
   const anchor=[],matrices=[]
   for(let i=0;i<=10;i++){
     const u=i/10
-    anchor.push(v(-.291-L*u,1.926+.14*(1-exp(-4*u))+.069*sin(6.4*u+.56*j)*u+u*(j?-.104:.04),
+    anchor.push(v(-.128-L*u,1.923+.128*(1-exp(-4.126*u))+.069*sin(6.4*u+.56*j)*u+u*(j?-.104:.04),
       .088+(j?-.123:.087)*u+.072*sin(4*u+.64*j)))
     matrices.push(bones['silk'+j+'_'+String(i).padStart(2,'0')])
   }
@@ -114,12 +114,15 @@ export function makeRig(bones,light){
     const nod=.035*sin(t*2.24-.27)+.012*cos(angle*2)+.024*sin(t*4.48)-pitch*.082
     rotate(bones.head,pivot,-.083*turn+.035*sin(t*1.39),-scanning,
       tuck*.74+nod+.032+bell*.09,bones.chest,0,-.027*effort+.009*cadence,0)
-    rotate(bones.pouch,mandible,0,0,-.008-.009*sin(t*4.91)-wind*.013-bell*.093,bones.head)
+    rotate(bones.pouch,mandible,0,0,-.002-.002*sin(t*4.91)-wind*.003-bell*.024,bones.head)
     rotate(bones.crest,crest,.073*sin(t*7.9),.112*sin(t*7.4)+turn*.19,
       .016+wind*.10+(.052+.067*wind)*sin(t*10.3)+.033*sin(t*17.31),bones.head)
     const phase=wrap(t+.23,8.71)
     const blink=Math.max(...[2.47,5.72,6.037].map(n=>1-ease(.023,.116,Math.abs(phase-n))))
-    if(light)light.blink.value=Math.max(blink,.24*effort)
+    if(light){
+      light.blink.value=Math.max(blink,.24*effort)
+      light.gust.value=wind;light.clock.value=time
+    }
     for(const l of legs)l.move(bones,angle,Math.max(blink,.17*effort),scanning*2,lift,sway)
     for(const f of silk)f(t,wind,turn,bank)
   }

@@ -31,7 +31,7 @@ async function launch(){
   const gl=view.renderer.getContext()
   const debug=gl.getExtension('WEBGL_debug_renderer_info')
   const software=!!debug&&/SwiftShader|llvmpipe|software raster/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))
-  let dirty=true,mode='auto',scale=1,lastScale=0
+  let dirty=true,mode='high',scale=1,lastScale=0
   const options={}
   function refresh(){dirty=true}
   function resize(){

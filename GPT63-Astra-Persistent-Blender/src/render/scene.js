@@ -7,7 +7,6 @@ import {actor,articulate} from '../actor/surface.js'
 import {makeRig} from '../actor/rig.js'
 import {sky} from '../air/sky.js'
 import {climateClock} from '../air/day.js'
-import {weatherMap} from '../air/noise.js'
 import {clouds} from '../air/clouds.js'
 import {viaduct} from '../world/viaduct.js'
 import {workshop} from '../world/workshop.js'
@@ -22,7 +21,7 @@ export async function createScene(canvas,rail,renderOptions={}){
   const pip=await actor()
   const cast=shadowRig(pip,articulate)
   const rig=makeRig(pip.bone,pip.light)
-  const clock=climateClock(rail,pip.light,weatherMap())
+  const clock=climateClock(rail,pip.light,pip.light.weather.value)
   const u=clock.u
   const print=film(renderer,u,pip,renderOptions)
   const work=workshop(u)

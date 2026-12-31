@@ -1,4 +1,8 @@
-import {shadow,shadowUniforms} from '../render/shade.js'
+import {groom} from './groom.js'
+import {materialLight} from './pbr.js'
+import {loadDomes,aimSky} from '../air/domes.js'
+import {weatherMap} from '../air/noise.js'
+import {shadowUniforms} from '../render/shade.js'
 import {ShaderMaterial,Vector3,Mesh} from 'three'
 import {unpack} from './load.js'
 
@@ -32,128 +36,156 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*p;
 }
 `
-const fragmentShader=shadow+`
+const fragmentShader=materialLight+`
 varying vec4 dye;
-varying vec3 norm;
-varying vec3 pos;
-varying vec3 rest;
+varying vec3 norm,pos,rest;
 varying vec2 grain;
 flat varying float substance;
-uniform vec3 sun;
-uniform vec3 keyTint;
-uniform vec3 fillTint;
-uniform vec3 bounceTint;
-uniform vec3 zenithTint;
-uniform float lamp,blink,mask;
-float sat(float t){return clamp(t,0.,1.);}
-float sq(float a){return a*a;}
-float noise(vec3 p){
-  p=fract(p*.1031);
-  p+=dot(p,p.zyx+33.33);
-  return fract((p.x+p.y)*p.z);
-}
-vec3 reflection(vec3 r){
-  vec3 sky=mix(vec3(1.,.92,.79),zenithTint,smoothstep(.01,.8,r.y));
-  sky=mix(sky,sky*.62,smoothstep(.014,.04,r.y)*(1.-smoothstep(.08,.11,r.y)));
-  vec3 floorColor=mix(vec3(.07,.125,.19),vec3(.52,.39,.29),smoothstep(-.73,-.08,r.y));
-  vec3 e=mix(floorColor,sky,smoothstep(-.05,.015,r.y));
-  e+=vec3(.53,.47,.31)*smoothstep(.94,.965,dot(r,normalize(vec3(-.6,.46,.6))));
-  return e;
-}
+
 void main(){
   int m=int(substance);
-  vec3 N=normalize(norm),V=normalize(cameraPosition-pos),L=normalize(sun);
-  vec3 B=normalize(L+V);
-  float nv=sat(dot(N,V)),nl=dot(N,L),nh=sat(dot(N,B));
+  vec3 N=normalize(norm),V=normalize(cameraPosition-pos);
+  float ao=mix(.16,1.,dye.a);
+  float nv=sat(dot(N,V));
   vec3 base=dye.rgb;
-  float ao=.20+.80*dye.a;
-  float fres=pow(1.-nv,3.);
-  float sky=sat(.54+.46*N.y);
-  vec3 fill=mix(bounceTint,fillTint,sky);
-  float wrap=smoothstep(-.51,1.07,nl);
+  float rough=.415,metal=0.,wax=0.,coat=.0;
+  vec3 fine=mote(rest);
+  float lightArea=max(length(dFdx(rest)),length(dFdy(rest)));
+  float crisp=1.-smoothstep(.005,.027,lightArea);
   float shade=cover(pos,N);
-  vec3 irradiance=mix(fill,keyTint,wrap);
-  vec3 spec=vec3(.04);
-  vec3 env=reflection(reflect(-V,N));
-  float gloss=.0;
-  float roughLight=pow(nh,32.);
-  float fine=pow(nh,164.);
-  float facing=sat(dot(V,L)*-.5+.5);
-  float rim=pow(1.-nv,2.8)*(.22+.93*facing);
-  vec3 fluff=vec3(0.);
-  bool eye=m==10||m==13||(m==12 && rest.y>2.);
-  if(eye){
-    vec2 e=vec2(dot(vec2(rest.x-.239,abs(rest.z)-.215),vec2(.777,-.629)),rest.y-2.36);
-    float line=e.y+.012-.027*sq(e.x/.108);
-    float fold=mix(.108,.0,blink);
-    float edge=abs(line)-fold;
-    if(edge>-.006){
-      vec3 eyelid=mix(vec3(.29,.115,.099),vec3(1.,.925,.746),smoothstep(.001,.009,edge));
-      vec3 tone=mix(eyelid*mix(fill,keyTint,.41),eyelid*irradiance,.32);
-      gl_FragColor=vec4(tone,mask);
-      return;
+  vec3 lit;
+  bool feather=(m==1||m==2||m==20);
+  if(feather){
+    float variable=noise(rest*51.);
+    float veil=.32;
+    float patchMask=m==1?skinPatch(rest):0.;
+    if(patchMask>.013){
+      float skin=noise(rest*138.);
+      vec3 bare=mix(vec3(.914,.411,.129),vec3(1.,.808,.351),sat(.57+.38*sin(rest.y*37.)+.19*skin));
+      base=mix(base,bare*(.907+.142*skin),patchMask);
+      ao=max(ao,.79);
     }
-    ao=max(ao,.88);
-  }
-  if(m==1||m==2){
-    float fiber=noise(floor(rest*1506.))-.5;
-    if(m==2){
-      float side=abs(grain.y-.5);
-      float line=grain.x-side*.325;
-      float cover=1.-smoothstep(.004,.025,fwidth(line));
-      fiber+=sin(line*296.)*.66*cover;
-      base*=.994-.041*side+.042*(1.-smoothstep(0.,.045,side));
+    if(m==2||m==20){
+      float flank=abs(grain.y-.5);
+      float u=grain.x-.248*flank-.014*variable;
+      float vis=1.-smoothstep(.004,.024,fwidth(u));
+      float barbs=.45*sin(396.*u)+.55*sin(521.*u+8.*grain.x);
+      float rib=(1.-smoothstep(.004,.039,flank))*(1.-grain.x);
+      base*=.989+.066*vis*barbs-.11*flank+.097*rib+.019*fine.y;
+      N=normalize(N+.016*fine*vis);
+      veil=.106+.406*grain.x;
+      ao=mix(ao,.74+.26*ao,.369);
+      if(rest.y>2.3){
+        veil=.827;
+        ao=max(.846,ao);
+      }
+    }else{
+      base*=.971+.037*variable+.057*fine.z*crisp;
+      ao=.215+.785*ao;
     }
-    base*=1.+fiber*.042;
-    irradiance=mix(fill,keyTint,smoothstep(-.64,1.02,nl));
-    fluff=keyTint*(rim*.29+roughLight*.025);
-  }else if(m==3||m==4||m==16){
-    float reflectivity=m==16?.14:(m==3?.59:.76);
-    irradiance=mix(irradiance,env*vec3(1.34,1.37,1.43)+.088,reflectivity);
-    spec=m==3?vec3(1.,.77,.40):vec3(.76,.85,.99);
-    gloss=.88*fine+.14*roughLight+fres*.22;
-  }else if(m==11){
-    base*=.45+.78*(1.-nv);
-    spec=vec3(.6,.92,1.);
-    gloss=fine+.44*fres;
-    fluff=env*vec3(.23,.51,.69)*(.29+.79*nv);
-  }else if(m==10||m==13){
-    gloss=(m==13?.19:.24)*fres+.73*pow(nh,293.);
-    spec=vec3(.74,.93,1.);
-    fluff=env*vec3(.02,.04,.068);
+    lit=featherLight(linearize(base),N,V,ao,shade,veil);
   }else if(m==12){
-    gl_FragColor=vec4(base*(1.06+lamp*.53),mask);
-    return;
-  }else if(m==5){
-    base*=.89+.17*noise(floor(rest*819.));
-    gloss=.13*roughLight+.19*rim;
-    spec=fillTint;
-  }else if(m==9||m==14){
-    irradiance=mix(fill+vec3(.134,-.02,-.03),keyTint,smoothstep(-.8,1.,nl));
-    spec=vec3(1.,.83,.48);
-    gloss=.09*roughLight+.09*fine+rim*.28;
-  }else if(m==7||m==8||m==15){
-    irradiance+=vec3(.15,.027,.038);
-    fluff=vec3(1.,.55,.34)*(.25*rim+.029*roughLight);
-    base*=.974+.052*noise(floor(rest*1150.));
+    lit=linearize(base)*mix(1.34,3.741,lamp);
   }else{
-    gloss=.11*roughLight+.59*fine+rim*.32;
-    spec=keyTint;
-    if(m==6)gloss*=.39;
-    else fluff=.087*env*base;
+    // Pores, the layered keratin of the two mandibles and the wrinkled,
+    // translucent pouch have different optical responses.
+    if(m==17){
+      float u=grain.x;
+      float a=cos(grain.y*2.*pi);
+      float fold=a*(129.+7.*sin(3.41*u))+15.8*u+3.72*sin(a*19.-u*9.)+
+        4.44*noise(vec3(19.,71.,51.)*rest)+13.*noise(vec3(5.4,12.,8.4)*rest);
+      float pores=noise(rest*293.);
+      float ridge=.53*sin(fold)+.27*cos(fold*2.71)+.204*sin(fold*5.89+4.*pores);
+      float t=smoothstep(.04,.611,u);
+      float broad=noise(rest*vec3(10.,32.,31.));
+      float crease=1.-smoothstep(.05,.18,abs(a+.071*sin(u*6.)));
+      float wrinkles=(1.-t)*(.26*(pores-.5)+.182*(noise(rest*152.)-.5))+ridge*(.056+.055*t);
+      base*=.914+.11*broad+.75*wrinkles-.081*crease;
+      base=mix(base,vec3(.966,.653,.143),.251+.078*ridge);
+      vec3 grainDir=vec3(0.,1.,0.);
+      N=normalize(N+grainDir*(wrinkles*1.076+.056*ridge)+fine*.107*crisp);
+      rough=.563+.152*pores;
+      wax=1.11;
+    }else if(m==19||m==9||m==25){
+      float l=grain.x;
+      float h=cos(grain.y*2.*pi);
+      vec2 p=vec2(l*.411,h*1.21);
+      float fibre=texture2D(weather,p*vec2(.79,4.62)).r;
+      float patina=noise(rest*37.);
+      float stria=texture2D(weather,vec2(l*.21,h*.91)+.012*patina).g;
+      base*=.853+.152*patina+.168*fibre+.113*(stria-.5);
+      float worn=pow(sat(noise(vec3(rest.x*42.,rest.yz*177.))),3.);
+      base=mix(base,vec3(.98,.81,.585),.297*worn*crisp);
+      N=normalize(N+vec3(.006*fine.x,.042*(fibre-.5),.0145*fine.y)*crisp);
+      rough=.28+.147*patina;
+      wax=.764;
+      coat=m==25?.0:.171;
+    }else if(m==18||m==22||m==14){
+      float pores=noise(rest*199.);
+      vec2 q=rest.xz*1.85+rest.y*vec2(.69,2.);
+      float grooved=texture2D(weather,q).g;
+      base*=.892+.14*pores+.108*grooved;
+      N=normalize(N+fine*.166*crisp);
+      rough=.56+.066*fine.x;
+      wax=.77;
+    }else if(m==10||m==13||m==23){
+      vec2 e=vec2(dot(vec2(rest.x-.227,abs(rest.z)-.154),vec2(.871,-.481)),rest.y-2.565);
+      float fold=abs(e.y-.0025-.005*sq(e.x/.036))-mix(.047,-.001,blink);
+      ao=max(.861,ao);
+      if(fold>-.002){
+        base=mix(vec3(.257,.094,.038),vec3(.863,.574,.31),smoothstep(-.0008,.005,fold));
+        rough=.545;
+        wax=.43;
+      }else{
+        if(m==23){
+          float a=atan(e.y,e.x);
+          float r=length(e)/.031;
+          float spokes=sin(a*71.+noise(rest*235.)*6.)+sin(147.*a);
+          base=mix(vec3(.434,.26,.122),vec3(.517,.661,.73),smoothstep(.34,.886,r));
+          base*=1.+.151*spokes*crisp;
+        }
+        rough=.093;
+        coat=.711;
+      }
+    }else if(m==3||m==4||m==16){
+      float d=noise(rest*42.);
+      rough=(m==16?.269:.153)+.162*d+.091*fine.z;
+      metal=m==16?.727:.961;
+      base*=.894+.184*d;
+      N=normalize(N+fine*.016);
+    }else if(m==11){
+      base=vec3(.066,.17,.187);
+      rough=.107;
+      coat=.727;
+      metal=.518;
+      ao=max(ao,.776);
+    }else if(m==6||m==5){
+      float hide=noise(rest*221.);
+      base*=.856+.28*hide;
+      N=normalize(N+fine*.106*crisp);
+      rough=m==6?.471:.786;
+      coat=m==6?.071:0.;
+    }else if(m==7||m==8||m==15){
+      float threads=noise(rest*535.);
+      float weave=noise(rest*89.);
+      base*=.879+.151*weave+.129*threads;
+      N=normalize(N+fine*.066*crisp);
+      rough=.796;
+      wax=.431;
+      ao=max(.461,ao);
+    }else{
+      rough=.223+fine.g*.041;
+      metal=.164;
+      coat=.731;
+    }
+    lit=pbr(linearize(base),N,V,ao,shade,metal,rough,wax,coat);
+    if(m==7||m==8)lit+=vec3(.491,.123,.117)*(.153*pow(1.-nv,2.8)+.028)*ao;
+    if(m==11)lit+=vec3(.039,.122,.154)*(.72-nv*.65);
   }
-  irradiance=mix(irradiance,fill*vec3(.98,.92,1.018),shade*(m==9?.29:.73));
-  vec3 rgb=base*irradiance*ao+(fluff+spec*gloss)*(1.-shade*.74)*sq(ao);
-  float edge=pow(1.-nv,2.39);
-  float key=max(dot(N,L),0.);
-  if(m==1||m==2)rgb*=1.-.093*smoothstep(.26,.97,key);
-  rgb+=ao*base*(.051+.072*sq(nv))*max(.0,1.-key)*smoothstep(.45,1.,keyTint.r);
-  rgb+=(1.-shade)*.17*edge*keyTint*(.35+.65*key)*ao;
-
-  gl_FragColor=vec4(rgb,mask);
+  lit+=extra(pos,N,linearize(base));
+  gl_FragColor=vec4(encode(lit),mask);
 }
 `
-
 export function studioLight(){
   return {
     ...shadowUniforms(),
@@ -162,11 +194,13 @@ export function studioLight(){
     fillTint:{value:new Vector3(.72,.8,.93)},
     bounceTint:{value:new Vector3(.53,.448,.531)},
     zenithTint:{value:new Vector3(.23,.57,.77)},
-    lamp:{value:0},blink:{value:0},mask:{value:1}
+    lamp:{value:0},gust:{value:0},clock:{value:0},blink:{value:0},mask:{value:1}
   }
 }
 export async function actor(light=studioLight()){
-  const model=await unpack()
+  const [model,domes]=await Promise.all([unpack(),loadDomes()])
+  Object.assign(light,domes,{weather:{value:weatherMap()}})
+  aimSky(light)
   const material=new ShaderMaterial({
     uniforms:{joints:{value:model.palette},...light},
     defines:{JOINT_COUNT:model.palette.length},
@@ -174,5 +208,10 @@ export async function actor(light=studioLight()){
   })
   const mesh=new Mesh(model.geometry,material)
   mesh.frustumCulled=false
-  return {...model,mesh,light}
+  const plumes=groom(model,light,articulate)
+  mesh.add(plumes.mesh)
+  return {...model,mesh,light,plumes,detail(n){
+    model.detail(n)
+    plumes.detail(n===0?1:.258)
+  }}
 }

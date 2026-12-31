@@ -166,11 +166,12 @@ export function oceanSurface(uniforms,shoals){
     cloud.update(mirror)
     pip.mesh.visible=h<8.4
     const base=pip.geometry.index
-    if(pip.mesh.visible)pip.detail(1)
+    pip.plumes.mesh.visible=false
     renderer.setRenderTarget(rt)
     renderer.render(scene,mirror)
     renderer.setRenderTarget(target)
     pip.mesh.visible=true
+    pip.plumes.mesh.visible=true
     pip.geometry.setIndex(base)
     sea.visible=true
     reflected.value=1-ease(42,79,h)

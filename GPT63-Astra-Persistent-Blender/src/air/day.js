@@ -1,3 +1,4 @@
+import {aimSky} from './domes.js'
 import {Vector3} from 'three'
 import {smooth,clamp,wrap} from '../ride/rail.js'
 
@@ -6,8 +7,8 @@ function rgb(v){return new Vector3((v>>16)/255,((v>>8)&255)/255,(v&255)/255)}
 const climate=[
   // solar direction, high sky, low sky, horizon, sunlight, shadow cloud, lit cloud,
   // open water, shallow water, haze, stars, mist range
-  [[.50,.52,-.81],0x15499e,0x169fdf,0xffeac1,0xffdda0,0x79a0c7,0xfff8dc,0x07527e,0x27c4be,0xbeeaf0,0,730],
-  [[.90,.64,.19],0x0557b4,0x2aafe8,0xffefce,0xffefb0,0x698ab9,0xfff5da,0x03427a,0x0ecfb4,0xbce3fc,0,810],
+  [[.68,.84,-.49],0x123e79,0x337eb6,0xe9edf4,0xffdfbb,0x708da8,0xfff3df,0x0d3452,0x43a2ab,0x9bbaca,0,730],
+  [[.78,.79,.19],0x104498,0x3a9bcc,0xf6ead6,0xffefc7,0x6f83a1,0xfff5df,0x072f4a,0x25a4a3,0x9bbad5,0,810],
   [[-.31,.29,.79],0x125899,0x78b6cb,0xffbf78,0xffb454,0x736e9c,0xffecd0,0x123d65,0x26919d,0xfde4c9,0,940],
   [[.75,.115,.56],0x39236d,0x985899,0xff996a,0xff8260,0x5a498d,0xffc992,0x231e54,0x9c5f96,0xf6b394,.076,820],
   [[.32,.51,-.66],0x030b2c,0x0e2860,0x6c80a6,0x91efff,0x192252,0x6fa6c4,0x061535,0x087f94,0x46558b,1,985],
@@ -34,6 +35,10 @@ export function climateClock(rail,light,texture){
     }
     u.sun.value.normalize()
     u.seconds.value=t
+    const golden=clamp((d-1.48)/1.08)*(1-clamp((d-5.41)/.438))
+    const blue=u.stars.value
+    light.skyWeights.value.set((1.-blue)*(1.-golden),(1.-blue)*golden,blue)
+    aimSky(light)
     const night=u.stars.value,rise=u.sun.value.y
     light.keyTint.value.copy(u.cloudLight.value).multiplyScalar(1.09+.09*night).addScalar(.045)
     light.zenithTint.value.copy(u.low.value)

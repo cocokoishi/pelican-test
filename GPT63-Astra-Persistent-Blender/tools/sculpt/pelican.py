@@ -1,300 +1,392 @@
-"""A white pelican in a wind tunnel. All components share the bicycle frame."""
+"""Adult white pelican. Coordinates match the hand-built bicycle and web rig."""
 from studio import *
 from random import Random
 from bicycle import pedal, gold, gilt, coal, cream, HANDS
 
-rng=Random(716)
-snow=0xfff8e8
-white=0xfffefa
-pearl=0xe7e9ef
-shadow=0xb9c5d8
-butter=0xffda8a
-coral=0xf97836
-saffron=0xffb435
-sherbet=0xff8f39
-poppy=0xe52622
-scarlet=0xc31322
-wine=0x841b2b
-ink=0x1a2942
-night=0x111d37
-peacock=0x354c65
-cocoa=0x572634
+rng=Random(9736)
+snow=0xf7f1e8
+white=0xfffaf0
+pearl=0xdce3e6
+shadow=0xb6b8b8
+butter=0xffd596
+coral=0xe16a2e
+saffron=0xed9e4e
+sherbet=0xf69043
+poppy=0xb2191a
+scarlet=0xa01116
+wine=0x5a0f17
+ink=0x27272c
+night=0x13171c
+peacock=0x484745
+cocoa=0x54202b
 
-def down_gradient(p,u,v):
-    return tint(0xc8d4e1,snow,smooth(1.12,1.65,p.y))
+def neck_rig(p,u,v):return ('chest','head',smooth(1.917,2.327,p.y))
 
 def plumage():
-    section('Pip • mantle','chest')
-    loft('x',[(-.974,1.704,0,.012,.031),(-.843,1.621,0,.131,.164),
-        (-.67,1.565,0,.239,.276),(-.468,1.543,0,.32,.347),(-.238,1.537,0,.376,.373),
-        (-.022,1.558,0,.353,.348),(.186,1.601,0,.279,.261),(.28,1.62,0,.168,.151),
-        (.309,1.655,0,.009,.019)],down_gradient,'down',n=44,steps=4)
-    section('Pip • rudder','tail')
-    for j in range(-6,7):
-        t=j/6
-        d=abs(t)
-        c=ink if d>.58 else 0xeff1f2
-        end=V((-1.286+.114*d,1.787+.066*(1-d),.264*t))
-        feather([(-.54,1.57,.142*t),(-.96,1.57+.072*(1-d),.199*t),end],
-            .080,lambda p,u,v:tint(peacock,c,smooth(0,.82,u)),Z,.305,k=10)
-    for j in range(-4,5):
-        t=j/4
-        feather([(-.516,1.67,.128*t),(-.779,1.73,.18*t),(-1.107+.12*abs(t),1.842,.208*t)],
-            .085,white,Z,.30,k=9)
-    section('Pip • neck',lambda p,u,v:('chest','head',smooth(1.83,2.124,p.y)))
-    loft('y',[(1.48,-.096,0,.228,.218),(1.67,-.009,0,.252,.252),
-        (1.822,.003,0,.238,.218),(1.969,-.041,0,.187,.182),
-        (2.112,-.014,0,.234,.211),(2.278,.049,0,.323,.297),
-        (2.417,.059,0,.32,.283),(2.54,.046,0,.249,.238),
-        (2.61,.019,0,.164,.163),(2.664,.002,0,.014,.013)],
-        lambda p,u,v:tint(white,0xffeaca,smooth(2.42,2.655,p.y)),'down',n=48,steps=4)
-    section('Pip • crest','head')
-    for s in [-1,1]:
-        for j in range(3):
-            f=j/2
-            feather([(-.073,2.345-.111*f,s*(.181-.036*f)),
-                (-.206,2.343-.137*f,s*(.167-.043*f)),
-                (-.312+.041*f,2.307-.146*f,s*(.057-.024*f))],
-                .061-.017*f,snow,Y,.38,'head',11,12)
-    for j in range(-5,6):
-        t=j/5
-        feather([(.015,2.519,.156*t),(-.172,2.606-.084*t*t,.17*t),
-            (-.475+.215*t*t,2.623-.135*t*t+.035*sin(j*2),.143*t)],
-            .074,tint(snow,0xffc363,.23+.2*sin(j)),Z,.405,'crest',13,12)
-    for j in range(-3,4):
-        t=j/3
-        feather([(.047,2.515,.108*t),(-.11,2.655-.036*t*t,.143*t),
-            (-.42+.128*t*t,2.758-.10*t*t+.052*sin(4*j),.189*t)],
-            .067,tint(white,0xffce63,.34),Z,.57,'crest',11)
+    section('Pip • keel and mantle','chest')
+    # Plump forward keel and a long narrowing rump. Set the origin of the
+    # neck on the breast, leaving room behind it for the folded carpals.
+    loft('x',[(-1.053,1.523,0,.016,.049),(-.911,1.521,0,.105,.174),
+        (-.683,1.512,0,.203,.263),(-.452,1.494,0,.292,.334),
+        (-.26,1.51,0,.341,.358),(-.046,1.547,0,.357,.357),
+        (.103,1.577,0,.313,.31),(.236,1.621,0,.249,.219),
+        (.302,1.675,0,.136,.143),(.32,1.699,0,.016,.013)],
+        lambda p,u,v:tint(0xc8c5bd,snow,smooth(1.10,1.617,p.y)),'down',n=56,steps=5)
+    section('Pip • neck and crown',neck_rig)
+    def dye(p,u,v):
+        rose=tint(0xf4e5d9,0xe7b89d,smooth(.13,-.141,p.x)*smooth(2.34,2.522,p.y))
+        return tint(rose,white,.561+.351*cos(3*v*TAU)*sin(u*pi))
+    loft('y',[(1.491,.063,0,.175,.198),(1.669,.078,0,.238,.276),
+        (1.77,.116,0,.194,.232),(1.864,.132,0,.156,.18),
+        (1.973,.116,0,.139,.142),(2.092,.062,0,.136,.136),
+        (2.203,-.003,0,.142,.14),(2.311,-.019,0,.153,.141),
+        (2.396,.016,0,.193,.162),(2.463,.069,0,.229,.184),
+        (2.536,.107,0,.242,.198),(2.606,.117,0,.222,.184),
+        (2.683,.105,0,.179,.151),(2.743,.092,0,.096,.086),
+        (2.76,.079,0,.009,.01)],dye,'down',n=64,steps=5)
+    section('Pip • tail fan','tail')
+    for j in range(-9,10):
+        t=j/9
+        tip=V((-1.271+.078*abs(t),1.499+.054*t*t+rng.uniform(-.024,.021),.24*t))
+        feather([(-.70,1.571,.144*t),(-1.013,1.551,.175*t),tip],
+            rng.uniform(.038,.056),tint(0xcac8bb,white,rng.random()*.861),Z,.132,k=12,n=10,ridge=.099)
+    for j in range(-7,8):
+        t=j/7
+        feather([(-.49,1.68,.069*t),(-.84,1.664,.168*t),
+           (-1.112+.084*abs(t),1.589+.014*cos(j),.195*t)],.057,
+           tint(pearl,white,rng.random()),Z,.187,k=12,n=10,ridge=.13)
+    # Scattered long guard feathers emerge from the continuous crown.
+    section('Pip • nuchal plumes','crest')
+    for j in range(172):
+        a=rng.uniform(-1.26,1.26)
+        f=rng.random()
+        z=.171*sin(a)
+        h=2.537+.158*cos(a)+.047*f
+        p=V((.043+.047*f,h-.022,z*.88))
+        length=rng.uniform(.167,.332)*(.78+.22*cos(a))
+        control=V((.002-length*.39,h+rng.uniform(-.011,.03),z*.951))
+        mid=V((-.01-length*.674,h-.022+rng.uniform(-.024,.018),z*.91+rng.uniform(-.018,.018)))
+        q=V((-.056-length,h-.114*(1-f)-abs(a)*.044+rng.uniform(-.091,.041),z*.86+rng.uniform(-.046,.046)))
+        d=tint(0xdac3a7,white,rng.uniform(.53,1))
+        feather([p,control,mid,q],rng.uniform(.0014,.0051),d,(0,sin(a+.38),cos(a+.38)),
+                .231,'crest',k=13,n=5,ridge=.089)
+
+def gape(t):
+    return 2.468-.222*t-.028*sin(pi*t)+.009*sin(2*pi*t)
 
 def bill():
-    section('Pip • gape','head')
-    shade=ramp((0,0x96182a),(.24,0x6e2331),(.79,0x9f2921),(1,0x93182a))
-    loft('x',[(.052,2.228,0,.01,.081),(.152,2.208,0,.043,.265),(.287,2.179,0,.035,.224),
-        (.435,2.169,0,.033,.175),(.898,2.158,0,.02,.1),(1.224,2.146,0,.007,.052),
-        (1.296,2.141,0,.004,.009)],lambda p,u,v:shade(u),'beak',n=26)
-    section('Pip • upper mandible')
-    ridge=ramp((0,0xf1962a),(.18,0xffba3e),(.46,0xffc246),(.75,0xffa325),(.91,0xff6a1f),(1,0xcc3222))
-    def upper(p,u,v):
-        top=smooth(-.64,.77,cos(TAU*v))
-        return tint(tint(0xd34b21,ridge(u),.55),ridge(u),top)
-    loft('x',[(.058,2.236,0,.028,.155),(.147,2.236,0,.039,.256),
-        (.227,2.228,0,.058,.261),(.302,2.233,0,.067,.228),(.391,2.233,0,.065,.175),
-        (.532,2.223,0,.059,.135),(.912,2.21,0,.044,.109),
-        (1.168,2.199,0,.038,.078),(1.247,2.188,0,.043,.064),
-        (1.286,2.168,0,.051,.048),(1.301,2.137,0,.031,.029),(1.302,2.114,0,.006,.006)],
-        upper,'beak',n=42,steps=4,shape=.78)
-    tube([(.259,2.267,0),(.343,2.302,0),(.481,2.289,0),(.902,2.253,0),
-        (1.18,2.236,0),(1.241,2.23,0),(1.278,2.209,0)],lambda u:.005+.009*sin(pi*u),
-        0xffdc70,'beak',n=10,steps=4,wide=Z,flatten=.66)
-    # Mobile gular sac. Creases follow the expansion of the lower mandible.
-    section('Pip • gular pouch','pouch')
-    sac=ramp((0,0xf6912b),(.16,0xffaa29),(.37,0xff951d),(.69,0xff8f26),(1,0xf99828))
-    def under(p,u,v):
-        top=smooth(-.85,.79,cos(v*TAU))
-        return tint(0xe8412b,sac(u),.35+.65*top)
-    def crease(p,u,v):
-        a=cos(TAU*v)
-        p.z*=1+.009*sin(a*27+u*3)*sin(pi*u)**2
-        return p
-    loft('x',[(-.005,2.15,0,.078,.142),(.094,2.109,0,.122,.252),
-        (.222,2.03,0,.168,.27),(.36,2.002,0,.168,.252),
-        (.567,2.008,0,.146,.192),(.811,2.041,0,.103,.127),
-        (1.046,2.087,0,.059,.083),(1.208,2.116,0,.033,.059),(1.276,2.13,0,.016,.034),
-        (1.292,2.131,0,.008,.005)],under,'beak',n=46,steps=5,warp=crease)
+    section('Pip • culmen and nail','head')
+    # Cross-sections of the horny upper bill are nearly triangular at the
+    # bridge, flattening toward a widened, hooked nail.
+    rgb=ramp((0,0xc96634),(.134,0xd78058),(.27,0xd99b71),(.57,0xe5a86d),
+        (.82,0xefaf5a),(.92,0xd77836),(1,0xac3820))
+    def paint(p,u,v):
+        h=cos(v*TAU)
+        side=tint(rgb(u),0xb25237,.29+.22*sin(u*71.6))
+        mid=tint(rgb(u),0xf9d984,.31+.18*h)
+        c=tint(side,mid,smooth(.05,.96,h))
+        grey=smooth(.81,.441,u)*smooth(-.24,.29,h)*(1-smooth(.62,.98,h))
+        return tint(c,0x9c9391,.452*grey)
+    stations=[.0,.052,.107,.158,.204,.289,.42,.561,.711,.833,.89,.927,.958,.976,.989,1]
+    widths=[.073,.151,.17,.149,.123,.106,.087,.076,.069,.064,.064,.066,.058,.049,.036,.017]
+    depth=[.037,.059,.069,.069,.058,.05,.043,.039,.037,.033,.035,.035,.037,.042,.036,.016]
+    def crosspoint(t,a):
+        height=cos(a);side=sin(a)
+        if height<0:height*=.109
+        else:height=height**1.356*1.52
+        folded=t*smooth(.917,1.,t)
+        w=spline([(v,) for v in widths],parameter(t))[0]
+        h=spline([(v,) for v in depth],parameter(t))[0]
+        return V((.127+1.275*t,gape(t)+.109*h+h*height-.029*folded,w*side))
+    def parameter(t):
+        i=1
+        while i<len(stations)-1 and t>stations[i]:i+=1
+        return ((i-1)+(t-stations[i-1])/(stations[i]-stations[i-1]))/(len(stations)-1)
+    rings=[]
+    for i in range(81):
+        u=i/80
+        rings.append([(crosspoint(u,TAU*j/52),u,j/52) for j in range(52)])
+    sweep(rings,paint,'horn')
+    tube([crosspoint(t/52,0)+Y*.001 for t in range(7,52)],lambda u:.0039+.0059*(1-u),
+        lambda p,u,v:tint(0xf5d4a2,0xed9150,u),'horn',n=11,wide=Z,flatten=.597)
+    # A convex nail bends over the end of both jaws.
+    tube([(1.307,2.297,0),(1.356,2.294,0),(1.398,2.269,0),
+          (1.414,2.232,0),(1.403,2.197,0),(1.389,2.186,0)],
+        lambda u:.002+.0253*max(0,sin((.203+.797*u)*pi))**.566,
+        lambda p,u,v:tint(0xec8b38,0xbd3920,u),'horn',n=20,steps=5,wide=Z,flatten=.892)
+    section('Pip • tomia','head')
+    # The gape line follows the articulation. Its depth changes with opening.
+    seam=[]
+    for i in range(77):
+        t=.981*i/76
+        a=crosspoint(t,pi*.5)
+        seam.append([(V((a.x,gape(t)-.0026+.0076*cos(TAU*j/32),a.z*.968*sin(TAU*j/32))),t,j/32) for j in range(32)])
+    sweep(seam,0x63251e,'seam')
     for s in (-1,1):
-        lip=[(.047,2.248,.288*s),(.116,2.22,.294*s),(.228,2.176,.274*s),
-             (.396,2.15,.192*s),(.592,2.14,.131*s),(.87,2.141,.081*s),
-             (1.143,2.145,.056*s),(1.25,2.147,.048*s)]
-        tube(lip,lambda u:.002+.008*sin(pi*(.18+.82*u))**.6,0x9c3631,'beak',n=9,steps=5,bone='head')
-        tube([V(p)-Y*.021 for p in lip],lambda u:.003+.016*sin(pi*(.11+.89*u))**.55,
-            0xffc83b,'beak',n=9,steps=5)
-        tube([( .267,2.263,.241*s),(.326,2.261,.213*s),(.46,2.241,.152*s),(.751,2.216,.121*s),
-            (1.08,2.198,.087*s),(1.176,2.187,.078*s)],lambda u:.001+.005*sin(pi*u),
-            0xf28a27,'beak',n=6,steps=4,bone='head')
-        oval((.359,2.261,.184*s),(.032,.0065,.007),0xb7521e,'beak',-.21,n=12,k=7,bone='head')
-        for i in range(6):
-            u=i/5
-            oval((.211+.032*i,2.094-.021*sin(pi*u),(.247-.022*u)*s),
-                (.009,.0037,.0036),0xffbb43,'beak',-.14,n=7,k=4)
+        tube([crosspoint(i/82,s*1.245) for i in range(9,79)],lambda u:.004*(1.-u*.37),
+             lambda p,u,v:tint(0xe7bd90,0xa45736,u),'horn',n=6)
+        tube([crosspoint(i/82,s*1.904) for i in range(6,80)],lambda u:.0047*(1.-u*.53),
+             lambda p,u,v:tint(0xc23f30,0xe99663,u),'horn',n=6)
+        tube([crosspoint(i/82,s*.538) for i in range(14,72)],lambda u:.0032*(1.-u*.48),
+             0xc2794c,'horn',n=6)
+    section('Pip • gular membrane','pouch')
+    # Fine longitudinal pleats in the membrane. Larger folds fan toward the
+    # thinner distal end and crowd together near the hinge.
+    belly=ramp((0,0xcf7721),(.16,0xec9e1d),(.34,0xffb32b),(.65,0xf8b72c),(.88,0xe59625),(1,0xd4662d))
+    rings=[]
+    for i in range(80):
+        u=i/79
+        t=mix(-.058,.979,u)
+        x=.127+1.275*t
+        edge=gape(t)-.016
+        width=spline([(.063,),(.166,),(.168,),(.142,),(.117,),(.095,),(.076,),(.058,),(.034,),(.012,)],u)[0]
+        height=spline([(.046,),(.167,),(.277,),(.294,),(.263,),(.223,),(.181,),(.136,),(.101,),(.051,),(.012,)],u)[0]
+        row=[]
+        for j in range(92):
+            a=j*TAU/92
+            c=cos(a)
+            w=sin(a)
+            fold=(sin(c*42.+5.61*u)+.61*sin(c*62.-3.72*u)+.21*sin(c*118+17*u))*sin(pi*u)
+            y=edge-.499*height+.5*height*c+.0029*fold*(1.-abs(c))-.034*smooth(.146,.0,u)
+            z=width*w*(.981+.081*c+.018*fold+.0068*sin(38*u+.73*c))
+            row.append((V((x,y,z)),u,j/92))
+        rings.append(row)
+    def membrane(p,u,v):
+        side=.5+.5*cos(v*TAU)
+        return tint(tint(0xbc4e1c,belly(u),.771+.146*side),0xffcf56,.23*side)
+    sweep(rings,membrane,'pouch')
+    # Lower bony mandible sits on the flexible membrane. Sculpt a blue-grey
+    # lateral plane with a salmon-coloured lip and a golden lower rim.
+    for s in (-1,1):
+        path0=[]
+        for i in range(73):
+            u=i/72
+            t=mix(-.005,.977,u)
+            x=.127+1.275*t
+            ht=(.072-.036*u)*(.68+.32*smooth(.0,.137,u))*(1.-.81*smooth(.90,1.,u))
+            half=spline([(.065,),(.178,),(.158,),(.135,),(.12,),(.101,),(.093,),(.077,),
+                (.063,),(.051,),(.025,)],u)[0]
+            z=(half-.015)*s
+            path0.append([x,gape(t)-.472*ht-.003,z,ht*.46,.021-.009*u])
+        def lateral(p,u,v):
+            y=cos(TAU*v)
+            sl=tint(0x998686,0xe2a17b,smooth(.08,.808,u))
+            return tint(tint(sl,0xfccc81,smooth(-.61,-.94,y)),0xb94134,smooth(.72,.96,y))
+        loft('x',path0,lateral,'horn',n=18,steps=1,shape=.621)
+        tube([V((x,y-h*.76,z+s*w*.63)) for x,y,z,h,w in path0],
+             lambda u:.0029+.0048*(1-u),0xe9b54c,'horn',n=6)
 
 def eyes():
-    section('Pip • eyes','head')
+    section('Pip • orbital skin','head')
     for s,side in [(-1,'L'),(1,'R')]:
-        n=V((.629,.026,.777*s)).normalized()
-        a=V((.239,2.36,.215*s))
+        a=V((.227,2.565,.154*s))
+        n=V((.481,.094,.871*s)).normalized()
         R=Z.rotation_difference(n).to_matrix()
+        # The yellow orbital skin continues on the facial surface.
+        oval(a-.014*n,(.077,.068,.044),0xe6ac58,'skin',orient=R,n=36,k=21)
+        for j in range(4):
+            r=.037+.0044*j
+            hoop(a+n*(.026-.0037*j),r,.00439,
+                 tint(0x8c574c,0xf3b575,j/3),'skin',axis=n,k=36,n=7,
+                 warp=lambda p,u,v:p+Y*(.0017*sin(u*38.33+j)))
         eye='eye'+side
-        oval(a-.031*n,(.141,.133,.056),0xffe4ab,'down',orient=R,n=30,k=19)
-        oval(a-.018*n,(.126,.119,.051),0xfff2ce,'down',orient=R,n=30,k=18)
-        oval(a-.003*n,(.107,.101,.044),0x572834,'eye',orient=R,n=32,k=18,bone=eye)
-        oval(a+.003*n,(.101,.095,.045),0xfffcf3,'eye',orient=R,n=32,k=20,bone=eye)
         iris='iris'+side
-        b=a+.039*n+V((.014,-.003,-.011*s))
-        oval(b,(.071,.077,.018),0x112238,'eye',orient=R,n=30,k=17,bone=iris)
-        oval(b+.004*n,(.063,.069,.019),
-            lambda p,u,v:tint(0x34b7bb,0x193746,smooth(.04,.65,u)),'eye',orient=R,n=28,k=16,bone=iris)
-        oval(b+.013*n,(.046,.053,.016),0x071426,'pupil',orient=R,n=28,k=16,bone=iris)
-        bead(b+.025*n+R@V((.021,.028,0)),.014,white,'light',iris,n=14)
-        bead(b+.028*n+R@V((-.016,-.006,0)),.005,0x99e6fd,'light',iris)
-        # Swept expressive brows, a daub of warm colour at the hinge.
-        tube([a-.097*X+.087*Y+.014*n+Z*s*.037,a+.002*X+.111*Y+.014*n,
-            a+.072*X+.094*Y-.036*n-.041*Z*s],lambda u:.003+.013*sin(pi*u),
-            0x674034,'down',n=10,steps=6,bone='brow'+side)
-        oval((.087,2.253,.288*s),(.049,.022,.013),0xf49756,'down',-.34,n=18,k=10)
+        b=a+.024*n
+        oval(b,(.036,.034,.015),0x2f191a,'eye',orient=R,n=30,k=17,bone=eye)
+        oval(b+.002*n,(.034,.032,.016),0xe5e0d1,'eye',orient=R,n=30,k=19,bone=eye)
+        d=b+.013*n+V((.002,0,-.001*s))
+        oval(d,(.0302,.0302,.009),0x393730,'eye',orient=R,n=32,k=17,bone=iris)
+        oval(d+.003*n,(.028,.028,.008),0xabbfc0,
+             'iris',orient=R,n=32,k=19,bone=iris)
+        oval(d+.008*n,(.0172,.0172,.007),0x100c0b,
+             'pupil',orient=R,n=28,k=15,bone=iris)
+        bead(d+.013*n+V((.006,.012,.002*s)),.00329,0xfdfef3,'light',iris,n=12)
+        bead(d+.015*n+V((.014,.008,.002*s)),.00213,0x99c2d3,'light',iris,n=9)
+        tube([a+V((-.041,.019,s*.032)),a+V((-.021,.031,s*.032)),
+              a+V((.017,.034,s*.022)),a+V((.038,.024,-s*.002))],
+              lambda u:.002+.0043*sin(pi*u),0xd3a067,'skin',n=8,steps=4,bone='brow'+side)
+
 
 def goggles():
-    section('Pip • flying goggles','head')
-    # Hand-stitched curved leather strap, tucked underneath each brass bezel.
+    section('Pip • brass flight goggles','head')
     pts=[]
-    for i in range(42):
-        a=1.01+(TAU-2.02)*i/41
-        pts.append(V((.04+.334*cos(a),2.501+.081*cos(a),.268*sin(a))))
-    tube(pts,.051,0x5a2a29,'leather',n=14,wide=Y,flatten=.29)
-    for d in [-.037,.037]:
-        tube([V((p.x+.008*(p.x-.04),p.y+d,p.z*1.02)) for p in pts],.005,0xaa5232,
-            'leather',n=5)
-    for s in [-1,1]:
-        n=V((.521,.758,.392*s)).normalized()
-        p=V((.203,2.595,.136*s))
+    for i in range(59):
+        a=1.01+(TAU-2.02)*i/58
+        pts.append(V((.101+.237*cos(a),2.607+.089*cos(a),.193*sin(a))))
+    tube(pts,.033,0x512b20,'leather',n=14,wide=Y,flatten=.35)
+    for sign in (-1,1):
+        hem=[V((.101+(p.x-.101)*1.026,p.y+sign*.026,p.z*1.025)) for p in pts]
+        tube(hem,.0031,0x865335,'leather',n=6)
+        for i in range(1,len(hem)-2,2):
+            p=hem[i]+V((0,-.004*sign,0))
+            q=hem[i+1]+V((0,-.004*sign,0))
+            a=p.lerp(q,.057);b=p.lerp(q,.899)
+            rod(a,b,.00137,0xe8b674,'thread',5,bevel=0)
+    for s in (-1,1):
+        n=V((.61,.742,.353*s)).normalized()
+        p=V((.206,2.692,.103*s))
         R=Z.rotation_difference(n).to_matrix()
-        disc(p-.022*n,n,.143,.087,0x54212b,'leather',30)
-        disc(p+.016*n,n,.134,.051,gold,'brass',36)
-        hoop(p+.042*n,.114,.009,0x3b1f2b,'tyre',axis=n,k=40)
-        oval(p+.034*n,(.109,.109,.049),0x237584,'glass',orient=R,n=32,k=18)
-        hoop(p+.042*n,.126,.007,gilt,'brass',axis=n,k=40)
-        for j in range(8):
-            t=TAU*(j+.5)/8
-            bead(p+R@V((.132*cos(t),.132*sin(t),.016)),.0072,gilt,'brass',n=7)
-        disc((.094,2.522,.268*s),Z,.046,.047,gold,'brass',18)
-        disc((.094,2.522,.294*s),Z,.029,.012,0x7f3d2d,'leather',16)
-        bead((.094,2.522,.304*s),.012,gilt,'brass')
-        for j in [-1,1]:
-            rod((-.042+j*.021,2.434,.269*s),(-.063+j*.021,2.538,.25*s),
-                .006,gold,'brass',7)
-        rod((-.059,2.433,.269*s),(-.019,2.442,.269*s),.006,gilt,'brass',7)
-        rod((-.084,2.536,.25*s),(-.039,2.544,.25*s),.006,gilt,'brass',7)
-    tube([(.257,2.574,-.064),(.306,2.621,0),(.257,2.574,.064)],.017,gold,'brass',steps=5)
-
+        disc(p-.018*n,n,.109,.059,0x3c211c,'leather',36)
+        hoop(p-.036*n,.101,.014,0x623625,'leather',axis=n,k=44,n=9)
+        disc(p+.006*n,n,.097,.042,0xb27b3e,'brass',42)
+        hoop(p+.026*n,.089,.0053,0x271714,'tyre',axis=n,k=52,n=8)
+        oval(p+.021*n,(.085,.085,.027),0x388091,'glass',orient=R,n=40,k=23)
+        hoop(p+.028*n,.095,.004,gilt,'brass',axis=n,k=51,n=8)
+        hoop(p+.017*n,.097,.0029,gold,'brass',axis=n,k=51,n=7)
+        for j in range(10):
+            a=TAU*j/10
+            bead(p+R@V((.098*cos(a),.098*sin(a),.009)),.0041,gilt,'brass',n=7)
+        tab=V((.128,2.645,.193*s))
+        disc(tab,Z,.038,.039,0x673525,'leather',24)
+        disc(tab+Z*.021*s,Z,.022,.008,0xc69148,'brass',20)
+        disc(tab+Z*.026*s,Z,.012,.005,0x93653c,'brass',14)
+        rod(tab+Z*.029*s+Y*.007,tab+Z*.029*s-Y*.007,.0019,coal,'chrome',6)
+        tube([(.093,2.60,s*.209),(.082,2.65,s*.193),(.046,2.642,s*.183),
+             (.059,2.586,s*.201),(.093,2.60,s*.209)],.0041,gold,'brass',n=7,steps=4)
+        rod((.065,2.611,s*.207),(.111,2.621,s*.208),.0039,gilt,'brass',8)
+    tube([(.251,2.679,-.055),(.281,2.708,0),(.251,2.679,.055)],.011,0x834824,'leather',n=11,steps=6)
 
 def scarf():
-    section('Pip • silk cravat','chest')
-    def loop(y,rx,rz,r,angle,dye):
-        pts=[]
-        for i in range(52):
-            t=TAU*i/52
-            pts.append(V((-.024+rx*cos(t),y+angle*sin(t)+.016*sin(2*t+.33),rz*sin(t))))
-        tube(pts,r,dye,'velvet',n=12,wide=Y,flatten=.74,loop=True)
-    loop(1.828,.254,.228,.072,.034,scarlet)
-    loop(1.903,.228,.215,.067,-.039,poppy)
-    loop(1.878,.26,.24,.043,.036,0xf23223)
-    loop(1.878,.291,.271,.006,.036,0xff9b44)
-    oval((-.27,1.914,.089),(.114,.098,.112),poppy,'velvet',-.37)
-    # Two independently skinned silk streamers, with woven double selvedges.
+    section('Pip • knotted scarf','chest')
+    # Flattened irregular folds follow the neck instead of concentric tubes.
+    for layer in range(2):
+        rings=[]
+        for i in range(72):
+            a=TAU*i/72
+            h=1.865+.046*layer+.021*sin(a+layer*2.438)+.01*sin(3.872*a)*sin(.5*a)
+            x=.113+.166*cos(a)
+            y=h+.036*cos(a)
+            z=.169*sin(a)
+            row=[]
+            for j in range(16):
+                t=TAU*j/16
+                r=.023*cos(t)+(.02-.006*layer)+.014*cos(3*a-.527*t+layer)*sin(t*.5)
+                row.append((V((x+r*cos(a),y+.054*sin(t),z+r*sin(a))),i/72,j/16))
+            rings.append(row)
+        sweep(rings,[0x98111a,0xc3211c,0xb8141a][layer],'velvet',loop=True)
+    rings=[]
+    for i in range(29):
+        u=i/28
+        row=[]
+        for j in range(96):
+            a=TAU*j/96
+            wave=sin(a*2+.21+1.44*u)
+            crease=sin(17*u+2*sin(2*a+.68)+.513*cos(9*a+7.16*u))
+            r=.177+.029*sin(pi*u)+.019*(1-u)+.0094*crease+.0048*wave+.00599*sin(6.192*u+7*a)
+            y=1.815+.176*u+.048*cos(a)+.024*sin(2*a-.59+u*1.55)+.004*sin(7*a+.99*u)
+            row.append((V((.118+r*cos(a),y,r*sin(a))),u,j/96))
+        rings.append(row)
+    sweep(rings,lambda p,u,v:tint(0xc9231b,0x971017,.62+.22*cos(u*16)),'velvet')
+    tube([(-.016,1.905,.111),(-.104,1.916,.142),(-.144,1.971,.134),
+          (-.119,1.993,.103),(-.054,1.93,.091)],.055,poppy,'velvet',n=16,steps=5)
+    oval((-.12,1.932,.102),(.086,.076,.081),poppy,'velvet',-.57,n=28)
     for j in range(2):
-        length=(1.46,1.144)[j]
-        section('Pip • scarf '+str(j))
+        length=[1.617,1.371][j]
+        section('Pip • streamer '+str(j))
         def skin(p,u,v):
             t=clamp(u)*10
             a=min(9,int(t))
             return ('silk%d_%02d'%(j,a),'silk%d_%02d'%(j,a+1),t-a)
         def sample(u,v,r):
-            l=length*u
-            y=1.926+.14*(1-exp(-4*u))+.069*sin(6.4*u+.56*j)*u
+            y=1.923+.128*(1-exp(-4.126*u))+.069*sin(6.4*u+.56*j)*u
             y+=u*(.04 if j==0 else -.104)
             z=.088+(.087 if j==0 else -.123)*u+.072*sin(4*u+.64*j)
-            a=.413*sin(3.7*u+1.54*j)
-            radius=(.082 if j==0 else .059)*(.81+.28*sin(u*2.41))
-            w=v*radius
-            h=r+.006*sin(pi*v+.71*u)
-            return V((-.291-l+.092*(1-abs(v))*u**12,y+w*cos(a)-h*sin(a),z+w*sin(a)+h*cos(a)))
+            a=.513*sin(3.7*u+1.54*j)
+            w=v*(.082 if j==0 else .061)*(.692+.371*sin(u*2.41))
+            h=r+.012*sin(pi*v+.71*u)+.0061*sin(7.72*v-6*u)+.0022*sin(u*16+v*14)
+            return V((-.128-length*u+.067*(1-abs(v))*u**11,y+w*cos(a)-h*sin(a),z+w*sin(a)+h*cos(a)))
         rings=[]
-        for i in range(51):
-            u=i/50
-            rings.append([(sample(u,cos(TAU*j/14),.0071*sin(TAU*j/14)),u,j/14) for j in range(14)])
-        sweep(rings,lambda p,u,v:scarlet if j else tint(poppy,0xff4a2b,.41*u),
+        for i in range(80):
+            u=i/79
+            rings.append([(sample(u,cos(TAU*j/30),.0041*sin(TAU*j/30)),u,j/30) for j in range(30)])
+        sweep(rings,lambda p,u,v:tint(0x991219,0xcb2e1a,.18+.76*sin(v*TAU+1.22)**2),
               'silk',skin)
-        for v in [-.89,.89]:
-            tube([sample(i/50,v,0) for i in range(51)],.0049,0xffb050,'thread',n=6,bone=skin)
-        for u in [.856,.88,.952]:
+        for v in [-.959,.959]:
+            tube([sample(i/79,v,0) for i in range(80)],.0027,0xe6a546,'thread',n=5,bone=skin)
+        for u in [.888,.902,.973]:
             for sign in [-1,1]:
-                tube([sample(u,i/10-1,.007*sign) for i in range(21)],.0051,
-                    0xffdc90 if u!=.88 else 0xffac52,'thread',n=5,
+                tube([sample(u,i/20-1,.0039*sign) for i in range(41)],.0031,
+                    0xe4b978 if u!=.902 else 0xf5df9c,'thread',n=5,
                     bone=lambda p,t,v:skin(p,u,v))
+        for i in range(16):
+            a=sample(.998,rng.uniform(-1,1),0)
+            tube([a,a+V((rng.uniform(-.03,-.008),rng.uniform(-.008,.008),rng.uniform(-.008,.008)))],
+                .0009,poppy,'thread',n=4,bone='silk%d_10'%j)
 
 def arms():
-    # Elliptical set of coverts draped over an unbroken section from rump to
-    # carpal joint. Each blade has a buried root, camber and a rounded tip.
     wing=[
-        (-1.164,1.737,.127,.009,.009),
-        (-1.054,1.679,.146,.074,.041),
-        (-.876,1.60,.193,.126,.081),
-        (-.681,1.566,.246,.174,.122),
-        (-.46,1.558,.296,.214,.153),
-        (-.233,1.558,.317,.227,.16),
-        (-.039,1.544,.336,.186,.136),
-        (.12,1.471,.361,.127,.089),
-        (.276,1.383,.381,.102,.064),
-        (.422,1.321,.353,.084,.071),
-        (.569,1.276,.315,.058,.063),
-        (.665,1.25,.302,.031,.054),
-        (.704,1.261,.301,.018,.018)]
+        (-1.159,1.481,.127,.009,.009),(-1.049,1.471,.146,.058,.047),
+        (-.879,1.464,.211,.115,.076),(-.681,1.485,.268,.157,.105),
+        (-.46,1.531,.309,.187,.126),(-.239,1.574,.33,.204,.127),
+        (-.039,1.607,.334,.164,.119),(.12,1.523,.362,.139,.086),
+        (.276,1.398,.361,.103,.065),(.422,1.306,.343,.079,.067),
+        (.569,1.272,.315,.051,.053),(.661,1.254,.302,.026,.039),
+        (.689,1.246,.301,.012,.018)]
     for s,side in [(-1,'L'),(1,'R')]:
         joint='wrist'+side
         def fold(p,u,v):
-            if p.x<-.34:return ('chest','tail',smooth(-.34,-.93,p.x))
-            if p.x<.198:return ('chest',joint,smooth(-.192,.198,p.x))
-            return (joint,'root',smooth(.198,.658,p.x))
+            if p.x<-.391:return ('chest','tail',smooth(-.391,-.952,p.x))
+            if p.x<.194:return ('chest',joint,smooth(-.192,.194,p.x))
+            return (joint,'root',smooth(.194,.646,p.x))
         def skin(u,t,offset=0):
             x,y,z,h,w=spline(wing,clamp(u/12))
             return V((x,y+cos(t)*(h+offset),s*(z+sin(t)*(w+offset))))
         def dye(p,u,v):
-            return tint(tint(0x192943,pearl,smooth(-.842,-.79,p.x)),night,smooth(.359,.46,p.x))
+            return tint(tint(ink,pearl,smooth(-.824,-.737,p.x)),night,smooth(.365,.511,p.x))
         section('Pip • wing '+side,fold)
         rings=[]
-        for i in range(61):
-            rings.append([(skin(i/5,j*TAU/36),i/60,j/36) for j in range(36)])
+        for i in range(73):
+            rings.append([(skin(i/6,j*TAU/40),i/72,j/40) for j in range(40)])
         sweep(rings,dye,'down')
-        def blade(begin,end,alpha,beta,width,z,dye):
+        def blade(begin,end,root,tip,width,height,col):
             rings=[]
-            for i in range(14):
-                u=i/13
-                t=mix(alpha,beta,u)+.093*sin(pi*u)
-                r=width*(.031+.969*max(0,1-u**4)**.55)
-                o=mix(-.026,z,smooth(0,.67,u))
+            steps=15
+            n=12
+            for i in range(steps+1):
+                u=i/steps
+                t=mix(root,tip,u)+.063*sin(pi*u)
+                r=width*(.013+.99*sin(pi*(.189+.811*u))**.56)
+                o=mix(-.018,height,smooth(.06,.846,u))
                 row=[]
-                for j in range(12):
-                    a=j*TAU/12;w=cos(a);v=sin(a)
-                    h=o+r*(.042*v+.016*(1-w*w))
-                    p=skin(mix(begin,end,u),t+w*r,h)
+                for j in range(n):
+                    a=j*TAU/n;w=cos(a);v=sin(a)
+                    h=o+r*(.021*v+.029*(1-w*w))+.0057*(1.-w)*sin(pi*u)
+                    p=skin(mix(begin,end,u)-.064*r*w,t+w*r,h)
                     row.append((p,u,.5+.5*w))
                 rings.append(row)
-            sweep(rings,dye,'feather')
-        for i in range(8):
-            t=i/7
-            blade(3.9+.2*t,.156+1.802*t,.29+2.57*t,.111+2.892*t,.32,.019,
-                  tint(peacock,night,.3+.62*t))
-        for i in range(8):
-            t=i/7
-            blade(5.821-.19*t,2.043+1.25*t,.08+2.74*t,.088+2.92*t,.364,.041,
-                  tint(white,pearl,.7*t))
-        for i in range(7):
-            t=i/6
-            blade(6.591,3.438+.957*t,.211+2.39*t,.33+2.47*t,.329,.044,tint(white,pearl,.54*t))
-        for i in range(6):
-            t=i/5
-            blade(6.675,4.55+.787*t,.397+2.067*t,.40+2.051*t,.322,.039,white)
-        for i in range(5):
-            t=i/4
-            blade(6.104,9.89-.505*t,.32+2.29*t,.013+2.87*t,.52,.02,tint(snow,pearl,t))
-        # A row of black-tipped primaries curls around each brake hood.
-        for j in range(6):
-            t=j/5
-            z=(.237+.142*t)*s
-            feather([(.31,1.381-.044*t,.378*s),(.489,1.348-.039*t,s*(.253+.148*t)),
-              (.65,1.297-.019*t,z),(.725,1.261-.022*t,z),(.717-.034*t,1.198,z)],
-              .042-.006*t,lambda p,u,v:tint(0x435c77,night,smooth(.26,1,u)),Z,.61,fold,18,12)
-
+            def dyed(p,u,v):return tint(col,0xe2d5c1,.135*u) if col!=night else tint(night,peacock,.37*u)
+            sweep(rings,dyed,'vane')
+        # Primary and secondary flight feathers.
+        for i in range(11):
+            t=i/10
+            blade(3.98+.2*t,.026+2.56*t,.04+2.58*t,.089+2.83*t,.241,.027,night)
+        # Scapulars and coverts overlap diagonally. The greater coverts run
+        # parallel to the first row, the shorter ones turn over the elbow.
+        for row in range(6):
+            count=13+row//2
+            for i in range(count):
+                t=(i+rng.uniform(-.17,.17))/(count-1)
+                b=4.631+.547*row+.1*sin(t*TAU)
+                e=.967+.78*row+1.401*t+.33*sin(pi*t)+rng.uniform(-.226,.17)
+                root=-.19+2.634*t
+                tip=-.103+3.074*t+.065*row
+                width=rng.uniform(.217,.315)*(1-row*.028)
+                f=rng.random()
+                blade(b,e,root,tip,width,.035+.002*row+.008*f,tint(0xdddacf,0xfffdfa,f))
+        for i in range(12):
+            t=i/11
+            blade(6.02+rng.random()*.55,10.20-.83*t+rng.uniform(-.284,.17),-.12+2.81*t,.121+2.971*t,
+                rng.uniform(.23,.315),.022,tint(pearl,white,rng.random()))
+        for i in range(10):
+            t=i/9
+            blade(6.03,8.278-.69*t+rng.random()*.45,.13+2.613*t,.002+3.33*t,.302,.029,tint(pearl,snow,rng.random()))
+        # Dark primary tips close around the brake hoods.
+        for j in range(8):
+            t=j/7
+            z=(.23+.148*t)*s
+            feather([(.277,1.362-.026*t,.369*s),(.496,1.328-.043*t,s*(.256+.13*t)),
+              (.65,1.292-.022*t,z),(.73-.028*t,1.254-.019*t,z),(.71-.039*t,1.185+rng.random()*.027,z)],
+              .036-.008*t,lambda p,u,v:tint(0x4f4f50,night,smooth(.26,.94,u)),Z,.437,fold,22,12)
 def solve(s):
     hip=V((-.222,1.282,s*.178))
     ankle=pedal(s)+V((-.082,.105,0))
@@ -308,14 +400,9 @@ def legs():
         hip,knee,ankle=solve(s)
         section('Pip • leg '+side,'leg'+side)
         D=(knee-hip).normalized()
-        tube([hip-D*.153,hip-D*.09,hip,knee-D*.168,knee-D*.052,knee],lambda u:.083*sin(u*pi)+.061,
+        tube([hip-D*.153,hip-D*.09,hip,knee-D*.168,knee-D*.052,knee],lambda u:.063*sin(u*pi)+.058,
             lambda p,u,v:tint(snow,0xffc462,smooth(.63,.98,u)),'down',
             n=20,steps=3,wide=Z,flatten=1.164)
-        for i in range(10):
-            t=TAU*i/10
-            e=D.cross(Z).normalized()*cos(t)+Z*sin(t)
-            feather([hip+e*.081,hip+D*.212+e*.113,knee-D*(.052+.021*sin(t*3))+e*.068],
-                .049,tint(white,cream,.8),D.cross(e),.4,'leg'+side,7,8)
         section('Pip • hock '+side,'shin'+side)
         bead(knee,.066,saffron,'sole',n=22)
         tube([knee,knee.lerp(ankle,.41),ankle],lambda u:.036+.013*(1-u)+.009*cos(6*u),
@@ -341,8 +428,8 @@ def legs():
         if s==1:
             section("Pip • leg ring","shinR")
             t=.675
-            disc(knee.lerp(ankle,t),ankle-knee,.057,.049,gold,'brass',16)
-            disc(knee.lerp(ankle,t),ankle-knee,.058,.029,0x007980,'paint',16)
+            disc(knee.lerp(ankle,t),ankle-knee,.056,.029,gold,'brass',16)
+            disc(knee.lerp(ankle,t),ankle-knee,.057,.016,0x396353,'paint',16)
 def make():
     plumage()
     bill()
