@@ -25,7 +25,7 @@ function download(canvas){
 
 async function launch(){
   const canvas=$('world'),rail=makeRail(),ride=motor(rail),a=ride.state,lens=director(rail)
-  const sound=makeSound(soundIcon)
+  const sound=makeSound(soundIcon,rail)
   const stage=__TEST__&&new URLSearchParams(location.search).has('stage')
   const view=await createScene(canvas,rail)
   const gl=view.renderer.getContext()
@@ -68,7 +68,7 @@ async function launch(){
     const cam=lens.update(a,f,dt)
     const stats=view.draw(f,a,cam,options)
     ui.display(rail.actAt(a.s))
-    sound.update(a)
+    sound.update(a,cam,f)
     dirty=false
     return stats
   }

@@ -1,3 +1,4 @@
+import {wingPhase} from '../ride/glide.js'
 import {Vector3,Quaternion} from 'three'
 import {ease} from '../ride/rail.js'
 const Y=new Vector3(0,1,0)
@@ -46,7 +47,7 @@ export function pinion(side,bones){
       rig.spread=0
       return
     }
-    const phase=time*4.161+.297*sin(time*1.043)
+    const phase=wingPhase(time)
     const beat=.984*stroke+.016
     const lift=.137*sin(phase*.35)+.081*s*turn
     const q1=ease(.041,.89,open),q2=ease(.12,.918,open),q3=ease(.15,1,open)

@@ -11,6 +11,10 @@ def read(path):
 
 effects=read(sys.argv[1])
 wind=read(sys.argv[2])
+air=read(sys.argv[3])
+# Roll off the subsonic thump in the isolated wave impacts.
+from scipy.signal import butter,sosfilt
+swash=sosfilt(butter(2,102,"high",fs=rate,output="sos"),read(sys.argv[4]),axis=0)
 pieces=[]
 marks={}
 def add(name,source,a,b,gain,blend=0):
@@ -35,6 +39,22 @@ add('pass2',effects,26.43,28.02,30)
 add('gull',effects,31.61,33.86,34)
 add('whale',effects,36.09,43.31,6)
 add('wind',wind,0,26,-.2,2)
+add('propeller',air,.59,13.48,11.7,.93)
+add('belfry',air,14.978,23.77,7.5)
+add('wing',air,25.11,25.941,24.6)
+add('wing2',air,27.105,27.858,24.3)
+add('surf',air,32.411,45.517,25.5,1.89)
+add('spray',air,48.262,49.683,25.68)
+# The two tyres do not touch down on a fixed beat. Separate their
+# impulses so the rider's actual speed determines the time difference.
+add('front',air,52.083,52.299,16.7)
+add('rear',air,52.279,53.719,16.4)
+add('snap',air,58.24,60.06,14.6)
+add("plunge",swash,.89,3.28,6.5)
+add("slap",swash,11.523,13.83,8.2)
+add("bow",swash,18.894,20.71,3.6)
+add("crash",swash,23.027,25.453,10.2)
+(base/'.work').mkdir(exist_ok=True)
 with wave.open(str(base/'.work/ambience.wav'),'wb') as f:
     f.setparams((2,2,rate,0,'NONE','NONE'))
     f.writeframes((np.concatenate(pieces)*32767).round().astype('<i2').tobytes())

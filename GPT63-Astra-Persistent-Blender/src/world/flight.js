@@ -1,3 +1,4 @@
+import {dolphinPasses} from './leaps.js'
 import {Matrix4} from 'three'
 import {random} from '../air/noise.js'
 import {clamp,ease} from '../ride/rail.js'
@@ -142,8 +143,7 @@ function splash(b){
 export function leapers(work,rail){
   work.whitewater=[]
   const rot=new Matrix4(),scl=v()
-  function leap(middle,center,direction,length,height,duration,size){
-    const yaw=Math.atan2(-direction.z,direction.x)
+  for(const {middle,center,length,height,duration,size,yaw,contacts} of dolphinPasses(rail)){
     const base=mount(center,yaw,1)
     work.place('dolphin',dolphin,base,114,0,(m,t,s)=>{
       const x=(s-middle)*2/duration
@@ -152,9 +152,9 @@ export function leapers(work,rail){
         .multiply(rot.makeRotationZ(Math.atan(-4*height*x/length)))
         .scale(scl.setScalar(size))
     })
-    for(const sign of [-1,1]){
-      const origin=center.clone().addScaledVector(direction,length*.5*sign)
-      work.whitewater.push({s:middle+sign*duration*.5,x:origin.x,z:origin.z,size})
+    for(const contact of contacts){
+      const {origin,sign}=contact
+      work.whitewater.push(contact)
       work.place('spray',splash,mount(origin,yaw),95,0,(m,t,s)=>{
         const q=(s-middle-sign*duration*.5)*.049
         if(q<-.097||q>1.15)return null
@@ -163,17 +163,5 @@ export function leapers(work,rail){
           .scale(scl.set(scale,.67+1.26*sin(PI*clamp(q*1.11)),scale))
       })
     }
-  }
-  for(const [s,x,z,scale] of [[779,389,-320,.814],[801,376,-361,1.136],[810,375,-363,.912],
-    [827,364,-368,1.018],[847,349,-385,.79]]){
-    const d=rail.at(s).x
-    d.y=0
-    leap(s,v(x,0,z),d.normalize(),13.8*scale,2.433*scale,35,scale)
-  }
-  for(let i=0;i<3;i++){
-    const p=rail.at(1224+i*5.535)
-    p.p.y=p.z.y=0
-    const q=p.z.normalize().multiplyScalar(i===2?-1:1)
-    leap(1206+i*7,p.p,q,26+3*i,7.48+.831*i,47.5,1.26-.086*i)
   }
 }

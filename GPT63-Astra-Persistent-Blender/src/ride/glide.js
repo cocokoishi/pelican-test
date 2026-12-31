@@ -7,6 +7,7 @@ export const crossings=[
   {from:2586,to:2723,height:11.8},
   {from:4982,to:5088,height:8.21}
 ]
+export const wingPhase=t=>t*4.161+.297*Math.sin(t*1.043)
 const direction=new Vector3(),correction=new Quaternion()
 export function gap(s){
   for(const flight of crossings)if(s>=flight.from&&s<=flight.to)return true

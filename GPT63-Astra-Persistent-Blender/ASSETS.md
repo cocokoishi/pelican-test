@@ -108,3 +108,7 @@ Three.js 和 meshoptimizer 均使用 MIT 许可。数字和英文标志使用 Ba
 ## 空中站厅
 
 站厅采用七跨玻璃穹顶、铸铁桁架、双层看台与镀金机械钟。钟针由场景时间驱动。旗帜跟随阵风摆动，站厅与镜头共用同一局部坐标系。钢结构和扇窗造型参考了 [OPPIC 的巴黎大皇宫修复记录](https://www.oppic.fr/article456.html)、[Domus 的建筑摄影](https://www.domusweb.it/en/architecture/2024/12/16/best-renovations-of-2024.html) 和 [Ardent 的安特卫普车站照片](https://www.ardent.be/cicero-meeting-antwerp/the-city/)。三维结构和图案由本项目生成，未嵌入参考照片。
+
+## 飞行拟音与空间声
+
+第二组 Sound 原创拟音包含星形发动机、钟楼、振翅、海浪、入水、车轮落地和织物声。四份原始录音经 `tools/foley.py` 处理成 20 段独立音效，播放用的 MP3 音库及片段表已纳入仓库。网页按两架飞机相对镜头的位置和速度分配左右声道及音高，按车速和轴距安排两轮触地的声音，在站厅内加入四次早期反射。原始 WAV 和生成工具的续作文件无需随网页分发。

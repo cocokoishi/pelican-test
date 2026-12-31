@@ -83,6 +83,7 @@ export function hud({rail,ride,lens,sound,photo,quality,refresh}){
     refresh()
   }
   function go(s){
+    sound.cut()
     ride.seek(s)
     lens.reset()
     previousAct=-1
