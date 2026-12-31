@@ -66,3 +66,7 @@ Three.js 和 meshoptimizer 均使用 MIT 许可。数字和英文标志使用 Ba
 `tools/sculpt/mysticete.py` 生成躯干截面、喉褶、成对的呼吸孔、瘤节、藤壶、胸鳍和中央有缺口的尾鳍。运行 `tools/sculpt.sh --whale --samples 36` 可以重建浏览器模型。`src/actor/cetacean.js` 逐节传递尾部摆动，两侧胸鳍各有六个关节。五条迁徙路径由骑行里程驱动。
 
 形态参考来自 [NOAA 侧面图](https://commons.wikimedia.org/wiki/File%3AMegaptera_novaeangliae_NOAA.jpg)、[国际捕鲸委员会图解](https://wwhandbook.iwc.int/en/species/humpback-whale)、[NOAA 母子同游航拍](https://sanctuaries.noaa.gov/news/sep18/humpback-whales-navigating-an-ocean-of-change.html) 和 [Koen Hoekemeijer 拍摄的颌下细节](https://www.werkaandemuur.nl/nl/werk/Dancing-cheek-to-cheek-with-a-humpback-whale/280292)。这些图像只用于观察形态。片中鲸的尺寸、花纹和空中迁徙均为艺术创作。
+
+## 瀑布与水雾
+
+六座高岛的水幕使用以飞行时间为参数的重力曲线，各股水流以不同速度越过岩唇。在雾中接近物体时，水滴、吹散的瀑布雾和落轨信号灯会用场景深度做遮挡。鲸的呼吸和鳍尖的水迹会沿着近期的运动路径重建。拖动进度条可以直接看这个里程的水雾形态。

@@ -1,3 +1,4 @@
+import {cataracts} from '../world/cataracts.js'
 import {layerUniforms} from './layers.js'
 import {migration} from '../world/pod.js'
 import {launchPoints} from '../world/takeoff.js'
@@ -45,6 +46,7 @@ export async function createScene(canvas,rail,renderOptions={}){
   ternFlocks(work,rail)
   leapers(work,rail)
   solar(work,rail)
+  const falls=cataracts(work,u,effects)
   const signals=launchPoints(work,rail,u)
   work.build()
   const pod=await migration(u)
@@ -54,7 +56,7 @@ export async function createScene(canvas,rail,renderOptions={}){
   const vapour=await atmosphere(u,cloud.list,rail,ports)
   effects.add(signals,pod.spray)
   const print=film(renderer,u,pip,vapour,effects,renderOptions)
-  scene.add(work.group,pod.group,sea.mesh,pip.mesh,deck.mesh,cloud.mesh,sky(u))
+  scene.add(work.group,pod.group,falls,sea.mesh,pip.mesh,deck.mesh,cloud.mesh,sky(u))
   renderer.info.autoReset=false
   function resize(w,h){
     renderer.setSize(Math.round(w),Math.round(h),false)
@@ -67,6 +69,7 @@ export async function createScene(canvas,rail,renderOptions={}){
     pip.mesh.quaternion.copy(f.q)
     pip.detail(lod)
     pod.update(cam,a,lod)
+    falls.update(cam)
     deck.update(cam,a.s)
     renderer.info.reset()
     cast(renderer,f,shadow)

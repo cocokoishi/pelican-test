@@ -51,6 +51,10 @@ void main(){
     velocity+=vec3(lateral.x,0.,lateral.y)*spread*5.85;
     velocity+=lateralAxis*1.97+vec3(1.2,0.,-.653);
     velocity*=sqrt(lengthUnit*.057);
+    float past=min(LAST-.001,idx+1.);
+    float ahead=max(0.,idx-1.);
+    float span=(past-ahead)*lengthUnit*REACH/LAST;
+    velocity+=.648*(origin(0,ahead)-origin(0,past))*16.25/span;
     fade*=thrust*(1.-smoothstep(.737,1.951,age));
   }else{
     int emitter=int(kind.x);
@@ -82,8 +86,8 @@ void main(){
   if(soft>.5){
     float seed=jet?.371+age*(1.2+dice.w*3.16):.179+age*(.7+dice.w*1.59);
     size=min(3.9,seed*sqrt(.044*lengthUnit));
-    falloff=fade*(jet?.428:.132)*(1.-smoothstep(.2,1.73,age));
-    tone=mix(cloudShade,cloudLight,.899+.368*glimmer)*1.183;
+    falloff=fade*(jet?.301:.132)*(1.-smoothstep(.2,1.73,age));
+    tone=mix(cloudShade,cloudLight,.826+.278*glimmer)*1.09;
   }else{
     float silver=.7+2.691*glimmer+.307*tip;
     tone*=silver;

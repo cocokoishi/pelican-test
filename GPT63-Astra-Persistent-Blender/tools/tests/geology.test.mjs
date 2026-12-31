@@ -1,3 +1,4 @@
+import {cataracts} from '../../src/world/cataracts.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -30,12 +31,17 @@ test('each outcrop has three valid levels sharing one set of normals',()=>{
 test('rock faces clear the swept rider and the cameras in either orientation',()=>{
   const rail=makeRail(),ride=motor(rail),lens=director()
   const rocks=[]
-  const world={place(key,g,anchor,far,near){
+  const world={plant(){},tree(){},place(key,g,anchor,far,near){
     if(!near&&key.startsWith('quarry-'))rocks.push({key,g,anchor})
   }}
   landforms(world,catalog)
   port(world)
   coast(world,rail)
+  const falls=cataracts(world,{})
+  for(const mesh of falls.children){
+    mesh.updateMatrix()
+    rocks.push({key:'waterfall',anchor:mesh.matrix,g:mesh.geometry})
+  }
   const grid=new Map()
   const cell=x=>Math.floor(x/9)
   const id=(x,y,z)=>x+4096*(y+1024*z)
