@@ -1,3 +1,5 @@
+import scarfPattern from './silk.json' with {type:'json'}
+import {weave} from './weave.js'
 import {skinPalette,skinTransform} from './palette.js'
 import {headlightUniforms} from '../render/headlamp.js'
 import {flightFeathers} from './remiges.js'
@@ -23,7 +25,22 @@ mat4 pose(){
   mat4 a=joint(int(binding.x));
   if(binding.z<.5)return a;
   mat4 b=joint(int(binding.y));
-  return a+(b-a)*(binding.z/255.);
+  float t=binding.z/255.;
+  #ifndef GROOM
+  // The silk rows are consecutive. Interpolate the local frame with
+  // continuous tangents so the rolled hems do not kink between stations.
+  const int count=${scarfPattern.links+1};
+  const int first=JOINT_COUNT-count*${scarfPattern.tails.length};
+  int i=int(binding.x);
+  if(i>=first){
+    int k=(i-first)%count;
+    mat4 h=k==0?(b-a):.5*(b-joint(i-1));
+    mat4 l=k==count-2?(b-a):.5*(joint(i+2)-a);
+    float s=1.-t;
+    return a+(b-a)*(t*t*(3.-2.*t))+(h*s-l*t)*(t*s);
+  }
+  #endif
+  return a+(b-a)*t;
 }
 `
 
@@ -48,7 +65,7 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*p;
 }
 `
-const fragmentShader=materialLight+materials+face+coachwork+`
+const fragmentShader=materialLight+materials+face+coachwork+weave+`
 varying vec4 dye;
 varying vec3 norm,pos,rest;
 varying vec2 grain;
@@ -117,6 +134,8 @@ void main(){
       vec3 eyeSkin=pbr(linearize(base),N,V,max(.866,ao),shade,.0,.568,.511,0.);
       lit=mix(lit,eyeSkin,patchMask);
     }
+  }else if(m==7||m==8){
+    lit=cravat(base,pos,rest,grain,N,V,ao,shade,m==8);
   }else if(m==32){
     lit=lampGlass(rest,N,V,ao,shade);
   }else if(m==12){
@@ -261,7 +280,7 @@ void main(){
         base*=1.-.677*d*f;
         N=emboss(pos,N,-d*.0017,f);
       }
-    }else if(m==7||m==8||m==15){
+    }else if(m==15){
       float threads=noise(rest*535.);
       float weave=noise(rest*89.);
       vec2 weft=(rest.xy+rest.z*vec2(.32,.78))*3.977;
@@ -293,7 +312,6 @@ void main(){
       float accent=pow(sat(dot(sky,normalize(disk+vec3(.164,.0,.107)))),527.);
       lit+=linearize(fillTint)*(.728*catchlight+.194*accent)*ao;
     }
-    if(m==7||m==8)lit+=vec3(.491,.123,.117)*(.153*pow(1.-nv,2.8)+.028)*ao;
     if(m==11)lit+=vec3(.039,.122,.154)*(.72-nv*.65);
   }
   lit+=extra(pos,N,linearize(base));

@@ -67,6 +67,10 @@ Three.js 和 meshoptimizer 均使用 MIT 许可。数字和英文标志使用 Ba
 
 左右两侧的刹把和轮圈夹器由 `src/actor/brake.js` 驱动。每只翼端有七根弯曲的飞羽，长羽贴合刹把，短羽包住把横。右侧小翼羽还能拨铃。升空时先松开车铃和刹把，再抬腕、外展。重建骑手后运行 `node tools/grip-check.mjs`，可以在 Blender 里用三角面相交检查 75 组双翼姿势和车把间的间距。
 
+## 飞行围巾
+
+`src/actor/silk.json` 保存两端裁片的长度、宽度和出结位置，供 Blender 和浏览器共用。`tools/sculpt/cravat.py` 构造斜向的领口、收紧的布结、双面飘带和卷边。`src/actor/scarf.js` 按布长传递阵风，每端有 13 段，段间按相邻切线计算位置。材质依照裁片坐标绘制翼徽、织纹和金线。浏览器对相邻关节作三次插值，使边线在弯曲处相切。
+
 ## 展翼
 
 `src/actor/wing.js` 负责肩、肘、腕和手部的转动。`src/actor/remiges.js` 将每一排飞羽和覆羽附着在动态翼骨上。羽毛的轮廓和黑白分区参考了 [Birds in Flight 的白鹈鹕飞行照片](https://birds-in-flight.net/wp-content/uploads/2017/04/BIF1767_MPU_I1Q3098_04012015_gwpelican-AD_eth_lake-chamo.jpg)。照片没有打包进 HTML。

@@ -1,3 +1,4 @@
+import {bindScarf} from './scarf.js'
 import {controls} from './brake.js'
 import {pinion} from './wing.js'
 import {gear,crankRest} from './transmission.js'
@@ -84,42 +85,11 @@ function leg(s,side){
   return {move,a,joint,b,c,toe}
 }
 
-function streamer(j,bones){
-  const L=j===0?1.617:1.371
-  const anchor=[],matrices=[]
-  for(let i=0;i<=10;i++){
-    const u=i/10
-    anchor.push(v(-.128-L*u,1.923+.128*(1-exp(-4.126*u))+.069*sin(6.4*u+.56*j)*u+u*(j?-.104:.04),
-      .088+(j?-.123:.087)*u+.072*sin(4*u+.64*j)))
-    matrices.push(bones['silk'+j+'_'+String(i).padStart(2,'0')])
-  }
-  const current=new Vector3(),delta=new Vector3()
-  // Apply the rotation to each intervening rest segment. This transports
-  // the ends without stretching them as a displacement wave would.
-  return function flow(t,gale,turn,bank){
-    current.copy(anchor[0])
-    for(let i=0;i<=10;i++){
-      const u=i/10,A=anchor[i],M=matrices[i]
-      const phase=8.91*u-t*7.32-j*1.16
-      const twist=(.35*sin(phase-.9)+.22*sin(t*11.7-6*u))*u+turn*u*.46
-      const yaw=(.17*cos(phase)+.117*sin(t*6.1-2*u))*u+turn*.39*u+.17*sin(bank)*u
-      const pitch=-.16+(.16+.20*gale)*sin(phase)*(.14+.86*u)+.124*cos(phase*1.39)*u+.061*j
-      M.makeRotationFromEuler(euler.set(twist,yaw,pitch,'YXZ'))
-      if(i){
-        delta.subVectors(A,anchor[i-1]).applyMatrix4(M)
-        current.add(delta)
-      }
-      tmp.copy(A).applyMatrix4(M)
-      M.setPosition(tmp.subVectors(current,tmp))
-      M.premultiply(bones.chest)
-    }
-  }
-}
 export function makeRig(bones,light,feathers=null){
   const wings=[pinion('L',bones),pinion('R',bones)]
   const hands=[controls('L',bones),controls('R',bones)]
   const legs=[leg(1,'R'),leg(-1,'L')]
-  const silk=[streamer(0,bones),streamer(1,bones)]
+  const silk=bindScarf(bones)
   function animate({time=0,angle=BIND,distance=0,wind=0,turn=0,bank=0,pitch=0,
                     effort=0,look=0,bell=0,brake=false,pressure=brake?1:0,bump=0,open=0,stroke=0,touch=0}={}){
     const t=time
@@ -159,7 +129,7 @@ export function makeRig(bones,light,feathers=null){
       light.gust.value=wind;light.clock.value=time
     }
     for(const l of legs)l.move(bones,angle,Math.max(blink,.17*effort),scanning*2,lift,sway)
-    for(const f of silk)f(t,wind,turn,bank)
+    silk.flow(t,wind,turn,bank,pitch,tuck,open,pressure)
     for(let i=0;i<2;i++){
       wings[i].advance(open,t,turn,stroke)
       hands[i].move(open,pressure,strike,wings[i].beat,wind)
@@ -167,5 +137,5 @@ export function makeRig(bones,light,feathers=null){
     light?.jointRows?.write()
     if(feathers)feathers.pose(wings,open,t)
   }
-  return {animate,legs,wings,hands}
+  return {animate,legs,wings,hands,silk}
 }

@@ -302,73 +302,6 @@ def goggles():
         rod((.065,2.611,s*.207),(.111,2.621,s*.208),.0039,gilt,'brass',8)
     tube([(.251,2.679,-.055),(.281,2.708,0),(.251,2.679,.055)],.011,0x834824,'leather',n=11,steps=6)
 
-def scarf():
-    section('Pip • knotted scarf','chest')
-    # Flattened irregular folds follow the neck instead of concentric tubes.
-    for layer in range(2):
-        rings=[]
-        for i in range(72):
-            a=TAU*i/72
-            h=1.865+.046*layer+.021*sin(a+layer*2.438)+.01*sin(3.872*a)*sin(.5*a)
-            x=.113+.166*cos(a)
-            y=h+.036*cos(a)
-            z=.169*sin(a)
-            row=[]
-            for j in range(16):
-                t=TAU*j/16
-                r=.023*cos(t)+(.02-.006*layer)+.014*cos(3*a-.527*t+layer)*sin(t*.5)
-                row.append((V((x+r*cos(a),y+.054*sin(t),z+r*sin(a))),i/72,j/16))
-            rings.append(row)
-        sweep(rings,[0x98111a,0xc3211c,0xb8141a][layer],'velvet',loop=True)
-    rings=[]
-    for i in range(29):
-        u=i/28
-        row=[]
-        for j in range(96):
-            a=TAU*j/96
-            wave=sin(a*2+.21+1.44*u)
-            crease=sin(17*u+2*sin(2*a+.68)+.513*cos(9*a+7.16*u))
-            r=.177+.029*sin(pi*u)+.019*(1-u)+.0094*crease+.0048*wave+.00599*sin(6.192*u+7*a)
-            y=1.815+.176*u+.048*cos(a)+.024*sin(2*a-.59+u*1.55)+.004*sin(7*a+.99*u)
-            row.append((V((.118+r*cos(a),y,r*sin(a))),u,j/96))
-        rings.append(row)
-    sweep(rings,lambda p,u,v:tint(0xc9231b,0x971017,.62+.22*cos(u*16)),'velvet')
-    tube([(-.016,1.905,.111),(-.104,1.916,.142),(-.144,1.971,.134),
-          (-.119,1.993,.103),(-.054,1.93,.091)],.055,poppy,'velvet',n=16,steps=5)
-    oval((-.12,1.932,.102),(.086,.076,.081),poppy,'velvet',-.57,n=28)
-    for j in range(2):
-        length=[1.617,1.371][j]
-        section('Pip • streamer '+str(j))
-        def skin(p,u,v):
-            t=clamp(u)*10
-            a=min(9,int(t))
-            return ('silk%d_%02d'%(j,a),'silk%d_%02d'%(j,a+1),t-a)
-        def sample(u,v,r):
-            y=1.923+.128*(1-exp(-4.126*u))+.069*sin(6.4*u+.56*j)*u
-            y+=u*(.04 if j==0 else -.104)
-            z=.088+(.087 if j==0 else -.123)*u+.072*sin(4*u+.64*j)
-            a=.513*sin(3.7*u+1.54*j)
-            w=v*(.082 if j==0 else .061)*(.692+.371*sin(u*2.41))
-            h=r+.012*sin(pi*v+.71*u)+.0061*sin(7.72*v-6*u)+.0022*sin(u*16+v*14)
-            return V((-.128-length*u+.067*(1-abs(v))*u**11,y+w*cos(a)-h*sin(a),z+w*sin(a)+h*cos(a)))
-        rings=[]
-        for i in range(80):
-            u=i/79
-            rings.append([(sample(u,cos(TAU*j/30),.0041*sin(TAU*j/30)),u,j/30) for j in range(30)])
-        sweep(rings,lambda p,u,v:tint(0x991219,0xcb2e1a,.18+.76*sin(v*TAU+1.22)**2),
-              'silk',skin)
-        for v in [-.959,.959]:
-            tube([sample(i/79,v,0) for i in range(80)],.0027,0xe6a546,'thread',n=5,bone=skin)
-        for u in [.888,.902,.973]:
-            for sign in [-1,1]:
-                tube([sample(u,i/20-1,.0039*sign) for i in range(41)],.0031,
-                    0xe4b978 if u!=.902 else 0xf5df9c,'thread',n=5,
-                    bone=lambda p,t,v:skin(p,u,v))
-        for i in range(16):
-            a=sample(.998,rng.uniform(-1,1),0)
-            tube([a,a+V((rng.uniform(-.03,-.008),rng.uniform(-.008,.008),rng.uniform(-.008,.008)))],
-                .0009,poppy,'thread',n=4,bone='silk%d_10'%j)
-
 def arms():
     import grip
     wing=[
@@ -607,4 +540,5 @@ def make():
     goggles()
     arms()
     legs()
-    scarf()
+    import cravat
+    cravat.make()
