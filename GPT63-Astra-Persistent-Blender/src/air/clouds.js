@@ -108,7 +108,7 @@ export async function clouds(u){
   mesh.frustumCulled=false
   mesh.renderOrder=1
   const frustum=new Frustum(),m=new Matrix4(),bounds=new Sphere(),visible=[]
-  function update(cam){
+  function update(cam,volume=false){
     frustum.setFromProjectionMatrix(m.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
     visible.length=0
     for(const cloud of list){
@@ -116,18 +116,20 @@ export async function clouds(u){
       bounds.radius=(cloud.width+cloud.height*.5)*.47
       if(!frustum.intersectsSphere(bounds))continue
       cloud.l=cloud.center.distanceTo(cam.position)
-      if(cloud.l<cloud.width*.108 || cloud.l>2600)continue
+      if(cloud.l<cloud.width*.108 || cloud.l>2600 || (volume&&cloud.l<846))continue
       visible.push(cloud)
     }
     visible.sort((a,b)=>b.l-a.l)
     for(let i=0;i<visible.length;i++){
       const {center:c,width:w,height:h,flip,id,opacity,l}=visible[i]
-      const alpha=Math.min(1,(l/w-.108)*3.6,(2600-l)/570)
+      const viewY=Math.abs(c.y-cam.position.y)/l
+      const dissolve=volume?Math.min(1,(l-846)/454):1.-Math.max(0,viewY-.41)*.98
+      const alpha=Math.min(1,(l/w-.108)*3.6,(2600-l)/570)*dissolve
       data.setXYZW(i,c.x,c.y,c.z,w)
       adjust.setXYZW(i,h/w,flip,alpha*opacity,id)
     }
     data.needsUpdate=adjust.needsUpdate=true
     geo.instanceCount=visible.length
   }
-  return {mesh,update}
+  return {mesh,update,list}
 }

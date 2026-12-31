@@ -11,3 +11,5 @@ for seed in 4 5 6 7 12 17 10 15; do
   esac
   .work/clouds "$seed" "$width" "assets/cloud/$seed.webp" ".work/proof-$seed.webp"
 done
+g++ -std=c++17 -O3 -ffast-math -fopenmp tools/weather/vapour.cpp -lwebp -o .work/vapour
+.work/vapour

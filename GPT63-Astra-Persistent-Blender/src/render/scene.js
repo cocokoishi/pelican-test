@@ -1,3 +1,4 @@
+import {atmosphere} from '../air/volume.js'
 import terrain from '../../assets/landforms.wing'
 import {quarry,landforms} from '../world/geology.js'
 import {terrainLight} from './terrain-shade.js'
@@ -13,7 +14,7 @@ import {climateClock} from '../air/day.js'
 import {clouds} from '../air/clouds.js'
 import {viaduct} from '../world/viaduct.js'
 import {workshop} from '../world/workshop.js'
-import {port} from '../world/port.js'
+import {port,ports} from '../world/port.js'
 import {aviation} from '../world/aeronauts.js'
 import {film} from './film.js'
 import {shadowRig} from './shade.js'
@@ -26,7 +27,6 @@ export async function createScene(canvas,rail,renderOptions={}){
   const rig=makeRig(pip.bone,pip.light)
   const clock=climateClock(rail,pip.light,pip.light.weather.value)
   const u=clock.u
-  const print=film(renderer,u,pip,renderOptions)
   const work=workshop(u)
   landforms(work,rock)
   port(work)
@@ -39,13 +39,15 @@ export async function createScene(canvas,rail,renderOptions={}){
   const sunlight=terrainLight(u,work)
   const deck=viaduct(rail,u)
   const cloud=await clouds(u)
+  const vapour=await atmosphere(u,cloud.list,rail,ports)
+  const print=film(renderer,u,pip,vapour,renderOptions)
   scene.add(work.group,sea.mesh,pip.mesh,deck.mesh,cloud.mesh,sky(u))
   renderer.info.autoReset=false
   function resize(w,h){
     renderer.setSize(Math.round(w),Math.round(h),false)
     print.resize(canvas.width,canvas.height)
   }
-  function draw(f,a,cam,{lod=0,shadow=1,graded=true,frozen=a.paused}={}){
+  function draw(f,a,cam,{lod=0,shadow=1,graded=true,volume=shadow>1&&graded,frozen=a.paused}={}){
     clock.update(a.s,a.time)
     rig.animate(a)
     pip.mesh.position.copy(f.p)
@@ -57,8 +59,8 @@ export async function createScene(canvas,rail,renderOptions={}){
     sunlight(renderer,f,a,shadow)
     sea.update(renderer,cam,scene,work,cloud,a,graded,pip)
     work.update(cam,a.s,a.time)
-    cloud.update(cam)
-    print.draw(scene,cam,a,f,graded,frozen)
+    cloud.update(cam,volume)
+    print.draw(scene,cam,a,f,graded,frozen,volume)
     return renderer.info.render
   }
   return {draw,resize,renderer}

@@ -7,9 +7,14 @@ import {
 } from 'three'
 
 export function terrainUniforms(){
+  // Shadow samplers must be bound to a comparison depth texture even
+  // before the first high-quality frame, including in the model viewer.
+  const empty=new DepthTexture(1,1,UnsignedIntType)
+  empty.compareFunction=LessEqualCompare
+  empty.needsUpdate=true
   return {
     lightBasin:{value:new Matrix4()},lightStreet:{value:new Matrix4()},
-    basinMap:{value:null},streetMap:{value:null},sunMaps:{value:0}
+    basinMap:{value:empty},streetMap:{value:empty},sunMaps:{value:0}
   }
 }
 export const landscapeShade=`

@@ -8,18 +8,18 @@ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/us
 const page=await browser.newPage({viewport:{width:Number(process.env.W)||1280,height:Number(process.env.H)||720},offline:true})
 const errors=[]
 page.on('pageerror',e=>{errors.push(e);console.error(e)})
-page.on('console',m=>{if(m.type()==='error')errors.push(m.text()); if(!/GPU stall/.test(m.text()))console.log(m.text())})
+page.on('console',m=>{if(m.type()==='error'||/GL_INVALID|GL_OUT_OF_MEMORY|Shader Error/.test(m.text()))errors.push(m.text()); if(errors.length<5&&!/GPU stall/.test(m.text()))console.log(m.text())})
 try{
  const start=performance.now()
  await page.goto('file://'+process.cwd()+'/'+(dev?'.work/dev.html?stage':'index.html'))
- await page.waitForFunction(()=>document.body.dataset.ready,undefined,{timeout:60000})
+ await page.waitForFunction(()=>document.body.dataset.ready,undefined,{timeout:180000})
  console.log('ready',((performance.now()-start)/1000).toFixed(2))
  if(process.env.CLEAN)await page.addStyleTag({content:'main{display:none!important}'})
  for(let [i,q] of JSON.parse(process.argv[2]||'[0]').entries()){
    const now=performance.now()
    const stats=dev?await page.evaluate(q=>window.shot(q),typeof q==='number'?{s:q}:q):{}
    const file='.work/'+(process.env.PREFIX||'shot')+i+'.png'
-   await page.screenshot({path:file,timeout:60000})
+   await page.screenshot({path:file,timeout:180000})
    console.log(file,JSON.stringify(stats),((performance.now()-now)*.001).toFixed(2)+'s')
  }
  if(errors.length)process.exitCode=1

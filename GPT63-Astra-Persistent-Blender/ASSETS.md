@@ -42,3 +42,5 @@ Three.js 和 meshoptimizer 均使用 MIT 许可。数字和英文标志使用 Ba
 ## 地形
 
 海蚀拱门、海蚀柱、悬空岛和碎石由 `tools/geology/stone.cpp` 计算距离场。`tools/geology/quarry.py` 在等值面上提取岩体并估计 30 个方向的环境遮蔽。`tools/geology/bundle.mjs` 将 14 种地貌的三档精度打包为 `assets/landforms.wing`。要从头生成，可在有 C++17、uv 和 Node.js 的开发环境运行 `tools/geology/bake.sh --all --force`。
+
+近景体积云用 `tools/weather/vapour.cpp` 离线计算的 128³ 周期湍流场作细节。浏览器会沿视线采样天气场、向光源追踪遮挡并按深度重建云层。远处的云带及精简画质用上面的八组云图。

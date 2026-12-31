@@ -1,0 +1,166 @@
+import {
+  Data3DTexture,RepeatWrapping,LinearFilter,WebGLRenderTarget,Vector2,Vector3,Matrix4,
+  ShaderMaterial,PlaneGeometry,Scene,Mesh,OrthographicCamera
+} from 'three'
+import {weatherGrid,fieldOrigin,fieldExtent} from './weather-grid.js'
+import vapour from '../../assets/vapour.webp'
+import {air} from './common.js'
+
+async function erosionMap(){
+  const img=new Image()
+  img.src=vapour
+  await img.decode()
+  const c=document.createElement('canvas')
+  c.width=2048;c.height=1024
+  const ctx=c.getContext('2d')
+  ctx.drawImage(img,0,0)
+  const src=ctx.getImageData(0,0,c.width,c.height).data
+  const bytes=new Uint8Array(src.length)
+  let cursor=0
+  for(let z=0;z<128;z++){
+    const x=z%16*128,y=(z>>4)*128
+    for(let j=0;j<128;j++){
+      const k=((y+j)*2048+x)*4
+      bytes.set(src.subarray(k,k+512),cursor)
+      cursor+=512
+    }
+  }
+  c.width=c.height=1
+  const tex=new Data3DTexture(bytes,128,128,128)
+  tex.wrapS=tex.wrapT=tex.wrapR=RepeatWrapping
+  tex.minFilter=tex.magFilter=LinearFilter
+  tex.needsUpdate=true
+  return tex
+}
+const vertexShader=`
+uniform vec2 tanFov;
+uniform mat4 aim;
+varying vec3 path;
+varying vec2 st;
+void main(){
+  st=uv;
+  path=mat3(aim)*vec3(position.xy*tanFov,-1.);
+  gl_Position=vec4(position.xy,0.,1.);
+}
+`
+const fragmentShader=air+`
+uniform highp sampler3D formations,erosion;
+uniform sampler2D depth;
+uniform vec3 origin,span,eye;
+varying vec3 path;
+varying vec2 st;
+float profile(vec3 p){
+  vec3 q=(p-origin)/span;
+  float edge=max(abs(q.x-.5),max(abs(q.z-.5),abs(q.y-.5)));
+  return textureLod(formations,q,0.).r*(1.-smoothstep(.448,.5,edge));
+}
+float billows(vec3 p,float d,float field){
+  vec3 coord=p*vec3(.0059,.0068,.0059);
+  vec3 a=textureLod(erosion,coord,0.).rgb;
+  float f=(a.r-.511)*.634+(a.g-.516)*.324+(a.b-.488)*.061;
+  if(d<515.){
+    vec3 b=textureLod(erosion,p.zyx*.0337+seconds*.00046,0.).rgb;
+    f+=(.156*(b.r-.513)+.108*(b.g-.532))*(1.-smoothstep(183.,515.,d));
+  }
+  float b=sat((field+f-.423)*3.367);
+  return b*b*(3.-2.*b);
+}
+float column(vec3 p,float d){
+  float base=profile(p);
+  if(base<.068)return 0.;
+  vec2 n=textureLod(erosion,p*vec3(.0059,.0068,.0059),0.).rg;
+  return sat(3.36*(base+.643*(n.r-.511)+.292*(n.g-.516)-.438));
+}
+float phase(float mu,float g){
+  float q=1.+g*g-2.*g*mu;
+  return (1.-g*g)/max(.004,q*sqrt(q));
+}
+void main(){
+  // March in world metres and stop at the nearest opaque surface.
+  float z=textureLod(depth,st,.0).x;
+  float end=min(1330.,.055*length(path)/(1.-z*(1.-.055/3200.)));
+  vec3 ray=normalize(path);
+  if(end<8.5||(ray.y<.0&&eye.y<8.)){
+    gl_FragColor=vec4(0.);
+    return;
+  }
+  float seed=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+  float mu=dot(ray,sun);
+  float scatter=.765+.151*phase(mu,.384)+.032*min(12.,phase(mu,.757))+.071*phase(mu,-.299);
+  vec3 tint=cloudLight;
+  vec3 sky=cloudShade;
+  vec3 drift=seconds*vec3(.258,.0034,-.174);
+  float t=7.+seed*5.;
+  float trans=1.;
+  vec3 radiance=vec3(.0);
+  vec3 hazeColor=hazeAt(ray);
+  for(int i=0;i<106;i++){
+    if(t>=end||trans<.009)break;
+    vec3 p=eye+t*ray;
+    if((p.y<8.&&ray.y<0.)||(p.y>678.&&ray.y>0.))break;
+    float field=profile(p);
+    float dt=clamp(2.031+.0128*t,2.,15.);
+    if(field<.108){
+      t+=min(17.6,.017*t+8.2);
+      continue;
+    }
+    vec3 q=p-drift;
+    float extinction=billows(q,t,field);
+    extinction*=smoothstep(9.,33.,t)*(1.-smoothstep(884.,1330.,t));
+    if(extinction>.004){
+      float depthToLight=column(q+sun*7.,t)*.594+column(q+sun*18.,t)*.793+
+        column(q+sun*36.,t)*.881+column(q+sun*68.,t)*1.017;
+      // First-order transport plus a wider multiple-scattering lobe.
+      float direct=exp(-depthToLight*1.573);
+      float bounce=exp(-depthToLight*.298);
+      float energy=direct*.696+.367*bounce;
+      float upper=1.-smoothstep(.141,.927,profile(p+vec3(0.,18.,0.)));
+      float powder=1.-exp(-extinction*3.15);
+      float rim=sat(.5+.5*mu)*(1.-.56*powder);
+      vec3 diffuse=sky*(.67+.379*upper+.116*bounce);
+      vec3 c=mix(diffuse,tint,.822*energy);
+      c+=sunColor*(.037+.071*rim+.252*(scatter-.898))*energy;
+      c+=vec3(.096,.099,.117)*upper*(1.-.769*stars);
+      c*=.916+.088*powder;
+      float fog=1.-exp2(-1.18*t/rangeFog);
+      c=mix(c,hazeColor,.625*fog);
+      float coverage=1.-exp(-.0781*extinction*min(dt,end-t));
+      radiance+=trans*c*coverage;
+      trans*=1.-coverage;
+    }
+    t+=dt;
+  }
+  gl_FragColor=vec4(radiance,1.-trans);
+}
+`
+
+export async function atmosphere(u,list,rail,places){
+  const params={...u,formations:{value:weatherGrid(list,rail,places)},erosion:{value:await erosionMap()},
+    depth:{value:null},tanFov:{value:new Vector2()},aim:{value:new Matrix4()},
+    origin:{value:fieldOrigin},span:{value:fieldExtent},eye:{value:new Vector3()}}
+  const rt=new WebGLRenderTarget(4,4,{depthBuffer:false,minFilter:LinearFilter,magFilter:LinearFilter})
+  const plane=new Mesh(new PlaneGeometry(2,2),new ShaderMaterial({
+    uniforms:params,vertexShader,fragmentShader,depthTest:false,depthWrite:false
+  }))
+  plane.frustumCulled=false
+  const pass=new Scene()
+  pass.add(plane)
+  const ortho=new OrthographicCamera(-1,1,1,-1,.1,2)
+  const uniforms={mist:{value:rt.texture},mistSize:{value:new Vector2()},hasMist:{value:0}}
+  function resize(w,h){
+    const scale=Math.min(.515,Math.sqrt(672000/(w*h)))
+    rt.setSize(Math.max(2,Math.ceil(w*scale)),Math.max(2,Math.ceil(h*scale)))
+    uniforms.mistSize.value.set(rt.width,rt.height)
+  }
+  function render(renderer,cam,depth,enabled){
+    uniforms.hasMist.value=enabled?1:0
+    if(!enabled)return
+    params.aim.value.copy(cam.matrixWorld)
+    params.eye.value.copy(cam.position)
+    params.tanFov.value.set(1/cam.projectionMatrix.elements[0],1/cam.projectionMatrix.elements[5])
+    params.depth.value=depth
+    renderer.setRenderTarget(rt)
+    renderer.render(pass,ortho)
+  }
+  return {uniforms,render,resize,dispose:()=>rt.dispose()}
+}

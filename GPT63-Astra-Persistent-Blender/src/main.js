@@ -99,6 +99,7 @@ async function launch(){
       Object.assign(lens.input,{mode:0},q.lens||{})
       Object.assign(a,q.state||{})
       options.shadow=q.shadow??1;options.graded=q.graded??true;options.lod=q.lod||0
+      options.volume=q.volume
       const stats=draw(0)
       return {s:a.s,draws:stats.calls,triangles:stats.triangles}
     }
