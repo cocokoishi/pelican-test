@@ -104,3 +104,7 @@ Three.js 和 meshoptimizer 均使用 MIT 许可。数字和英文标志使用 Ba
 ## 云隙日出
 
 `src/air/sunrise.js` 设定太阳在世界坐标中的方位和视直径。体积光按光路检查云和地形遮挡，镜头光晕根据日面上 48 个采样点剩下的可见面积变化。支持浮点颜色缓冲区的设备在云层合成阶段保留半精度高光。
+
+## 空中站厅
+
+站厅采用七跨玻璃穹顶、铸铁桁架、双层看台与镀金机械钟。钟针由场景时间驱动。旗帜跟随阵风摆动，站厅与镜头共用同一局部坐标系。钢结构和扇窗造型参考了 [OPPIC 的巴黎大皇宫修复记录](https://www.oppic.fr/article456.html)、[Domus 的建筑摄影](https://www.domusweb.it/en/architecture/2024/12/16/best-renovations-of-2024.html) 和 [Ardent 的安特卫普车站照片](https://www.ardent.be/cicero-meeting-antwerp/the-city/)。三维结构和图案由本项目生成，未嵌入参考照片。

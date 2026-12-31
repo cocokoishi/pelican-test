@@ -8,7 +8,7 @@ import {motor} from '../../src/ride/motor.js'
 const rail=makeRail()
 const ride=motor(rail)
 test('both tyre contact points and the head stay inside the live view',()=>{
- const d=director(),p=new Vector3()
+ const d=director(rail),p=new Vector3()
  for(const aspect of [390/844,1,16/9,2.34]){
    d.cam.aspect=aspect
    for(let mode=0;mode<3;mode++){
@@ -26,7 +26,7 @@ test('both tyre contact points and the head stay inside the live view',()=>{
  }
 })
 test('stable camera never banks with the carriage or flips at a vertical tangent',()=>{
- const d=director()
+ const d=director(rail)
  const up=new Vector3(),p=new Vector3()
  ride.state.mild=true
  let prev
@@ -39,4 +39,30 @@ test('stable camera never banks with the carriage or flips at a vertical tangent
    prev=cam.quaternion.clone()
  }
  ride.state.mild=false
+})
+
+test('wide portrait orbits and the long zoom stay inside the glazed hall',async()=>{
+  const {winterFrame}=await import('../../src/ride/arrival.js')
+  const inverse=winterFrame(rail).invert()
+  const d=director(rail),p=new Vector3()
+  ride.state.mild=false
+  for(const aspect of [16/9,9/16,.421,.358]){
+    d.cam.aspect=aspect
+    for(let s=5331;s<5493;s+=3){
+      ride.seek(s)
+      for(let mode=0;mode<3;mode++)for(const elevation of [-.38,0,.67,1.23]){
+        for(let yaw=0;yaw<6.28;yaw+=.46){
+          d.reset()
+          Object.assign(d.input,{mode,elevation,zoom:2.33,yaw,hold:true})
+          const cam=d.update(ride.state,ride.here,0)
+          assert.ok(cam.position.distanceTo(ride.here.p)>2.71)
+          p.copy(cam.position).applyMatrix4(inverse)
+          if(Math.abs(p.x)>34.3)continue
+          assert.ok(p.y<40&&p.y> -3.6)
+          assert.ok(Math.abs(p.z)<13.5)
+          if(p.x<-29.7)assert.ok(p.y<17.9)
+        }
+      }
+    }
+  }
 })

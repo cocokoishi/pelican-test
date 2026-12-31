@@ -1,3 +1,4 @@
+import {insideHall} from './arrival.js'
 import {Vector3,PerspectiveCamera} from 'three'
 import {rad,clamp,smooth,ease} from './rail.js'
 import {damp} from './motor.js'
@@ -58,8 +59,12 @@ const reel=[
   [5028,86,11,4.58,1,47,-.099],
   [5086,29,19,4.33,2,46,.21],
   [5160,4,6,4.47,-3,46,.17],
-  [5332,-56,22,6.52,-4,57,.65],
-  [5477,-68,10,5.22,0,49,.78],
+  [5241,-44,9,5.983,-3,57,.61],
+  [5307,-72,-4.77,6.812,-5,64,1.056],
+  [5358,-68,2.89,6.194,-2,67,1.025],
+  [5398,-63,10.32,5.49,4,59,.782],
+  [5431,-46,9.261,5.029,3,52,.73],
+  [5482,-68,10,5.22,0,49,.78],
   [5632,-8,11,4.06,5,42,.21],
   [5738.706232,22,3.01,3.79,5,40,.085]
 ]
@@ -73,7 +78,8 @@ function sample(s,out){
   const w=smooth(u)
   for(let n=1;n<7;n++)out[n]=a[n]+(b[n]-a[n])*w
 }
-export function director(){
+export function director(rail){
+  const arrival=rail?insideHall(rail):null
   const cam=new PerspectiveCamera(45,1.4,.055,3200)
   const params=side.slice(),target=side.slice()
   const focus=new Vector3(),up=new Vector3(),dir=new Vector3(),offset=new Vector3()
@@ -161,7 +167,13 @@ export function director(){
         travel=Math.max(travel,Math.max(width,h/(h>0?.833:-.71))/tan+delta.dot(back))
       }
     }
-    cam.position.copy(focus).addScaledVector(offset,travel*input.zoom)
+    const wanted=travel*input.zoom
+    const distanceToEye=arrival?arrival(a.s,focus,offset,wanted):wanted
+    if(distanceToEye<Math.min(travel,wanted)){
+      cam.fov=Math.min(97,2*Math.atan(tan*Math.min(travel,wanted)/distanceToEye)/rad)
+      cam.updateProjectionMatrix()
+    }
+    cam.position.copy(focus).addScaledVector(offset,distanceToEye)
     cam.updateMatrixWorld()
     return cam
   }

@@ -104,6 +104,9 @@ export function weatherGrid(list,rail,places){
   lobe(-510,197,-133,196,144,151,-.817)
   lobe(-484,289,-93,154,127,131,-.861)
   lobe(-393,259,69,127,81,137,-.636)
+  // Leave the tower windows and the gallery clear above the fog.
+  lobe(-305,260,113,71,63,68,-.791)
+  lobe(-265,254,73,69,71,76,-.772)
   // Low sea fog does not cover the waterline.
   for(let k=0;k<nz;k++)for(let j=0;j<13;j++){
     const factor=ease(9,55,fieldOrigin.y+(j+.5)*dy)

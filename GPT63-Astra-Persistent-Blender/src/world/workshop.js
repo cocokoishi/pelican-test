@@ -200,6 +200,25 @@ void main(){
     float arc=smoothstep(.0,1.31,-position.x);
     q.y+=arc*(.146*sin(8.411*seconds+position.x)+position.x*.107);
   }
+  if(kind==34||kind==35){
+    float seed=dot(basis[3].xz,vec2(.133,.243));
+    float t=uv.y;
+    float s=uv.x;
+    float curl=.513*sin(9.71*t+2.42*s+seed-seconds*5.731)
+               +.289*cos(14.68*t-s+seed-seconds*3.29)
+               +.174*sin(21.53*t+5.6*s+seed-seconds*10.81);
+    float gust=.746+.328*sin(seconds*2.23+seed);
+    if(kind==34){
+      float sweep=(1.327*gust+.617*curl)*t;
+      q.x+=sweep;
+      q.z+=.097*t*sin(seconds*4.597+seed);
+      q.y+=.227*sweep+.147*t*curl;
+    }else{
+      float fold=(gust+.71*curl)*t;
+      q.z-=fold*.447;
+      q.y+=.212*fold;
+    }
+  }
   vec4 p=basis*vec4(q,1.);
   if(kind==5){
     p.z+=uv.x*(.22*sin(uv.x*5.-seconds*5.5+p.y)+.11*sin(uv.x*3.1-seconds*7.));

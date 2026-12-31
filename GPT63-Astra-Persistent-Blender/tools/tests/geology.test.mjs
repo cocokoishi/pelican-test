@@ -1,3 +1,5 @@
+import {conservatory} from '../../src/world/wintergarden.js'
+import {glazing} from '../../src/world/glasshouse.js'
 import {tidalBridge} from '../../src/world/arcade.js'
 import {caldera} from '../../src/world/caldera.js'
 import {Craft} from '../../src/world/workshop.js'
@@ -32,11 +34,11 @@ test('each outcrop has three valid levels sharing one set of normals',()=>{
 // whose safety sphere overlaps it. The extra ring around a half-metre sample
 // closes the gap between successive positions.
 test('rock faces clear the swept rider and the cameras in either orientation',()=>{
-  const rail=makeRail(),ride=motor(rail),lens=director()
+  const rail=makeRail(),ride=motor(rail),lens=director(rail)
   const rocks=[]
   const world={plant(){},tree(){},place(key,g,anchor,far,near){
     if(!near&&key.startsWith('quarry-'))rocks.push({key,g,anchor})
-    if(key.startsWith('prisms')||key==='pilot lamp'||key==='fretwork'||key==='tide nave'||key.startsWith('lattice ')){
+    if(key.startsWith('arcade ')||key.startsWith('arrival clock')||key.startsWith('needle ')||key.startsWith('prisms')||key==='pilot lamp'||key==='fretwork'||key==='tide nave'||key.startsWith('lattice ')){
       const b=new Craft()
       g(b)
       const solid=b.geo()
@@ -49,6 +51,10 @@ test('rock faces clear the swept rider and the cameras in either orientation',()
   coast(world,rail)
   caldera(world,{})
   tidalBridge(world,rail,{})
+  const window=glazing({},conservatory(world,rail))
+  window.geometry.computeBoundingBox()
+  window.updateMatrix()
+  rocks.push({key:'roof panes',g:window.geometry,anchor:window.matrix})
   const falls=cataracts(world,{})
   for(const mesh of falls.children){
     mesh.updateMatrix()

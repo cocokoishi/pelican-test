@@ -281,6 +281,70 @@ void main(){
     emit+=vec3(.038,.691,.907)*tide*(.218+1.431*lichen*surge)*(1.-sat(n.y)*.68);
     emit+=vec3(.129,.28,.452)*tide*band.x;
   }
+  if(kind==31){
+    // Baked enamel over cast iron with exposed metal on the edges.
+    vec2 uv=vec2(point.x-.443*point.z,point.y+.731*point.z)*.42;
+    vec3 flecks=samplePaint(uv,5.);
+    vec3 tooth=sampleDetail(uv,5.);
+    float abrasion=smoothstep(.097,.42,flecks.r-flecks.b);
+    float weathered=soot(point*.14);
+    float verdigris=smoothstep(.527,.836,abrasion*.296+weathered*.788);
+    p*=.883+.17*weathered+.133*flecks.g;
+    p=mix(p,vec3(.609,.306,.147),abrasion*.317);
+    p=mix(p,vec3(.089,.519,.491),verdigris*.446);
+    n=surfaceNormal(n,point,uv,tooth.xy*.313*close);
+    metal=.377+.244*abrasion;
+    rough=.184+.288*tooth.z;
+  }
+  if(kind==32){
+    vec2 uv=vec2(point.x+.88*point.z,point.y);
+    vec3 mineral=samplePaint(uv*.178,7.);
+    vec3 relief=sampleDetail(uv*.313,7.);
+    vec2 q=uv*vec2(.738,1.342);
+    q.x+=floor(q.y)*.467;
+    vec2 width=fwidth(q);
+    vec2 seams=1.-smoothstep(vec2(.0),.014+.76*width,.5-abs(fract(q)-.5));
+    float part=max(seams.x,seams.y)*(1.-smoothstep(.034,.415,max(width.x,width.y)));
+    float mottling=.042*hash(floor(q))+.173*soot(point*.024);
+    p*=.521+.529*mineral.g+mottling-.213*part;
+    n=surfaceNormal(n,point,uv,relief.xy*.392*close);
+    rough=.646;
+  }
+  if(kind==33){
+    emit=p*(.46+.23*lamp);
+    metal=.107;
+    rough=.298;
+  }
+  if(kind==34||kind==35){
+    vec3 f=cross(dFdx(point),dFdy(point));
+    n=normalize(f+1.e-10*n);
+    if(dot(n,V)<0.)n=-n;
+    float weaving=grey(samplePaint(local*vec2(3.76,7.432),8.));
+    vec3 fibre=sampleDetail(local*vec2(3.76,7.432),8.);
+    if(kind==34){
+      vec2 v=local;
+      float hem=abs(v.x-.5);
+      float line=1.-smoothstep(.004,.013,abs(hem-.438));
+      line=max(line,1.-smoothstep(.012,.026,abs(v.y-.944)));
+      vec2 q=vec2(2.*hem,4.611*(v.y-.39));
+      float r=length(q);
+      float wheel=1.-smoothstep(.038,.062,abs(r-.224));
+      wheel=max(wheel,1.-smoothstep(.053,.074,r));
+      float sash=step(.241,q.x)*step(q.x,.863);
+      float rib=q.y+.436*q.x+.007;
+      float vanes=step(.239,fract(rib*7.46))*step(.0,rib)*step(rib,.401);
+      float crest=max(wheel,vanes*sash*step(q.x,.918-.711*rib));
+      float trim=max(line,max(smoothstep(.462,.493,hem),step(v.y,.034)));
+      float spots=1.-smoothstep(.024,.053,length(vec2(q.x,q.y-.746)));
+      p=mix(p,vec3(.998,.73,.311),max(trim,spots));
+      p=mix(p,vec3(1.,.914,.761),crest);
+    }
+    p*=.73+.537*weaving;
+    n=surfaceNormal(n,point,local,fibre.xy*.217);
+    transmit=.57;
+    lightWrap=.23;
+    rough=.666;
+  }
   if(kind==16){transmit=.42;lightWrap=.33;}
   if(kind==17)rough=.239;
   float nl=dot(n,sun);

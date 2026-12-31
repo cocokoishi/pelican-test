@@ -1,3 +1,5 @@
+import {glazing} from '../world/glasshouse.js'
+import {conservatory} from '../world/wintergarden.js'
 import {airMail} from '../world/squadron.js'
 import fjord from '../../assets/terrain/fjord.webp'
 import {loadRidges,glacialShore} from '../world/fjord.js'
@@ -58,6 +60,7 @@ export async function createScene(canvas,rail,renderOptions={}){
   glacialShore(work,summits)
   port(work)
   aviation(work)
+  const windows=glazing(u,conservatory(work,rail))
   const sea=oceanSurface(u,coast(work,rail),work.tidelands)
   ternFlocks(work,rail)
   leapers(work,rail)
@@ -80,7 +83,7 @@ export async function createScene(canvas,rail,renderOptions={}){
   const lamp=headlamp(u)
   effects.add(signals,squad.trails,pod.spray,lamp.group)
   const print=film(renderer,u,pip,vapour,effects,renderOptions)
-  scene.add(work.group,squad.group,pod.group,falls,well.group,sea.mesh,pip.mesh,deck.mesh,cloud.mesh,stars,curtains,shower.mesh,lanterns.group,sky(u))
+  scene.add(work.group,windows,squad.group,pod.group,falls,well.group,sea.mesh,pip.mesh,deck.mesh,cloud.mesh,stars,curtains,shower.mesh,lanterns.group,sky(u))
   renderer.info.autoReset=false
   function resize(w,h){
     renderer.setSize(Math.round(w),Math.round(h),false)

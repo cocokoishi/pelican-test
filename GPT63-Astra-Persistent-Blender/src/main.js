@@ -24,7 +24,7 @@ function download(canvas){
 }
 
 async function launch(){
-  const canvas=$('world'),rail=makeRail(),ride=motor(rail),a=ride.state,lens=director()
+  const canvas=$('world'),rail=makeRail(),ride=motor(rail),a=ride.state,lens=director(rail)
   const sound=makeSound(soundIcon)
   const stage=__TEST__&&new URLSearchParams(location.search).has('stage')
   const view=await createScene(canvas,rail)

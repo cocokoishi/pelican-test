@@ -3,7 +3,7 @@ import {makeRail} from '../src/ride/rail.js'
 import {director} from '../src/ride/director.js'
 import {motor} from '../src/ride/motor.js'
 const rail=makeRail()
-const d=director(),r=motor(rail)
+const d=director(rail),r=motor(rail)
 d.cam.aspect=16/9
 const round=pt=>pt.toArray().map(n=>Math.round(n*10)/10)
 for(const [s,...queries] of JSON.parse(process.argv[2])){
