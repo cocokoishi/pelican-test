@@ -13,7 +13,9 @@ function encode(bytes,name,quality){
  return Math.ceil(statSync(dest).size/1024)
 }
 for(const [i,name] of palette.entries()){
- const color=read(asset(name)),orm=read(asset(name,'arm')),normal=read(asset(name,'nor_gl'))
+ if(process.argv.length>2&&!process.argv.slice(2).includes(name))continue
+ const size=(i===6||i===7)?'2k':'1k'
+ const color=read(asset(name,'Diffuse',size)),orm=read(asset(name,'arm',size)),normal=read(asset(name,'nor_gl',size))
  // Bake small-scale cavity into the colour map. Use the blue channel of
  // the tangent normal for roughness. The positive Z is reconstructed.
  for(let k=0;k<color.length;k+=3){

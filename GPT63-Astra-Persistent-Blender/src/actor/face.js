@@ -16,7 +16,7 @@ export const lids=ocularFrame+`
 uniform float blink;
 vec3 animateLid(vec3 p,float weight){
   if(blink<.0001||weight<.001)return p;
-  vec3 q=eyeCoordinates(p);
+  vec3 q=eyeCoordinates(p)/.789;
   float height=.0037+.068*q.x-.0021*(q.x*q.x/(.032*.032));
   float t=blink*weight;
   float desired=mix(q.y,height,t);
@@ -25,7 +25,7 @@ vec3 animateLid(vec3 p,float weight){
   float side=sign(p.z);
   vec3 n=normalEye(side);
   vec3 v=cross(n,lateralEye(side))*side;
-  return p+(desired-q.y)*v+n*push;
+  return p+.789*((desired-q.y)*v+n*push);
 }
 `
 export const face=ocularFrame+`
@@ -53,7 +53,7 @@ vec3 orbitalSkin(vec3 p,out float wrinkle){
 }
 vec3 irisColor(vec3 p,float detail){
   vec3 uv=eyeCoordinates(p);
-  vec2 q=uv.xy/.0244;
+  vec2 q=uv.xy/.01925;
   float r=length(q);
   float a=atan(q.y,q.x);
   float fleck=noise(p*363.);
@@ -64,7 +64,7 @@ vec3 irisColor(vec3 p,float detail){
   iris+=vec3(.157,.086,.023)*pow(fleck,3.)*crown;
   iris=mix(iris,vec3(.093,.033,.026),smoothstep(.829,.995,r));
   iris=mix(iris,vec3(.729,.593,.471),smoothstep(1.01,1.197,r));
-  float pupil=1.-smoothstep(.407,.449,r);
+  float pupil=1.-smoothstep(.49,.542,r);
   return mix(iris,vec3(.024,.014,.018),pupil);
 }
 `

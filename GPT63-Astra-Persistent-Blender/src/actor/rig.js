@@ -1,4 +1,3 @@
-import {bindScarf} from './scarf.js'
 import {controls} from './brake.js'
 import {pinion} from './wing.js'
 import {gear,crankRest} from './transmission.js'
@@ -13,8 +12,8 @@ const REAR=v(-.775,.46,0),FRONT=v(.775,.46,0),ANKLE=v(-.082,.105,0)
 const BIND=crankRest
 const hammer=v(.638,1.267,.147)
 const headset=v(.548,.964,0),rake=v(.485-.548,1.177-.964,0).normalize()
-const pivot=v(.077,2.069,0),mandible=v(.137,2.446,0)
-const crest=v(.104,2.57,0),rump=v(-.50,1.55,0)
+const pivot=v(.077,2.069,0),mandible=v(.222,2.479,0)
+const crest=v(-.013,2.562,0),rump=v(-.50,1.55,0)
 const vec=v(0,0,0),p=v(0,0,0)
 function rotate(m,anchor,x,y,z,parent=null,dx=0,dy=0,dz=0){
   m.makeRotationFromEuler(euler.set(x,y,z,'YXZ'))
@@ -60,7 +59,7 @@ function leg(s,side){
   const joint=new Vector3()
   const toe=new Vector3(),a=new Vector3(),b=new Vector3(),c=new Vector3()
   const eye=v(.2245,2.556,.1712*s)
-  const centre=eye.clone().addScaledVector(v(.425,.127,.901*s).normalize(),-.014)
+  const centre=eye.clone().addScaledVector(v(.425,.127,.901*s).normalize(),-.011046)
   function move(bones,angle,blink,look,lift,sway,eyeYaw,eyeLift){
     const sr=s*sin(angle),cr=s*cos(angle)
     const pedalBone=bones['pedal'+side]
@@ -89,7 +88,6 @@ export function makeRig(bones,light,feathers=null){
   const wings=[pinion('L',bones),pinion('R',bones)]
   const hands=[controls('L',bones),controls('R',bones)]
   const legs=[leg(1,'R'),leg(-1,'L')]
-  const silk=bindScarf(bones)
   function animate({time=0,angle=BIND,distance=0,speed=0,wind=0,turn=0,bank=0,pitch=0,
                     effort=0,look=0,tracking=0,chin=0,eyeYaw=0,eyeLift=0,gape=0,
                     bell=0,brake=false,pressure=brake?1:0,bump=0,open=0,stroke=0,touch=0}={}){
@@ -134,7 +132,6 @@ export function makeRig(bones,light,feathers=null){
       light.gust.value=wind;light.clock.value=time
     }
     for(const l of legs)l.move(bones,angle,Math.max(blink,.17*effort),scanning*2,lift,sway,eyeYaw,eyeLift)
-    silk.flow(t,wind,turn,bank,pitch,tuck,open,pressure)
     for(let i=0;i<2;i++){
       wings[i].advance(open,t,turn,stroke)
       hands[i].move(open,pressure,strike,wings[i].beat,wind)
@@ -143,5 +140,5 @@ export function makeRig(bones,light,feathers=null){
     light?.jointRows?.write()
     if(feathers)feathers.pose(wings,open,t)
   }
-  return {animate,legs,wings,hands,silk}
+  return {animate,legs,wings,hands}
 }

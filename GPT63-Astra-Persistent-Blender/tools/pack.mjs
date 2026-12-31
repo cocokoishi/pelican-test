@@ -35,7 +35,6 @@ function reduce(shadow){
     let ratio=.323
     if(/spoke/.test(name))ratio=.65
     if(/wheel|tyre|diamond|fork|cockpit/.test(name))ratio=.45
-    if(/scarf|silk/.test(name))ratio=.62
     if(/mandible|mantle|foot|neck|pouch/.test(name))ratio=.412
     if(pod)ratio=.264
     if(dolphin)ratio=.263

@@ -3,7 +3,7 @@ import {MeshoptDecoder} from 'meshoptimizer/meshopt_decoder.module.js'
 import packed from '../../assets/aviator.wing'
 
 // The rest mesh is quantized to tenths of a millimetre. All surfaces share
-// one articulated draw, including the bicycle, goggles and silk streamers.
+// one articulated draw, including the bicycle, eyelids and flight feathers.
 export async function unpack(bytes=packed){
   await MeshoptDecoder.ready
   const end=bytes.indexOf(10)

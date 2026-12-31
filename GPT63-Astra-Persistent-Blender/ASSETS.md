@@ -2,7 +2,7 @@
 
 ## 原创内容
 
-鹈鹕和自行车由本目录的 Blender 脚本建模。`assets/aviator.wing` 包含静止网格、表面编号、顶点遮蔽、绑定权重和三种精度的索引。颈部、躯干和羽翼上的细羽在浏览器里根据曲面法线生成。所有关节与布料飘带均由 JavaScript 驱动。
+鹈鹕和自行车由本目录的 Blender 脚本建模。`assets/aviator.wing` 包含静止网格、表面编号、顶点遮蔽、绑定权重和三种精度的索引。颈部、躯干和羽翼上的细羽在浏览器里根据曲面法线生成。所有关节与飞羽均由 JavaScript 驱动。
 
 造型观察参考了 [Jiří Bohdal 的白鹈鹕侧面](https://www.naturephoto-cz.com/fullsize/birds/great-white-pelican-78746.jpg)、[慕尼黑海拉布伦动物园的喙部近照](https://www.hellabrunn.de/fileadmin/_processed_/2/1/csm_pelikan-hellabrunn-tierpark-welt-der-voegel_7656202a94.jpg)、[SA-Venues 的眼部近照](https://www.sa-venues.com/wildlife/birds_great_white_pelican.php)、[Animal Photos 的步态照片](https://www.animal.photos/bird9/pel-rosgw.htm) 和 [康奈尔鸟类学实验室的美洲白鹈鹕照片](https://cdn.download.ams.birds.cornell.edu/api/v2/asset/553537011/1200)。这些照片仅用于观察形态，未嵌入成品。
 
@@ -10,11 +10,11 @@
 
 ## 天空与反射
 
-以下三幅高动态范围全景来自 Poly Haven，按 [CC0 许可](https://polyhaven.com/license) 使用。Greg Zaal 拍摄，Jarod Guest 参与天空处理。`tools/optics/skylight.mjs` 从 4K HDR 辐射数据中保留上半球并转为对数编码的 WebP。运行时按太阳方位和高度采样，同时用于天空与材质反射。
+海岸光照来自 [Poly Haven 的 CC0 资源库](https://polyhaven.com/license)。`tools/optics/field.mjs` 将 4K 高动态范围全景的上下半球压缩到对数编码 WebP。`tools/optics/irradiance.mjs` 把漫射辐照度投影到九个球谐基函数上，眼球、金属与湿润表面单独查询全景中的镜面反射。
 
-- [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) 用于晴天。
-- [Kloppenheim 06 (Pure Sky)](https://polyhaven.com/a/kloppenheim_06_puresky) 用于落日。
-- [Qwantani Night (Pure Sky)](https://polyhaven.com/a/qwantani_night_puresky) 用于夜空。
+- [Ocean View Lookout](https://polyhaven.com/a/ocean_view_lookout) 由 Jenelle van Heerden 拍摄，Greg Zaal 处理。
+- [Coastal Rocks](https://polyhaven.com/a/coastal_rocks) 由 Jenelle van Heerden 制作。
+- [Kloppenheim 06 (Pure Sky)](https://polyhaven.com/a/kloppenheim_06_puresky) 由 Greg Zaal 拍摄，Jarod Guest 参与处理。
 
 ## 声音、程序与字体
 
@@ -34,8 +34,8 @@ Three.js 和 meshoptimizer 均使用 MIT 许可。数字和英文标志使用 Ba
 | [Aerial Ground Rock](https://polyhaven.com/a/aerial_ground_rock) | Rob Tuytel |
 | [Rough Wood](https://polyhaven.com/a/rough_wood) | Rob Tuytel |
 | [Rusty Metal 02](https://polyhaven.com/a/rusty_metal_02) | Rob Tuytel |
-| [Clay Roof Tiles 02](https://polyhaven.com/a/clay_roof_tiles_02) | Amal Kumar |
-| [Plastered Wall 02](https://polyhaven.com/a/plastered_wall_02) | Charlotte Baglioni |
+| [Asphalt 02](https://polyhaven.com/a/asphalt_02) | Rob Tuytel |
+| [Precast Concrete Wall](https://polyhaven.com/a/precast_concrete_wall) | Dimitrios Savva |
 | [Denim Fabric 03](https://polyhaven.com/a/denim_fabric_03) | colormass、Rico Cilliers |
 | [Brown Leather](https://polyhaven.com/a/brown_leather) | Rob Tuytel |
 
@@ -67,13 +67,9 @@ Three.js 和 meshoptimizer 均使用 MIT 许可。数字和英文标志使用 Ba
 
 左右两侧的刹把和轮圈夹器由 `src/actor/brake.js` 驱动。每只翼端有七根弯曲的飞羽，长羽贴合刹把，短羽包住把横。右侧小翼羽还能拨铃。升空时先松开车铃和刹把，再抬腕、外展。重建骑手后运行 `node tools/grip-check.mjs`，可以在 Blender 里用三角面相交检查 75 组双翼姿势和车把间的间距。
 
-## 飞行镜
+## 眼睛与覆羽
 
-`tools/sculpt/goggles.py` 建模皮质衬垫、带扣、缝线、搪瓷徽章、带通风孔的黄铜镜座和球面玻璃。材质根据视角计算镀膜反射、背面反光和边缘吸收。高画质近看镜片时，`src/render/reflector.js` 还会从镜桥处渲染一幅广角画面。两片玻璃按照各自的表面法线采样视野内的环境。
-
-## 飞行围巾
-
-`src/actor/silk.json` 保存两端裁片的长度、宽度和出结位置，供 Blender 和浏览器共用。`tools/sculpt/cravat.py` 构造斜向的领口、收紧的布结、双面飘带和卷边。`src/actor/scarf.js` 按布长传递阵风，每端有 13 段，段间按相邻切线计算位置。材质依照裁片坐标绘制翼徽、织纹和金线。浏览器对相邻关节作三次插值，使边线在弯曲处相切。
+[原始色彩图与完整生成提示](MATERIALS.md)来自内置 ImageGen。喙、眼周和羽毛依照 Blender 静止姿态采样。角膜与车铃近摄使用 `src/render/reflector.js` 从相应位置渲染一次广角环境，表面法线按视角选取反射方向。
 
 ## 展翼
 

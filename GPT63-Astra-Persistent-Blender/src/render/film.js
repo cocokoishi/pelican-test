@@ -155,21 +155,20 @@ void main(){
   }
   vec3 glow=texture2D(haloA,q).rgb*.26+texture2D(haloB,q).rgb*.259+
             texture2D(haloC,q).rgb*.27+texture2D(haloD,q).rgb*.27;
-  c+=glow*vec3(.197,.179,.155)*mix(1.,2.11,stars);
+  c+=glow*vec3(.076,.071,.069)*mix(1.,1.4,stars);
   if(sunlight.z>0.){
     vec2 aspect=vec2(1./screenRatio,1.);
     c+=optics((q-.5)*aspect,(sunlight.xy-.5)*aspect,sunColor)*sunlight.z;
   }
   c=salt(c,st,q,screenRatio,image,haloB);
-  // Print response, cool shadows and gently warmed highlights.
+  // A neutral print with a mild toe and a longer highlight shoulder.
   float L=luma(c);
-  c=mix(vec3(L),c,1.102);
-  c=(c-.447)*1.097+.454;
-  c+=vec3(.006,.027,.064)*sq(max(0.,1.-L))*(1.-.34*stars);
-  c+=vec3(.027,.007,-.015)*smoothstep(.41,1.,L);
-  c*=1.-(.328+.11*speed)*radius;
+  c=mix(vec3(L),c,.948);
+  c=(c-.421)*1.063+.427;
+  c+=vec3(.009,.011,.014)*sq(max(0.,1.-L));
+  c*=1.-(.207+.052*speed)*radius;
   c=shoulder(c);
-  c+=(seed-.5)*.012;
+  c+=(seed-.5)*(.0127-.004*sat(L));
   gl_FragColor=vec4(c,1.);
 }
 `

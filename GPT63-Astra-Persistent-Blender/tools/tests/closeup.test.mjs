@@ -44,7 +44,7 @@ test('photo targets track the correct joints during pedalling, inversion and fli
   }
 })
 
-test('the extra lens view restores the scene and only runs for a large, visible pair of goggles',async()=>{
+test('the extra lens view restores the scene and only runs for a large, visible cornea',async()=>{
   const {reflector,lensUniforms}=await import('../../src/render/reflector.js')
   const {Mesh}=await import('three')
   ride.seek(0)
@@ -76,7 +76,7 @@ test('the extra lens view restores the scene and only runs for a large, visible 
   const glass=reflector(renderer,pip,{},world,world,sea)
   glass.update(cam,ride.state,true,540)
   assert.equal(calls,0)
-  detailCamera(cam,bones,f,{subject:2})
+  detailCamera(cam,bones,f,{subject:3})
   glass.update(cam,ride.state,false,900)
   assert.equal(calls,0)
   glass.update(cam,ride.state,true,900)

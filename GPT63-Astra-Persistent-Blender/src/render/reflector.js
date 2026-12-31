@@ -5,10 +5,9 @@ export function lensUniforms(){
   return {lensWorld:{value:null},lensPlane:{value:new Matrix4()},lensAmount:{value:0}}
 }
 
-// At macro distances the sky alone cannot describe the view in the
-// goggles. Render a short, wide-angle exposure from the bridge. The two
-// curved lenses select different rays in this image. Outside its cone the
-// physical sky takes over, avoiding a discontinuity at the texture edge.
+// At macro distances, expose a wide-angle view from the near cornea,
+// or the cockpit, and sample it as a function of the reflected ray.
+// Outside that view the complete HDR light probe takes over.
 export function reflector(renderer,pip,scene,work,cloud,sea){
   const camera=new PerspectiveCamera(148,1,.381,2870)
   const target=new WebGLRenderTarget(512,512,{depthBuffer:true})
@@ -40,16 +39,19 @@ export function reflector(renderer,pip,scene,work,cloud,sea){
       weight=.854
     }else{
       composite.multiplyMatrices(pip.mesh.matrix,pip.bone.head)
-      origin.set(.238,2.737,0).applyMatrix4(composite)
+      origin.set(.2245,2.556,0).applyMatrix4(composite)
+      normal.set(0,0,1).transformDirection(composite)
+      const side=incident.subVectors(cam.position,origin).dot(normal)>=0?1:-1
+      origin.addScaledVector(normal,.1712*side)
       screen.copy(origin).project(cam)
       if(Math.abs(screen.x)>1.36||Math.abs(screen.y)>1.36||screen.z>=1)return
       incident.subVectors(origin,cam.position)
-      const radius=.04255*h*cam.projectionMatrix.elements[5]/Math.max(.1,incident.length())
-      if(radius<24)return
+      const radius=.02147*h*cam.projectionMatrix.elements[5]/Math.max(.1,incident.length())
+      if(radius<18)return
       incident.normalize()
-      normal.set(.61,.742,0).transformDirection(composite)
+      normal.set(.425,.127,.901*side).transformDirection(composite)
       const alignment=-incident.dot(normal)
-      weight=ease(24,47,radius)*ease(-.113,.385,alignment)
+      weight=ease(18,42,radius)*ease(-.113,.385,alignment)
       if(weight<.002)return
       aim.copy(incident).reflect(normal)
       size=radius>106?896:512

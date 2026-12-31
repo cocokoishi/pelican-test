@@ -54,7 +54,7 @@ test('the head, eyes and lower bill vary continuously and can be reconstructed a
     ride.seek(s)
     rig.animate(a)
     for(const [k,m] of copies)assert.ok(bones[k].equals(m))
-    const root=new Vector3(.137,2.446,0)
+    const root=new Vector3(.222,2.479,0)
     assert.ok(root.clone().applyMatrix4(bones.head).distanceTo(root.applyMatrix4(bones.pouch))<1e-8)
   }
 })

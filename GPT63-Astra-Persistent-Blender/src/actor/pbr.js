@@ -45,22 +45,24 @@ vec3 linearize(vec3 c){return pow(max(c,vec3(.0)),vec3(2.16));}
 vec3 encode(vec3 light){return pow(max(light,vec3(.0)),vec3(.454545));}
 vec3 directTint(){return linearize(keyTint)*vec3(.786,.785,.783);}
 vec3 softSky(vec3 n){
-  float h=clamp(n.y*.5+.5,0.,1.);
-  vec3 sky=linearize(fillTint)*vec3(.887,.926,.986);
-  vec3 reflected=linearize(bounceTint)*vec3(.88,.838,.898);
-  return mix(reflected,sky,h);
+  vec3 E=projectedLight(n)*vec3(1.121,1.002,.919);
+  vec3 floorColor=linearize(bounceTint);
+  // A narrow band under the body is occupied by the darker bridge deck.
+  return mix(E,floorColor,.376*sq(max(0.,-n.y)));
 }
 vec3 featherLight(vec3 color,vec3 N,vec3 V,float ao,float shade,float veil){
   float nv=sat(dot(N,V)),nl=dot(N,sun);
   vec3 key=directTint();
-  float back=sq(sat(.55-.45*dot(V,sun)));
-  float glow=pow(1.-nv,2.63);
-  float front=sat((.285+nl)/1.285);
-  float shadowing=(1.-shade*.87);
-  vec3 fill=softSky(N)*(.728+.21*ao);
-  vec3 c=color*(fill*ao+shadowing*key*(.837*front+.082*veil))*(.728+.272*ao);
-  c+=glow*(key*(.098+back*.76*shadowing)*(.5+.5*veil)+fill*.087)*ao;
-  c+=.126*key*color*veil*back*shadowing;
+  float lightBehind=pow(sat(.5-.5*dot(V,sun)),3.);
+  float grazing=pow(1.-nv,3.57);
+  float front=sat((.234+nl)/1.234);
+  float direct=1.-.877*shade;
+  // Broad diffuse lobe plus a forward scattering fringe. Do not turn
+  // the shaded outline into a uniform white halo.
+  vec3 fill=softSky(N)*(.805+.176*ao);
+  vec3 c=color*(fill*(.118+.882*ao)+direct*key*(.873*front+.063*veil))*(.721+.279*ao);
+  c+=grazing*(key*(.029+lightBehind*.56*direct)*(.51+.49*veil)+fill*.071)*ao;
+  c+=.139*key*color*veil*lightBehind*direct;
   return c;
 }
 vec3 fresnel(vec3 f0,float cosT){return f0+(1.-f0)*fifth(1.-sat(cosT));}

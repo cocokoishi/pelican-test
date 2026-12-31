@@ -1,3 +1,4 @@
+import {birdSurface} from './plumage.js'
 import {
   Group,Vector3,Mesh,InstancedBufferGeometry,Float32BufferAttribute,DataTexture,FloatType,RGBAFormat,
   ShaderMaterial,DoubleSide
@@ -15,6 +16,7 @@ centroid varying vec4 dye;
 centroid varying vec3 point;
 centroid varying vec3 softNormal;
 centroid varying vec3 profile;
+centroid varying vec4 seedPoint;
 void main(){
   int blade=gl_VertexID/(2*(FIBRE_STEPS+1));
   int u=blade*5;
@@ -67,15 +69,17 @@ void main(){
   softNormal=normalize(rootNormal+axis*(.22*x+.103*rand)+normalize(mat3(b)*d)*(.114*h-.042));
   dye=downColor;
   profile=vec3(x,h,rand);
+  seedPoint=vec4(strandSeed.xyz,step(19.5,binding.w));
   gl_Position=projectionMatrix*viewMatrix*vec4(point,1.);
 }
 `
 
-const fragment=materialLight+`
+const fragment=materialLight+birdSurface+`
 centroid varying vec4 dye;
 centroid varying vec3 point;
 centroid varying vec3 softNormal;
 centroid varying vec3 profile;
+centroid varying vec4 seedPoint;
 void main(){
   vec3 N=normalize(softNormal);
   vec3 V=normalize(cameraPosition-point);
@@ -87,11 +91,16 @@ void main(){
   float ao=.32+.68*dye.a;
   float occ=1.-(1.-cover(point,N))*skylit(point,N);
   float core=1.-smoothstep(.008,.088,rib);
-  float fibre=.784+.242*taper+.087*profile.z-.051*rib+barbs+.071*core;
+  float fibre=.773+.231*taper+.067*profile.z-.041*rib+barbs+.062*core;
   #if FIBRE_STEPS > 3
   fibre*=.971+.096*taper;
   #endif
-  vec3 base=linearize(dye.rgb);
+  #if FIBRE_STEPS > 3
+  vec3 pigment=dye.rgb;
+  #else
+  vec3 pigment=birdColor(seedPoint.xyz,dye.rgb,seedPoint.w);
+  #endif
+  vec3 base=linearize(pigment);
   vec3 c=featherLight(base*fibre,N,V,ao,occ,.22+.51*taper);
   c+=extra(point,N,base);
   gl_FragColor=vec4(encode(c),mask);
@@ -147,21 +156,26 @@ export function groom(model,light,articulate){
         width=.0016+.00233*rnd()
       }else if(p.y>2.056){
         // Paint a continuous combing direction from the lower neck, over
-        // the cheek and back under the strap. The short hairs taper into
+        // the cheek and along the nape. The short hairs taper into
         // the edge of the bare mask instead of ending in a hard circle.
         const x=p.x-.2245,y=p.y-2.556+.396*x
         const orbit=Math.hypot(x*(x<0?1.076:.62),y*(y>0?1.144:.937))
         if(orbit<.071+rnd()*.009&&Math.abs(p.z)>.052)continue
-        const band=p.y-2.607-.385*(p.x-.101)
+        const cx=p.x+.3305,cy=2.727-p.y
+        const left=.461+.571*(cy-.123)-.014*Math.sin((cy-.124)*21)
+        const cap=.112+2.19*(cx-.559)**2
+        const clear=Math.min(cx-left,cy-cap,.298-.214*(cx-.55)-cy)
+        if(clear>rnd()*.009-.004&&Math.abs(p.z)>.012)continue
+        if(cx>.631&&cy>.143&&cy<.383)continue
         const behind=ease(.104,-.172,p.x)
-        const short=ease(-.012,.071,Math.abs(band))
+        const short=ease(-.008,.04,-clear)
         const face=ease(2.24,2.523,p.y+.046*Math.sin(p.x*14.))
         const tow=.29+.71*short
-        const head=(.012+.013*rnd()+Math.pow(behind,1.51)*(.008+.062*rnd()))*tow
+        const head=(.014+.015*rnd()+Math.pow(behind,1.51)*(.012+.041*rnd()))*tow
         const temple=ease(.109,.068,orbit)
         length=(head*face+(.024+.032*rnd())*(1-face))*(1-.63*temple)
         lift=(.003+.009*rnd()+behind*.0092*rnd())*(1-.68*temple)
-        width=.0014+.0023*rnd()+.001*behind
+        width=.0013+.0019*rnd()+.0001*behind
         if(p.x>.186){length*=.661;lift*=.637}
         if(p.y>2.586&&p.x>.061){length*=.771;lift*=.69}
         const brow=ease(2.469,2.688,p.y)
@@ -172,12 +186,12 @@ export function groom(model,light,articulate){
         g.set(neck,-.966+.529*stream+.721*brow-.137*ridge,(.144-.11*stream)*side)
       }else{
         const slope=ease(-.46,.146,p.x)
-        if(p.y>1.792&&p.x>-.063&&p.x<.245&&Math.abs(p.z)<.195)continue
+        if(p.y>1.827&&p.x>-.067&&p.x<.198&&Math.abs(p.z)<.149)continue
         if(Math.abs(p.z)>.241&&p.x<-.08&&p.y>1.403&&p.y<1.693)continue
         if(p.x>.311&&Math.abs(p.z)>.188)continue
         g.set(-1+.546*slope,-.28-.89*slope,.146*side)
         length=.049+.075*rnd()
-        width=.0034+.0051*rnd()
+        width=.0026+.0031*rnd()
         lift=.006+.014*rnd()
         if(p.x>.015&&Math.abs(p.z)>.286){
           g.set(.79,-.629,.016*side)
@@ -209,14 +223,14 @@ export function groom(model,light,articulate){
   const back=roots.length/4
   for(let i=0;i<5454;i++){
     const a=(rnd()-.5)*2.487,phase=rnd(),s=Math.sin(a),c=Math.cos(a)
-    const base=.088+.066*(rnd()-.5)
+    const base=.009+.108*(rnd()-.5)
     const z=.159*s
-    const l=.194+.211*rnd()**1.581
-    roots.push(base,2.521+.184*c+.028*(phase-.34),z,rnd()*2-1)
+    const l=.094+.173*rnd()**1.581
+    roots.push(base,2.477+.168*c+.021*(phase-.34),z,rnd()*2-1)
     norms.push(-.394,.777*c,.734*s,.011+.017*rnd())
-    direction.push(-l,-.068-.052*phase-l*.199+.106*(rnd()-.374),.027*s+.053*(rnd()-.5),.00049+.00162*rnd()**2)
+    direction.push(-l,-.084-.127*phase-l*.146+.11*(rnd()-.412),.027*s+.053*(rnd()-.5),.00031+.00101*rnd()**2)
     joints.push(ids.crest,ids.crest,0,21)
-    color.push(247,242+Math.round(5*rnd()),229+Math.round(11*rnd()),221+Math.round(33*rnd()))
+    color.push(242,225+Math.round(17*rnd()),211+Math.round(19*rnd()),221+Math.round(33*rnd()))
   }
   const streams=[norms,roots,direction,joints,color]
   const count=roots.length/4

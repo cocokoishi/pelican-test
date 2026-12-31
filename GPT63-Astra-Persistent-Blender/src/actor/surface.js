@@ -1,9 +1,8 @@
+import {birdSurface,plumage} from './plumage.js'
 import {wheelExposure} from './spin.js'
 import {loadDial,cyclometer} from './dial.js'
 import {lensUniforms} from '../render/reflector.js'
 import {optics} from './optics.js'
-import scarfPattern from './silk.json' with {type:'json'}
-import {weave} from './weave.js'
 import {skinPalette,skinTransform} from './palette.js'
 import {headlightUniforms} from '../render/headlamp.js'
 import {flightFeathers} from './remiges.js'
@@ -30,20 +29,6 @@ mat4 pose(){
   if(binding.z<.5)return a;
   mat4 b=joint(int(binding.y));
   float t=binding.z/255.;
-  #ifndef GROOM
-  // The silk rows are consecutive. Interpolate the local frame with
-  // continuous tangents so the rolled hems do not kink between stations.
-  const int count=${scarfPattern.links+1};
-  const int first=JOINT_COUNT-count*${scarfPattern.tails.length};
-  int i=int(binding.x);
-  if(i>=first){
-    int k=(i-first)%count;
-    mat4 h=k==0?(b-a):.5*(b-joint(i-1));
-    mat4 l=k==count-2?(b-a):.5*(joint(i+2)-a);
-    float s=1.-t;
-    return a+(b-a)*(t*t*(3.-2.*t))+(h*s-l*t)*(t*s);
-  }
-  #endif
   return a+(b-a)*t;
 }
 `
@@ -71,7 +56,7 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*p;
 }
 `
-const fragmentShader=materialLight+materials+face+coachwork+weave+optics+cyclometer+`
+const fragmentShader=materialLight+materials+birdSurface+face+coachwork+optics+cyclometer+`
 centroid varying vec4 dye;
 centroid varying vec3 norm,pos,rest;
 centroid varying vec2 grain;
@@ -96,11 +81,12 @@ void main(){
   if(feather){
     float variable=noise(rest*51.);
     float veil=.32;
-    float patchMask=m==1?bareSkin(rest):0.;
+    float patchMask=m==1?maskEdge(rest):0.;
+    if(m!=2)base=birdColor(rest,base,m==20?1.:0.);
     if(patchMask>.013){
       float crease;
       vec3 bare=orbitalSkin(rest,crease);
-      base=mix(base,bare,patchMask);
+      base=mix(base,bare,patchMask*.124);
       N=normalize(N+patchMask*(crease*vec3(.4,.86,.05)+fine*.136));
       ao=max(ao,.79);
     }
@@ -143,10 +129,6 @@ void main(){
       vec3 eyeSkin=pbr(linearize(base),N,V,max(.866,ao),shade,.0,.568,.511,0.);
       lit=mix(lit,eyeSkin,patchMask);
     }
-  }else if(m==11){
-    lit=crownGlass(pos,rest,grain,N,V,ao,shade);
-  }else if(m==7||m==8){
-    lit=cravat(base,pos,rest,grain,N,V,ao,shade,m==8);
   }else if(m==39){
     lit=speedometer(pos,rest,dialEye,N,V,ao,shade,lightArea);
   }else if(m==32){
@@ -156,6 +138,8 @@ void main(){
   }else{
     // Pores, the layered keratin of the two mandibles and the wrinkled,
     // translucent pouch have different optical responses.
+    float structure=0.;
+    if(m==9||m==17||m==19||m==25)base=cornified(rest,m,base,structure);
     if(m==17){
       float u=grain.x;
       float a=grain.y*2.-1.;
@@ -176,9 +160,9 @@ void main(){
       float broad=noise(p*vec3(15.,112.,101.));
       base*=.837+.218*mass+.136*(longFold-.573);
       base*=1.+(.208*wrinkle-.093)*crisp;
-      base=mix(base,vec3(1.,.756,.176),.116);
+      base=mix(base,vec3(.843,.656,.271),.048);
       base+=vec3(.056,.041,.023)*(broad-.5);
-      float ht=.00086*wrinkle+.00049*broad+.00021*pores;
+      float ht=.00052*wrinkle+.00036*broad+.00016*pores+.00221*structure;
       N=emboss(pos,N,ht,crisp);
       rough=.572+.149*pores;
       wax=.883;
@@ -198,7 +182,7 @@ void main(){
         (.456*loss+.136*crackle)*crisp);
       float pits=1.-smoothstep(.013,.14,spot);
       base*=1.-.277*pits*crisp;
-      float ht=.000204*streak+.000271*crackle+.00022*cortex+.00016*dry-.000417*pits;
+      float ht=.000204*streak+.000271*crackle+.00022*cortex+.00016*dry-.00039*pits+.00089*structure;
       N=emboss(pos,N,ht,crisp);
       rough=.386+.159*dry-.117*loss;
       wax=.646;
@@ -242,7 +226,8 @@ void main(){
     }else if(m==24){
       float crease;
       vec3 pigments=orbitalSkin(rest,crease);
-      base=mix(pigments,base,smoothstep(.31,.98,grain.x));
+      base=mix(skullLayer(rest,1.)*1.098,base,smoothstep(.36,.994,grain.x));
+      base=mix(base,pigments,.128);
       base*=1.+.6*crease;
       ao=max(.867,ao);
       vec3 derivative=cross(dFdx(pos),dFdy(pos));
@@ -266,10 +251,6 @@ void main(){
       if(m==29)rough=.347+.19*fine.y;
       base*=.894+.184*d;
       N=normalize(N+fine*.016);
-    }else if(m==38){
-      base=flightBadge(rest,N,pos,base,metal);
-      rough=.269;
-      coat=.463;
     }else if(m==33||m==34){
       base=rubber(rest,pos,N,crisp,m,base,rough);
     }else if(m==6||m==5||m==36){
@@ -325,9 +306,10 @@ void main(){
     if(m==23||m==10){
       vec3 sky=reflect(-V,N);
       vec3 disk=normalize(vec3(.09,.924,.206)+.293*V);
-      float catchlight=pow(sat(dot(sky,disk)),268.);
-      float accent=pow(sat(dot(sky,normalize(disk+vec3(.164,.0,.107)))),527.);
-      lit+=linearize(fillTint)*(.728*catchlight+.194*accent)*ao;
+      float highlight=pow(sat(dot(sky,disk)),372.);
+      vec3 catchlight=glassWorld(sky,.039)-environment(sky,.039);
+      lit+=catchlight*ao*fresnel(vec3(.049),nv);
+      lit+=linearize(fillTint)*(.523*highlight)*ao;
     }
   }
   if(m!=39)lit+=extra(pos,N,linearize(base));
@@ -337,17 +319,17 @@ void main(){
 export function studioLight(){
   return {
     ...lensUniforms(),...shadowUniforms(),...terrainUniforms(),...headlightUniforms(),linkMatrices:driveTexture(),
-    sun:{value:new Vector3(.52,.84,.24).normalize()},
-    keyTint:{value:new Vector3(1.15,1.089,1.012)},
+    sun:{value:new Vector3(.66,.52,.469).normalize()},
+    keyTint:{value:new Vector3(.781,.71,.634)},
     fillTint:{value:new Vector3(.72,.8,.93)},
-    bounceTint:{value:new Vector3(.53,.448,.531)},
+    bounceTint:{value:new Vector3(.446,.416,.397)},
     zenithTint:{value:new Vector3(.23,.57,.77)},
     lamp:{value:0},gust:{value:0},clock:{value:0},blink:{value:0},mask:{value:1}
   }
 }
 export async function actor(light=studioLight()){
-  const [model,domes,atlas,ink,dial]=await Promise.all([unpack(),loadDomes(),library(),loadInk(),loadDial()])
-  Object.assign(light,domes,atlas,ink,dial,{weather:{value:weatherMap()}})
+  const [model,domes,atlas,ink,dial,plumesMap]=await Promise.all([unpack(),loadDomes(),library(),loadInk(),loadDial(),plumage()])
+  Object.assign(light,domes,atlas,ink,dial,plumesMap,{weather:{value:weatherMap()}})
   light.jointRows=skinPalette(model.palette)
   aimSky(light)
   const material=new ShaderMaterial({
