@@ -12,7 +12,8 @@ export const portraits=[
   {title:'翼尖与车铃',joint:'steer',point:[.674,1.265,.191],yaw:.888,tilt:.447,span:.384,wide:.612,fov:34,minimum:.356},
   {title:'车灯',joint:'steer',point:[.754,1.036,.016],yaw:1.052,tilt:.067,span:.432,wide:.579,fov:33,minimum:.333},
   {title:'脚蹼',joint:'pedalR',point:[.072,.382,.188],yaw:.593,tilt:.427,span:.382,wide:.597,fov:33,minimum:.29},
-  {title:'传动',joint:'root',point:[-.425,.424,.117],yaw:.181,tilt:.063,span:.818,wide:1.35,fov:29,minimum:.543}
+  {title:'传动',joint:'root',point:[-.425,.424,.117],yaw:.181,tilt:.063,span:.818,wide:1.35,fov:29,minimum:.543},
+  {title:'机械表',joint:'steer',point:[.636,1.322,-.108],yaw:-1.116,tilt:.781,span:.189,wide:.238,fov:33,minimum:.15}
 ]
 
 const focus=new Vector3(),offset=new Vector3(),up=new Vector3()
@@ -34,8 +35,8 @@ export function detailCamera(cam,bones,f,input){
   cam.position.copy(focus).addScaledVector(offset,distance)
   cam.up.copy(up)
   // The curved reflective surface or iris is just in front of its pivot.
-  const bias=[0,.034,.112,.016,.064,.016,.065,.01,.034][input.subject]
-  const iris=[0,.0121,.0152,.022,.015,.013,.015,.012,.014][input.subject]
+  const bias=[0,.034,.112,.016,.064,.016,.065,.01,.034,.001][input.subject]
+  const iris=[0,.0121,.0152,.022,.015,.013,.015,.012,.014,.011][input.subject]
   cam.userData.detailDistance=Math.max(.076,distance-bias)
   cam.userData.aperture=clamp(iris/Math.sqrt(input.zoom||1),.006,.029)
   cam.fov=fov

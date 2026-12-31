@@ -1,3 +1,4 @@
+import {onboard} from './onboard.js'
 import {insideHall} from './arrival.js'
 import {Vector3,PerspectiveCamera} from 'three'
 import {rad,clamp,smooth,ease} from './rail.js'
@@ -119,6 +120,11 @@ export function director(rail){
       input.yaw=damp(input.yaw,0,2,dt)
       input.elevation=damp(input.elevation,0,2,dt)
       input.zoom=damp(input.zoom,1,2,dt)
+    }
+    cam.userData.onboard=mode===3&&!input.subject
+    if(cam.userData.onboard){
+      init=true
+      return onboard(cam,f,a,input)
     }
     for(let i=1;i<=6;i++){
       const goal=mode===0?target[i]:mode===1?side[i]:chase[i]

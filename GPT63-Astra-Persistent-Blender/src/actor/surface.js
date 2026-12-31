@@ -1,3 +1,4 @@
+import {loadDial,cyclometer} from './dial.js'
 import {lensUniforms} from '../render/reflector.js'
 import {optics} from './optics.js'
 import scarfPattern from './silk.json' with {type:'json'}
@@ -55,6 +56,7 @@ varying vec3 pos;
 varying vec3 rest;
 varying vec2 grain;
 flat varying float substance;
+varying vec3 dialEye;
 void main(){
   mat4 b=pose();
   vec4 p=modelMatrix*b*vec4(sculpt(),1.);
@@ -64,14 +66,16 @@ void main(){
   rest=position;
   substance=binding.w;
   grain=uv;
+  dialEye=substance==39.?transpose(mat3(modelMatrix*b))*(cameraPosition-p.xyz):vec3(0.);
   gl_Position=projectionMatrix*viewMatrix*p;
 }
 `
-const fragmentShader=materialLight+materials+face+coachwork+weave+optics+`
+const fragmentShader=materialLight+materials+face+coachwork+weave+optics+cyclometer+`
 varying vec4 dye;
 varying vec3 norm,pos,rest;
 varying vec2 grain;
 flat varying float substance;
+varying vec3 dialEye;
 
 void main(){
   int m=int(substance);
@@ -140,6 +144,8 @@ void main(){
     lit=crownGlass(pos,rest,grain,N,V,ao,shade);
   }else if(m==7||m==8){
     lit=cravat(base,pos,rest,grain,N,V,ao,shade,m==8);
+  }else if(m==39){
+    lit=speedometer(pos,rest,dialEye,N,V,ao,shade,lightArea);
   }else if(m==32){
     lit=lampGlass(rest,N,V,ao,shade);
   }else if(m==12){
@@ -331,8 +337,8 @@ export function studioLight(){
   }
 }
 export async function actor(light=studioLight()){
-  const [model,domes,atlas,ink]=await Promise.all([unpack(),loadDomes(),library(),loadInk()])
-  Object.assign(light,domes,atlas,ink,{weather:{value:weatherMap()}})
+  const [model,domes,atlas,ink,dial]=await Promise.all([unpack(),loadDomes(),library(),loadInk(),loadDial()])
+  Object.assign(light,domes,atlas,ink,dial,{weather:{value:weatherMap()}})
   light.jointRows=skinPalette(model.palette)
   aimSky(light)
   const material=new ShaderMaterial({

@@ -34,7 +34,7 @@ def read_group(name):
         return name,tree,world,faces
     return pose
 
-cockpit=[read_group(key) for key in ['cockpit','turned bell','sprung striker']]
+cockpit=[read_group(key) for key in ['cockpit','turned bell','sprung striker','cyclometer']]
 primaries=[read_group(key) for key in ['wing R','wing L','folded primaries R',
                                        'folded primaries L','bell alula']]
 problems=0

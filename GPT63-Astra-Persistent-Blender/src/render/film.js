@@ -249,7 +249,7 @@ export function film(renderer,uniforms,pip,atmosphere,effects,{samples=4,hdr=tru
     }
     const wind=freeze||state.mild?0:state.wind
     params.focal.value=.5*cam.projectionMatrix.elements[5]
-    params.focus.value=p.copy(f.p).addScaledVector(f.y,1.352).distanceTo(cam.position)
+    params.focus.value=cam.userData.onboard?3.37:p.copy(f.p).addScaledVector(f.y,1.352).distanceTo(cam.position)
     params.strength.value=freeze||state.mild?0:state.effort*.851+.149*wind
     params.shutter.value=freeze||state.mild?0:.0039+.0032*wind+.0017*state.effort
     params.roll.value=wind*state.turn*.006

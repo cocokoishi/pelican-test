@@ -328,3 +328,5 @@ def make():
     chassis()
     cockpit()
     drive()
+    import speedometer
+    speedometer.make()

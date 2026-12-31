@@ -2,7 +2,7 @@ import {portraits} from '../ride/closeup.js'
 import {clamp,wrap} from '../ride/rail.js'
 
 export const $=id=>document.getElementById(id)
-const names=['电影跟拍','侧面跟拍','后方追车']
+const names=['电影跟拍','侧面跟拍','后方追车','车把视角']
 const track=$('track')
 const icon=(button,name,label)=>{
   const node=$(button)
@@ -93,15 +93,20 @@ export function hud({rail,ride,lens,sound,photo,quality,refresh}){
     }
     refresh()
   }
-  function view(){
+  let previousView=0
+  function view(selected){
     resetDetail()
+    const {input}=lens
+    const from=input.mode
     if(a.mild)setMild(false)
-    const input=lens.input
-    input.mode=(input.mode+1)%names.length
-    if(a.paused)lens.reset()
+    input.mode=selected??(from+1)%names.length
+    if(from!==3)previousView=from
+    if(from===3||input.mode===3||a.paused)lens.reset()
+    $('view').setAttribute('aria-label','切换镜头 · '+names[input.mode])
     toast(names[input.mode])
     refresh()
   }
+  function handlebar(){view(lens.input.mode===3&&!a.mild?previousView:3)}
   function ring(){
     ride.soundBell()
     sound.bell()
@@ -138,7 +143,7 @@ export function hud({rail,ride,lens,sound,photo,quality,refresh}){
   $('audio').onclick=()=>sound.enable(!sound.enabled)
   $('settings').onclick=()=>modal('options')
   $('location').onclick=()=>modal('atlas')
-  $('view').onclick=view
+  $('view').onclick=()=>view()
   $('pause').onclick=pause
   $('full').onclick=fullscreen
   if(!document.fullscreenEnabled)$('full').hidden=true
@@ -263,9 +268,15 @@ export function hud({rail,ride,lens,sound,photo,quality,refresh}){
       input.zoom=clamp(input.zoom*pinch/size,input.subject?.264:.57,2.33)
       pinch=size
     }else{
-      input.yaw=wrap(input.yaw-(p.x-old.x)*.0072+Math.PI,Math.PI*2)-Math.PI
-      input.elevation=clamp(input.elevation+(p.y-old.y)*.0047,input.subject?-.891:-.38,1.23)
-      if(input.subject)input.yaw=clamp(input.yaw,-1.254,1.157)
+      const dx=p.x-old.x,dy=p.y-old.y
+      if(!input.subject&&input.mode===3&&!a.mild){
+        input.yaw=clamp(input.yaw-dx*.0047,-.86,.86)
+        input.elevation=clamp(input.elevation+dy*.0047,-.574,.511)
+      }else{
+        input.yaw=wrap(input.yaw-dx*.0072+Math.PI,Math.PI*2)-Math.PI
+        input.elevation=clamp(input.elevation+dy*.0047,input.subject?-.891:-.38,1.23)
+        if(input.subject)input.yaw=clamp(input.yaw,-1.254,1.157)
+      }
     }
     input.orbit=3.1
     refresh()
@@ -306,7 +317,7 @@ export function hud({rail,ride,lens,sound,photo,quality,refresh}){
     const b=e.target.closest('button')
     if(b&&b.closest('main'))b.blur()
   })
-  const keys={KeyZ:()=>detail(lens.input.subject+1),KeyB:ring,KeyC:view,KeyP:pause,Escape:pause,KeyF:fullscreen,
+  const keys={KeyZ:()=>detail(lens.input.subject+1),KeyB:ring,KeyC:view,KeyV:handlebar,KeyP:pause,Escape:pause,KeyF:fullscreen,
     KeyR:()=>go(0),KeyM:()=>setMild(!a.mild),KeyH:toggleOverlay,KeyK:shutter,
     KeyA:()=>sound.enable(!sound.enabled),KeyG:()=>modal('options')}
   addEventListener('keydown',e=>{

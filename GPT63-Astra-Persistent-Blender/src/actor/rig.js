@@ -90,7 +90,7 @@ export function makeRig(bones,light,feathers=null){
   const hands=[controls('L',bones),controls('R',bones)]
   const legs=[leg(1,'R'),leg(-1,'L')]
   const silk=bindScarf(bones)
-  function animate({time=0,angle=BIND,distance=0,wind=0,turn=0,bank=0,pitch=0,
+  function animate({time=0,angle=BIND,distance=0,speed=0,wind=0,turn=0,bank=0,pitch=0,
                     effort=0,look=0,bell=0,brake=false,pressure=brake?1:0,bump=0,open=0,stroke=0,touch=0}={}){
     const t=time
     const cadence=sin(angle*2+.29)
@@ -109,6 +109,7 @@ export function makeRig(bones,light,feathers=null){
     rotate(bones.rear,REAR,0,0,-distance/.46)
     rotate(bones.cog,REAR,0,0,(angle-BIND)*gear)
     light?.linkMatrices?.advance(angle)
+    light?.instrument?.update(speed,distance)
     rotate(bones.crank,AXLE,0,0,angle-BIND)
     const tuck=.102+.147*effort+.057*wind-open*.049+touch*.107
     rotate(bones.chest,SADDLE,.035*sway+.064*turn,.022*cos(angle),
