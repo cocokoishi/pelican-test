@@ -1,5 +1,5 @@
 import {
-  Vector3,Mesh,InstancedBufferGeometry,Float32BufferAttribute,DataTexture,FloatType,RGBAFormat,
+  Group,Vector3,Mesh,InstancedBufferGeometry,Float32BufferAttribute,DataTexture,FloatType,RGBAFormat,
   ShaderMaterial,DoubleSide
 } from 'three'
 import {materialLight} from './pbr.js'
@@ -14,7 +14,7 @@ varying vec3 point;
 varying vec3 softNormal;
 varying vec3 profile;
 void main(){
-  int blade=gl_VertexID>>3;
+  int blade=gl_VertexID/(2*(FIBRE_STEPS+1));
   int u=blade*5;
   vec4 follicles=texelFetch(roots,ivec2(u,gl_InstanceID),0);
   vec4 strandSeed=texelFetch(roots,ivec2(u+1,gl_InstanceID),0);
@@ -32,11 +32,23 @@ void main(){
   float bend=sin(h*3.1415926);
   float sway=sin(clock*9.+strandSeed.x*14.+strandSeed.y*5.6+rand*2.5);
   vec3 p=strandSeed.xyz+h*swayed;
-  float crest=step(.14,length(d));
+  #if FIBRE_STEPS > 3
+  // Root stiffness, an arched crest and a travelling ripple in the tip.
+  float flex=h*h*(.77+.23*h);
+  float pulse=clock*9.431-5.829*h+strandSeed.y*17.7;
+  p=strandSeed.xyz+vec3(swayed.x*h,swayed.y*flex,swayed.z*h);
+  p+=n*(.0034+follicles.w*.882*bend);
+  p.y+=bend*(.024+.0117*rand)+h*h*.0114*rand;
+  p.z+=bend*(.006+.012*rand)*sin(h*6.2+rand*3.71);
+  p.y+=flex*(.005+gust*.023)*sin(pulse+rand*.741);
+  p.z+=flex*(.002+gust*.012)*cos(pulse*1.62+.491*rand);
+  #else
+  float crest=.0;
   p+=n*((h+(.55+.397*crest)*bend)*follicles.w-.0016);
   p.y+=crest*(.021*bend-.064*h*h);
   p+=spread*(bend*directionWidth.w*rand*.46);
   p.y+=h*h*sway*(.139+.43*gust)*follicles.w;
+  #endif
   vec3 axis=mat3(b)*spread;
   vec3 rootNormal=normalize(mat3(b)*n);
   vec3 bias=normalize(cameraPosition-(b*vec4(p,1.)).xyz);
@@ -45,7 +57,10 @@ void main(){
   // feather fringe at grazing angles.
   side*=sign(dot(side,axis));
   axis=mix(axis,side,.49*(1.-abs(dot(rootNormal,bias))));
-  float breadth=x*max(.035,.49+.58*bend-.412*h*h);
+  float breadth=x*max(.021,.52+.54*bend-.484*h*h);
+  #if FIBRE_STEPS > 3
+    breadth*=.886+.126*sin(h*9.353+rand*4.91);
+  #endif
   point=(b*vec4(p,1.)).xyz+axis*(breadth*directionWidth.w);
   softNormal=normalize(rootNormal+axis*(.22*x+.103*rand)+normalize(mat3(b)*d)*(.114*h-.042));
   dye=downColor;
@@ -70,7 +85,10 @@ void main(){
   float ao=.32+.68*dye.a;
   float occ=1.-(1.-cover(point,N))*skylit(point,N);
   float core=1.-smoothstep(.008,.088,rib);
-  float fibre=.838+.164*taper+.076*profile.z-.032*rib+barbs+.061*core;
+  float fibre=.784+.242*taper+.087*profile.z-.051*rib+barbs+.071*core;
+  #if FIBRE_STEPS > 3
+  fibre*=.971+.096*taper;
+  #endif
   vec3 base=linearize(dye.rgb);
   vec3 c=featherLight(base*fibre,N,V,ao,occ,.22+.51*taper);
   c+=extra(point,N,base);
@@ -125,24 +143,31 @@ export function groom(model,light,articulate){
         length=.022+.054*rnd()
         lift=.005+.011*rnd()
         width=.0016+.00233*rnd()
-      }else if(p.y>2.326){
-        // Keep bill, orbital patch, lens and strap unobstructed.
+      }else if(p.y>2.056){
+        // Paint a continuous combing direction from the lower neck, over
+        // the cheek and back under the strap. The short hairs taper into
+        // the edge of the bare mask instead of ending in a hard circle.
         const x=p.x-.2245,y=p.y-2.556+.396*x
-        if(Math.hypot(x*(x<0?1.076:.62),y*(y>0?1.144:.937))<.078&&Math.abs(p.z)>.052)continue
+        const orbit=Math.hypot(x*(x<0?1.076:.62),y*(y>0?1.144:.937))
+        if(orbit<.071+rnd()*.009&&Math.abs(p.z)>.052)continue
         const band=p.y-2.607-.385*(p.x-.101)
-        const long=ease(.094,-.115,p.x)
-        const short=ease(-.026,.051,Math.abs(band))
-        length=(.012+.013*rnd()+Math.pow(long,1.65)*(.026+.084*rnd()))*(.31+.69*short)
-        lift=.002+.009*rnd()+long*.024*rnd()
-        width=.001+.0023*rnd()+.0014*long
-        if(p.x>.188){length*=.61;lift*=.62}
-        if(p.y>2.586&&p.x>.063){length*=.79;lift*=.67}
-        g.set(-1,p.y>2.58?.076:-.617,.018*side)
-      }else if(p.y>1.99){
-        g.set(-.304,-1,.144*side)
-        length=.023+.033*rnd()
-        width=.002+.0029*rnd()
-        lift=.004+.008*rnd()
+        const behind=ease(.104,-.172,p.x)
+        const short=ease(-.012,.071,Math.abs(band))
+        const face=ease(2.24,2.523,p.y+.046*Math.sin(p.x*14.))
+        const tow=.29+.71*short
+        const head=(.012+.013*rnd()+Math.pow(behind,1.51)*(.008+.062*rnd()))*tow
+        const temple=ease(.109,.068,orbit)
+        length=(head*face+(.024+.032*rnd())*(1-face))*(1-.63*temple)
+        lift=(.003+.009*rnd()+behind*.0092*rnd())*(1-.68*temple)
+        width=.0014+.0023*rnd()+.001*behind
+        if(p.x>.186){length*=.661;lift*=.637}
+        if(p.y>2.586&&p.x>.061){length*=.771;lift*=.69}
+        const brow=ease(2.469,2.688,p.y)
+        const stream=ease(2.205,2.62,p.y)
+        const mantle=ease(2.056,2.156,p.y)
+        const neck=-.221-.177*mantle-.73*face
+        const ridge=ease(.149,-.057,p.x)*face
+        g.set(neck,-.966+.529*stream+.721*brow-.137*ridge,(.144-.11*stream)*side)
       }else{
         const slope=ease(-.46,.146,p.x)
         if(p.y>1.792&&p.x>-.063&&p.x<.245&&Math.abs(p.z)<.195)continue
@@ -179,60 +204,68 @@ export function groom(model,light,articulate){
   }
   // The long, loose occipital feathers flex on their own joint. A narrow
   // bundle of filaments provides the wisps between the sculpted shafts.
-  for(let i=0;i<2736;i++){
-    const a=(rnd()-.5)*2.24,phase=rnd(),s=Math.sin(a),c=Math.cos(a)
+  const back=roots.length/4
+  for(let i=0;i<5454;i++){
+    const a=(rnd()-.5)*2.487,phase=rnd(),s=Math.sin(a),c=Math.cos(a)
     const base=.088+.066*(rnd()-.5)
     const z=.159*s
-    const l=.164+.221*rnd()**1.74
-    roots.push(base,2.501+.204*c+.041*(phase-.34),z,rnd()*2-1)
-    norms.push(-.36,.78*c,.62*s,.014+.023*rnd())
-    direction.push(-l,-.048-l*.169+.115*(rnd()-.38),.026*s+.051*(rnd()-.5),.00073+.0026*rnd()**2)
+    const l=.194+.211*rnd()**1.581
+    roots.push(base,2.521+.184*c+.028*(phase-.34),z,rnd()*2-1)
+    norms.push(-.394,.777*c,.734*s,.011+.017*rnd())
+    direction.push(-l,-.068-.052*phase-l*.199+.106*(rnd()-.374),.027*s+.053*(rnd()-.5),.00049+.00162*rnd()**2)
     joints.push(ids.crest,ids.crest,0,21)
     color.push(247,242+Math.round(5*rnd()),229+Math.round(11*rnd()),221+Math.round(33*rnd()))
   }
-  const fields={follicles:new Float32Array(norms),strandSeed:new Float32Array(roots),
-    directionWidth:new Float32Array(direction),binding:new Uint8Array(joints),downColor:new Uint8Array(color)}
+  const streams=[norms,roots,direction,joints,color]
   const count=roots.length/4
-  // Stratify the density levels so that dropping a level does not remove
-  // entire body parts. Seeded order keeps repeated exports identical.
-  for(let i=count-1;i>0;i--){
-    const j=Math.floor((i+1)*rnd())
-    for(const field of [fields.follicles,fields.strandSeed,fields.directionWidth,fields.binding,fields.downColor])
-      for(let k=0;k<4;k++){
-        const val=field[i*4+k]
-        field[i*4+k]=field[j*4+k]
-        field[j*4+k]=val
-      }
-  }
-  // One instance carries 256 strips. Tiny one-strip instances otherwise
-  // spend most of a wavefront idle on many GPUs. Share the same vertex
-  // and index streams across batches, fetch the moving roots in the VS.
-  const block=256,rows=Math.ceil(count/block)
-  const payload=new Float32Array(rows*block*20)
-  const streams=Object.values(fields)
-  for(let i=0;i<rows*block;i++){
-    const j=Math.min(count-1,i)*4
-    for(let f=0;f<5;f++){
-      for(let k=0;k<4;k++)payload[i*20+4*f+k]=streams[f][j+k]*(f===4?1/255:1)
+  function batch(first,last,segments){
+    const block=256,rows=Math.ceil((last-first)/block)
+    const payload=new Float32Array(rows*block*20)
+    const slots=Array.from({length:last-first},(_,i)=>i+first)
+    // Random, deterministic thinning. At distance the density falls evenly
+    // across the whole surface rather than disappearing by body part.
+    for(let i=slots.length-1;i>0;i--){
+      const j=Math.floor((i+1)*rnd())
+      const t=slots[i];slots[i]=slots[j];slots[j]=t
     }
+    for(let i=0;i<rows*block;i++){
+      if(i>=slots.length){
+        payload[i*20+1]=1
+        payload[i*20+8]=.01
+        continue
+      }
+      const j=slots[i]*4
+      for(let f=0;f<5;f++){
+        for(let k=0;k<4;k++)payload[i*20+4*f+k]=streams[f][j+k]*(f===4?1/255:1)
+      }
+    }
+    const atlas=new DataTexture(payload,block*5,rows,RGBAFormat,FloatType)
+    atlas.needsUpdate=true
+    const geo=new InstancedBufferGeometry()
+    const positions=[],indices=[]
+    for(let i=0;i<block;i++)for(let k=0;k<=segments;k++){
+      positions.push(-1,k/segments,0,1,k/segments,0)
+      const q=i*2*(segments+1)+k*2
+      if(k>0)indices.push(q-2,q-1,q,q-1,q+1,q)
+    }
+    geo.setAttribute('position',new Float32BufferAttribute(positions,3))
+    geo.setIndex(indices)
+    geo.instanceCount=rows
+    const uniforms={roots:{value:atlas},joints:{value:model.palette},...light}
+    const material=new ShaderMaterial({uniforms,
+      defines:{JOINT_COUNT:model.palette.length,FIBRE_STEPS:segments},
+      vertexShader:articulate.replace('attribute vec4 binding;','vec4 binding;')+vertex,
+      fragmentShader:fragment,side:DoubleSide})
+    const mesh=new Mesh(geo,material)
+    mesh.frustumCulled=false
+    return {mesh,detail:n=>{geo.instanceCount=Math.ceil(rows*n)}}
   }
-  const atlas=new DataTexture(payload,block*5,rows,RGBAFormat,FloatType)
-  atlas.needsUpdate=true
-  const geo=new InstancedBufferGeometry()
-  const positions=[],indices=[]
-  for(let i=0;i<block;i++)for(let k=0;k<=3;k++){
-    positions.push(-1,k/3,0,1,k/3,0)
-    const q=i*8+k*2
-    if(k>0)indices.push(q-2,q-1,q,q-1,q+1,q)
-  }
-  geo.setAttribute('position',new Float32BufferAttribute(positions,3))
-  geo.setIndex(indices)
-  geo.instanceCount=rows
-  const uniforms={roots:{value:atlas},joints:{value:model.palette},...light}
-  const material=new ShaderMaterial({uniforms,defines:{JOINT_COUNT:model.palette.length},
-    vertexShader:articulate.replace('attribute vec4 binding;','vec4 binding;')+vertex,
-    fragmentShader:fragment,side:DoubleSide})
-  const mesh=new Mesh(geo,material)
-  mesh.frustumCulled=false
-  return {mesh,count,detail:n=>{geo.instanceCount=Math.ceil(rows*n)}}
+  const down=batch(0,back,3)
+  const wisps=batch(back,count,9)
+  const mesh=new Group()
+  mesh.add(down.mesh,wisps.mesh)
+  return {mesh,count,detail(n){
+    down.detail(n)
+    wisps.detail(Math.sqrt(n))
+  }}
 }

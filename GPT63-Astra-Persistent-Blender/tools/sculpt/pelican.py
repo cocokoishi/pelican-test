@@ -55,21 +55,26 @@ def plumage():
         feather([(-.49,1.68,.069*t),(-.84,1.664,.168*t),
            (-1.112+.084*abs(t),1.589+.014*cos(j),.195*t)],.057,
            tint(pearl,white,rng.random()),Z,.187,k=12,n=10,ridge=.13)
-    # Scattered long guard feathers emerge from the continuous crown.
+    # Fine recurved nape feathers. Each plume grows from a different point
+    # on the crown. The directions fan out toward the lower cheek.
     section('Pip • nuchal plumes','crest')
-    for j in range(172):
-        a=rng.uniform(-1.26,1.26)
-        f=rng.random()
-        z=.171*sin(a)
-        h=2.537+.158*cos(a)+.047*f
-        p=V((.043+.047*f,h-.022,z*.88))
-        length=rng.uniform(.167,.332)*(.78+.22*cos(a))
-        control=V((.002-length*.39,h+rng.uniform(-.011,.03),z*.951))
-        mid=V((-.01-length*.674,h-.022+rng.uniform(-.024,.018),z*.91+rng.uniform(-.018,.018)))
-        q=V((-.056-length,h-.114*(1-f)-abs(a)*.044+rng.uniform(-.091,.041),z*.86+rng.uniform(-.046,.046)))
-        d=tint(0xdac3a7,white,rng.uniform(.53,1))
-        feather([p,control,mid,q],rng.uniform(.0014,.0051),d,(0,sin(a+.38),cos(a+.38)),
-                .231,'crest',k=13,n=5,ridge=.089)
+    tuft=Random(3101)
+    for j in range(193):
+        a=tuft.uniform(-1.289,1.289)
+        f=tuft.random()
+        z=.158*sin(a)
+        h=2.538+.163*cos(a)+.032*f
+        l=.226+.184*tuft.random()**1.48
+        apex=.041*tuft.random()+.012
+        drop=.092+.124*(1-f)+abs(a)*.037
+        mid=tuft.uniform(-.019,.018)
+        def vane(u):
+            sweep=sin(u*pi)
+            return V((.092-l*u,h+apex*sweep-drop*(u**1.78)+.013*sin(5.7*u+j)*sweep,
+                      z*(.91+.166*sweep)+mid*u+.012*sweep*sin(u*4+j)))
+        d=tint(0xd9bca4,white,tuft.uniform(.56,1))
+        feather([vane(i/9) for i in range(10)],tuft.uniform(.00155,.00574),d,
+                (0,sin(a+.23),cos(a+.23)),.152,'crest',k=17,n=6,ridge=.072)
 
 def gape(t):
     return 2.468-.222*t-.028*sin(pi*t)+.009*sin(2*pi*t)
