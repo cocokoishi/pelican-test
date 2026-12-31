@@ -9,6 +9,7 @@ import {horizonSea} from '../air/ocean-horizon.js'
 import {ease} from '../ride/rail.js'
 import {swell} from './swell.js'
 import {tideChart} from './tide.js'
+import {reliefFrame} from './fjord.js'
 
 function grid(n){
   const vertices=[],ids=[]
@@ -68,7 +69,7 @@ void main(){
 }
 `
 const fragmentShader=air+landscapeShade+domes+horizonSea+`
-uniform highp sampler2D mirror,shore,longWaves,shortWaves,capillaries;
+uniform highp sampler2D mirror,shore,fjordChart,longWaves,shortWaves,capillaries;
 uniform float reflected,oceanBands;
 uniform vec4 fleet[6],breakers[6];
 uniform mat4 reflection;
@@ -99,6 +100,10 @@ void main(){
   vec2 nearUV=(point.xz+vec2(152.,934.)+vec2(.3333))/1024.;
   vec2 relief=texture(shore,nearUV).rg;
   if(min(nearUV.x,nearUV.y)<0.||max(nearUV.x,nearUV.y)>1.)relief=vec2(1.);
+  vec2 westUV=(point.xz-vec2(${reliefFrame.x}.,${reliefFrame.z}.)+${reliefFrame.step/2})/${(reliefFrame.n*reliefFrame.step).toFixed(1)};
+  if(min(westUV.x,westUV.y)>.0&&max(westUV.x,westUV.y)<1.){
+    relief=min(relief,texture(fjordChart,westUV).rg);
+  }
   float shoreDistance=relief.r*25.5;
   float spray=1.-smoothstep(.31,7.4,shoreDistance);
   float local=1.-smoothstep(12.,64.,l);
@@ -259,7 +264,8 @@ export function oceanSurface(uniforms,shoals,tidelands){
     reflected.value=0
     if(sea.visible)wake(world,cam,state)
     simulation.update(renderer,state.time,quality&&h<237&&sea.visible)
-    if(!quality||!sea.visible||h>88)return
+    const upper=cam.position.x< -332?184:88
+    if(!quality||!sea.visible||h>upper)return
     renderer.getDrawingBufferSize(pixels)
     const scale=Math.min(.621,Math.sqrt(974000/(pixels.x*pixels.y)))
     rt.setSize(Math.max(2,Math.floor(pixels.x*scale)),Math.max(2,Math.floor(pixels.y*scale)))
@@ -287,7 +293,7 @@ export function oceanSurface(uniforms,shoals,tidelands){
     pip.plumes.mesh.visible=true
     pip.geometry.setIndex(base)
     sea.visible=true
-    reflected.value=1-ease(47,88,h)
+    reflected.value=1-ease(upper===88?47:131,upper,h)
   }
   return {mesh:sea,update}
 }

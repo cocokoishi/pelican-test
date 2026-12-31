@@ -43,6 +43,8 @@ Three.js 和 meshoptimizer 均使用 MIT 许可。数字和英文标志使用 Ba
 
 海蚀拱门、海蚀柱、悬空岛和碎石由 `tools/geology/stone.cpp` 计算距离场。`tools/geology/quarry.py` 在等值面上提取岩体并估计 30 个方向的环境遮蔽。`tools/geology/bundle.mjs` 将 14 种地貌的三档精度打包为 `assets/landforms.wing`。要从头生成，可在有 C++17、uv 和 Node.js 的开发环境运行 `tools/geology/bake.sh --all --force`。
 
+破晓峡湾的山脊采用 [Mapzen Terrain Tiles / AWS Open Data](https://registry.opendata.aws/terrain-tiles/) 中的美国地形数据，含 U.S. Geological Survey 3DEP 及 SRTM 高程数据。采样区域为大提顿山、舒克桑山和冰川国家公园。原始高程依照 [Terrarium 编码](https://github.com/tilezen/joerd/blob/master/docs/formats.md) 解码，经过旋转、缩放、海岸线重塑和水蚀模拟，与手工设计的山脊合成虚构地貌。[数据提供方及署名说明](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)。可用 `tools/geology/fjord.sh` 重建地形，依赖 curl、FFmpeg、C++17、OpenMP 和 libwebp。
+
 近景体积云用 `tools/weather/vapour.cpp` 离线计算的 128³ 周期湍流场作细节。浏览器会沿视线采样天气场、向光源追踪遮挡并按深度重建云层。远处的云带及精简画质用上面的八组云图。
 
 ## 植被

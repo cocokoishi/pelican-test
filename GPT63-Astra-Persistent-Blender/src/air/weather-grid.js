@@ -97,6 +97,13 @@ export function weatherGrid(list,rail,places){
   lobe(-686,326,-278,101,91,113,-.682)
   lobe(-727,277,-239,73,86,107,-.694)
   lobe(-747,201,-211,74,87,102,-.61)
+  // Banks of dawn mist retained on the flanks of the pass. The
+  // inlet itself stays clear all the way to the exposed north ridge.
+  lobe(-727,177,-103,149,106,114,-.739)
+  lobe(-652,149,-59,165,119,125,-.853)
+  lobe(-510,197,-133,196,144,151,-.817)
+  lobe(-484,289,-93,154,127,131,-.861)
+  lobe(-393,259,69,127,81,137,-.636)
   // Low sea fog does not cover the waterline.
   for(let k=0;k<nz;k++)for(let j=0;j<13;j++){
     const factor=ease(9,55,fieldOrigin.y+(j+.5)*dy)

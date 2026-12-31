@@ -1,3 +1,4 @@
+import {alpine} from './summit.js'
 import {air} from '../air/common.js'
 import {domes} from '../air/radiance.js'
 import {materials} from '../render/laminate.js'
@@ -82,6 +83,7 @@ vec3 stone(inout vec3 n,inout float rough, float close){
   return c;
 }
 
+${alpine}
 void main(){
   if(point.y<-.19)discard;
   vec3 n=normalize(N);
@@ -96,6 +98,7 @@ void main(){
   float transmit=0.;
   float ao=1.;
   vec3 emit=vec3(0.);
+  if(kind==30)p=highlands(n,rough,ao,close);
   if(kind==18){
     vec2 uv=local+seconds*vec2(.016,-.021);
     vec2 flow=texture(weather,uv).rg;

@@ -1,3 +1,5 @@
+import fjord from '../../assets/terrain/fjord.webp'
+import {loadRidges,glacialShore} from '../world/fjord.js'
 import {festival} from '../world/lanterns.js'
 import {tidalBridge} from '../world/arcade.js'
 import {meteors} from '../air/meteors.js'
@@ -36,7 +38,9 @@ import {shadowRig} from './shade.js'
 export async function createScene(canvas,rail,renderOptions={}){
   const renderer=new WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',alpha:false})
   const scene=new Scene()
-  const [pip,rock,leaves]=await Promise.all([actor(),quarry(terrain),new TextureLoader().loadAsync(sprigs)])
+  const [pip,rock,leaves,summits]=await Promise.all([
+    actor(),quarry(terrain),new TextureLoader().loadAsync(sprigs),loadRidges(fjord)
+  ])
   const cast=shadowRig(pip,articulate)
   const rig=makeRig(pip.bone,pip.light,pip.remiges)
   const clock=climateClock(rail,pip.light,pip.light.weather.value)
@@ -45,9 +49,12 @@ export async function createScene(canvas,rail,renderOptions={}){
   Object.assign(u,layerUniforms())
   leaves.anisotropy=4
   u.leaves={value:leaves}
+  u.mountainData={value:summits.map}
+  u.fjordChart={value:summits.shore}
   const work=workshop(u)
   landforms(work,rock)
   gardens(work)
+  glacialShore(work,summits)
   port(work)
   aviation(work)
   const sea=oceanSurface(u,coast(work,rail),work.tidelands)
