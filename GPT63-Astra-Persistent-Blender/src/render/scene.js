@@ -1,3 +1,5 @@
+import {headlamp} from './headlamp.js'
+import {polarLights} from '../air/aurora.js'
 import {cosmos} from '../air/cosmos.js'
 import {cataracts} from '../world/cataracts.js'
 import {layerUniforms} from './layers.js'
@@ -54,10 +56,12 @@ export async function createScene(canvas,rail,renderOptions={}){
   const sunlight=terrainLight(u,work,pod.casters)
   const deck=viaduct(rail,u)
   const [cloud,stars]=await Promise.all([clouds(u),cosmos(u)])
+  const curtains=polarLights(u)
   const vapour=await atmosphere(u,cloud.list,rail,ports)
-  effects.add(signals,pod.spray)
+  const lamp=headlamp(u)
+  effects.add(signals,pod.spray,lamp.group)
   const print=film(renderer,u,pip,vapour,effects,renderOptions)
-  scene.add(work.group,pod.group,falls,sea.mesh,pip.mesh,deck.mesh,cloud.mesh,stars,sky(u))
+  scene.add(work.group,pod.group,falls,sea.mesh,pip.mesh,deck.mesh,cloud.mesh,stars,curtains,sky(u))
   renderer.info.autoReset=false
   function resize(w,h){
     renderer.setSize(Math.round(w),Math.round(h),false)
@@ -66,7 +70,9 @@ export async function createScene(canvas,rail,renderOptions={}){
   function draw(f,a,cam,{lod=0,shadow=1,graded=true,volume=shadow>1&&graded,frozen=a.paused}={}){
     clock.update(a.s,a.time)
     stars.visible=u.stars.value>.046
+    curtains.visible=u.stars.value>.442
     rig.animate(a)
+    lamp.update(f,pip.bone.steer,graded)
     pip.mesh.position.copy(f.p)
     pip.mesh.quaternion.copy(f.q)
     pip.detail(lod)

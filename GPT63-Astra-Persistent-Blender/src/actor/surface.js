@@ -1,3 +1,4 @@
+import {headlightUniforms} from '../render/headlamp.js'
 import {flightFeathers} from './remiges.js'
 import {coachwork,loadInk} from './coachwork.js'
 import {chainSkin,driveTexture} from './transmission.js'
@@ -280,7 +281,7 @@ void main(){
 `
 export function studioLight(){
   return {
-    ...shadowUniforms(),...terrainUniforms(),linkMatrices:driveTexture(),
+    ...shadowUniforms(),...terrainUniforms(),...headlightUniforms(),linkMatrices:driveTexture(),
     sun:{value:new Vector3(.52,.84,.24).normalize()},
     keyTint:{value:new Vector3(1.15,1.089,1.012)},
     fillTint:{value:new Vector3(.72,.8,.93)},

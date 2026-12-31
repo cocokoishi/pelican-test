@@ -76,3 +76,7 @@ Three.js 和 meshoptimizer 均使用 MIT 许可。数字和英文标志使用 Ba
 月面颜色和高程来自 [NASA Scientific Visualization Studio 的 CGI Moon Kit](https://science.nasa.gov/svs/cgi-moon-kit/)，由 Ernie Wright 使用 LRO 任务的 LROC 和 LOLA 数据制作。夜空来自 [NASA Scientific Visualization Studio 的 Deep Star Maps 2020](https://science.nasa.gov/svs/deep-star-maps-2020/)，同由 Ernie Wright 制作。使用说明见 [NASA 图像与媒体指引](https://www.nasa.gov/nasa-brand-center/images-and-media/)。
 
 `node tools/optics/orbit.mjs` 读取月面资料和银河坐标系的 EXR 星图，制作两张 WebP 纹理和独立的亮星数据。运行时按屏幕投影大小选择高程细节，沿光线计算月面地形的阴影。作品放大了月球的视直径和地形起伏，并为镜头安排了天空朝向与月相。
+
+## 极光和车灯
+
+`src/air/aurora.js` 在三层起伏的空间曲面上计算极光的垂直光柱、褶皱和随高度变化的辉光。形态观察参考了 [Stéphane Vetter 在冰岛的夜空照片](https://www.livescience.com/14237-night-sky-stars-photo-contest-light-pollution.html)。`src/render/headlamp.js` 将灯的位置和方向绑定到转向轴，沿视线与椭圆光锥的交段积分出雾中光束。照在木板上的亮斑和空气中的光束共享灯具位置和开角。

@@ -1,3 +1,4 @@
+import {polarLights} from '../src/air/aurora.js'
 import * as T from 'three'
 import {makeRail} from '../src/ride/rail.js'
 import {loadDomes} from '../src/air/domes.js'
@@ -16,7 +17,7 @@ async function main(){
     zenithTint:color(),fillTint:color(),bounceTint:color()}
   const clock=climateClock(makeRail(),light,weatherMap())
   const u=clock.u
-  scene.add(await cosmos(u),sky(u))
+  scene.add(await cosmos(u),sky(u),polarLights(u))
   window.shot=({s=4000,d=u.lunarPosition.value.toArray(),roll=0,fov=43,t=s/16.25}={})=>{
     clock.update(s,t)
     camera.fov=fov

@@ -1,3 +1,4 @@
+import {lampVolume} from '../render/headlamp.js'
 import {gap,crossings} from '../ride/glide.js'
 import {landscapeShade} from '../render/terrain-shade.js'
 import {domes} from '../air/radiance.js'
@@ -21,7 +22,7 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
 }
 `
-const fragmentShader=air+domes+shadow+materials+landscapeShade+`
+const fragmentShader=air+domes+shadow+lampVolume+materials+landscapeShade+`
 varying vec3 point;
 varying vec3 N;
 varying vec2 coord;
@@ -153,9 +154,16 @@ void main(){
   }
   vec3 rgb=outLight*max(.067,occ);
   rgb+=vec3(.98,.813,.461)*glint;
-  if(kind<.5&&d>.82){
-    float cone=exp(-sq((d-4.)*.271))*smoothstep(.99,2.29,d);
-    rgb+=vec3(1.,.678,.307)*base*(lamp*lamp*.96)*cone;
+  if(d>.719&&d<14.&&lamp>.016){
+    vec3 path=point-headlight;
+    vec3 local=beamSpace(path);
+    if(local.z>.0){
+      vec3 L=-normalize(path);
+      float incidence=sat(dot(n,L));
+      float beamStrength=density(local)*lamp*lamp*68.4/(1.+dot(path,path));
+      float gloss=pow(sat(dot(n,normalize(V+L))),78.)*(.137+.566*metal);
+      rgb+=vec3(1.,.607,.273)*(base*(.12+incidence)+gloss)*beamStrength;
+    }
   }
   rgb=pow(max(rgb,vec3(.0)),vec3(.454545));
   gl_FragColor=vec4(aerial(rgb,point),1.);

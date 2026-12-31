@@ -5,6 +5,7 @@ import {shadow} from '../render/shade.js'
 
 export const materialLight=directLight+shadow+domes+landscapeShade+`
 uniform vec3 keyTint,fillTint,bounceTint;
+uniform vec3 headlight,beam,transverse;
 uniform float lamp,blink,mask;
 const float pi=3.14159265;
 float fifth(float x){return x*x*x*x*x;}
@@ -99,6 +100,22 @@ vec3 mote(vec3 p){
 }
 vec3 extra(vec3 P,vec3 n,vec3 albedo){
   vec3 d=secondaryLight-P;
-  return secondaryColor*albedo*(.29+.71*sat(dot(normalize(d),n)))/(1.+dot(d,d)*.000426);
+  vec3 accent=secondaryColor*albedo*(.29+.71*sat(dot(normalize(d),n)))/(1.+dot(d,d)*.000426);
+  if(lamp>.011){
+    vec3 up=cross(transverse,beam);
+    vec3 q=headlight-P;
+    vec3 road=q+beam*.67-up*.677;
+    float bounce=sat(dot(n,normalize(road))*.796+.216)/(.77+dot(road,road));
+    float pool=sat(dot(n,normalize(q))*.77+.256)/(.36+dot(q,q));
+    float spillage=1.-.7*sat(dot(normalize(q),beam));
+    accent+=vec3(1.,.499,.177)*albedo*(.36*bounce+.219*pool*spillage)*lamp*lamp;
+    vec3 V=normalize(cameraPosition-P);
+    float rim=sq(1.-sat(dot(n,V)));
+    float ray=sat(dot(n,vec3(-.576,.426,.694))*.691+.348);
+    vec3 pole=vec3(.026,.246,.197)*(.478+.522*ray);
+    accent+=pole*(.171*albedo+.47*rim*ray)*skyWeights.z;
+    accent+=vec3(.696,.421,.217)*.119*(.27+rim)*albedo*lamp*lamp;
+  }
+  return accent;
 }
 `
