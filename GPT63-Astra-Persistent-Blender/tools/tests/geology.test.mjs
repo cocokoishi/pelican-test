@@ -1,3 +1,5 @@
+import {caldera} from '../../src/world/caldera.js'
+import {Craft} from '../../src/world/workshop.js'
 import {cataracts} from '../../src/world/cataracts.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -33,10 +35,18 @@ test('rock faces clear the swept rider and the cameras in either orientation',()
   const rocks=[]
   const world={plant(){},tree(){},place(key,g,anchor,far,near){
     if(!near&&key.startsWith('quarry-'))rocks.push({key,g,anchor})
+    if(key.startsWith('prisms')||key==='pilot lamp'){
+      const b=new Craft()
+      g(b)
+      const solid=b.geo()
+      solid.computeBoundingBox()
+      rocks.push({key,g:solid,anchor})
+    }
   }}
   landforms(world,catalog)
   port(world)
   coast(world,rail)
+  caldera(world,{})
   const falls=cataracts(world,{})
   for(const mesh of falls.children){
     mesh.updateMatrix()

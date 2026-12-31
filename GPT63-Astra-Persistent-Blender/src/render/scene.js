@@ -1,3 +1,6 @@
+import {meteors} from '../air/meteors.js'
+import {caldera} from '../world/caldera.js'
+import {starwell} from '../world/starwell.js'
 import {headlamp} from './headlamp.js'
 import {polarLights} from '../air/aurora.js'
 import {cosmos} from '../air/cosmos.js'
@@ -50,18 +53,21 @@ export async function createScene(canvas,rail,renderOptions={}){
   leapers(work,rail)
   solar(work,rail)
   const falls=cataracts(work,u,effects)
+  effects.add(caldera(work,u))
   const signals=launchPoints(work,rail,u)
   work.build()
   const pod=await migration(u)
   const sunlight=terrainLight(u,work,pod.casters)
+  const well=starwell(u)
   const deck=viaduct(rail,u)
   const [cloud,stars]=await Promise.all([clouds(u),cosmos(u)])
   const curtains=polarLights(u)
+  const shower=meteors(u)
   const vapour=await atmosphere(u,cloud.list,rail,ports)
   const lamp=headlamp(u)
   effects.add(signals,pod.spray,lamp.group)
   const print=film(renderer,u,pip,vapour,effects,renderOptions)
-  scene.add(work.group,pod.group,falls,sea.mesh,pip.mesh,deck.mesh,cloud.mesh,stars,curtains,sky(u))
+  scene.add(work.group,pod.group,falls,well.group,sea.mesh,pip.mesh,deck.mesh,cloud.mesh,stars,curtains,shower.mesh,sky(u))
   renderer.info.autoReset=false
   function resize(w,h){
     renderer.setSize(Math.round(w),Math.round(h),false)
@@ -70,6 +76,7 @@ export async function createScene(canvas,rail,renderOptions={}){
   function draw(f,a,cam,{lod=0,shadow=1,graded=true,volume=shadow>1&&graded,frozen=a.paused}={}){
     clock.update(a.s,a.time)
     stars.visible=u.stars.value>.046
+    shower.update(a.s)
     curtains.visible=u.stars.value>.442
     rig.animate(a)
     lamp.update(f,pip.bone.steer,graded)
@@ -78,6 +85,7 @@ export async function createScene(canvas,rail,renderOptions={}){
     pip.detail(lod)
     pod.update(cam,a,lod)
     falls.update(cam)
+    well.update(cam,lod)
     deck.update(cam,a.s)
     renderer.info.reset()
     cast(renderer,f,shadow)

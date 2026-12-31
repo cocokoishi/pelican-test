@@ -257,6 +257,27 @@ void main(){
     p*=.816+.141*soot(point*.316);
     transmit=.247;
   }
+  if(kind==29){
+    vec3 uvw=point*vec3(.103,.072,.103);
+    vec3 grit;
+    float gloss;
+    vec3 basalt=outcrop(uvw,n,1.,grit,gloss);
+    float m=grey(basalt);
+    p*=.477+.968*m;
+    vec2 run=texture(weather,point.xz*.124+point.y*vec2(.007,.002)).rg;
+    p*=.69+.349*run.x+.112*run.y;
+    vec2 q=point.xz*.317+point.y*vec2(.031,.437);
+    vec3 rock=samplePaint(q,5.);
+    p*=mix(vec3(1.),rock*.517+.798,close);
+    n=tangentSlope(n,grit,.447);
+    rough=.287+.218*gloss;
+    float tide=exp(-.019*max(0.,point.y-221.));
+    vec2 band=texture(weather,point.xz*.046+point.y*.047+vec2(seconds*.018,seconds*.041)).rg;
+    float lichen=1.-smoothstep(.016,.093,abs(.561-run.y+.31*(band.x-.46)));
+    float surge=.143+.881*smoothstep(.45,.972,band.y);
+    emit+=vec3(.038,.691,.907)*tide*(.218+1.431*lichen*surge)*(1.-sat(n.y)*.68);
+    emit+=vec3(.129,.28,.452)*tide*band.x;
+  }
   if(kind==16){transmit=.42;lightWrap=.33;}
   if(kind==17)rough=.239;
   float nl=dot(n,sun);

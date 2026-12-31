@@ -46,7 +46,7 @@ void main(){
 const fragmentShader=air+`
 uniform highp sampler3D formations,erosion;
 uniform sampler2D depth;
-uniform vec3 origin,span,eye;
+uniform vec3 origin,span,eye,secondaryLight,secondaryColor;
 varying vec3 path;
 varying vec2 st;
 float profile(vec3 p){
@@ -122,6 +122,8 @@ void main(){
       c+=sunColor*(.037+.071*rim+.252*(scatter-.898))*energy;
       c+=vec3(.096,.099,.117)*upper*(1.-.769*stars);
       c*=.916+.088*powder;
+      vec3 local=secondaryLight-p;
+      c+=secondaryColor*(.56+.44*extinction)*.219/(1.+dot(local,local)*.000241);
       float fog=1.-exp2(-1.18*t/rangeFog);
       c=mix(c,hazeColor,.625*fog);
       float coverage=1.-exp(-.0781*extinction*min(dt,end-t));

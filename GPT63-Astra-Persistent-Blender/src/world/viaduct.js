@@ -153,6 +153,10 @@ void main(){
     outLight+=env*(mix(vec3(.016),base*.48,metal)+fres*(.13+.36*metal));
   }
   vec3 rgb=outLight*max(.067,occ);
+  vec3 localRay=secondaryLight-point;
+  vec3 S=normalize(localRay);
+  float glisten=pow(sat(dot(n,normalize(V+S))),mix(63.,18.,rough));
+  rgb+=secondaryColor*(base*(.22+.78*sat(dot(S,n)))+.347*metal*glisten)/(1.+dot(localRay,localRay)*.000427);
   rgb+=vec3(.98,.813,.461)*glint;
   if(d>.719&&d<14.&&lamp>.016){
     vec3 path=point-headlight;

@@ -1,7 +1,7 @@
 import {moonCentre} from './luna.js'
 import {aimSky} from './domes.js'
 import {Vector3} from 'three'
-import {smooth,clamp,wrap} from '../ride/rail.js'
+import {smooth,clamp,wrap,ease} from '../ride/rail.js'
 
 function rgb(v){return new Vector3((v>>16)/255,((v>>8)&255)/255,(v&255)/255)}
 // Values here and in the shaders are in display-referred colour space.
@@ -46,6 +46,18 @@ export function climateClock(rail,light,texture){
     light.fillTint.value.copy(u.cloudShade.value).multiplyScalar(.67).addScalar(.32)
     light.bounceTint.value.set(.49,.455,.55).lerp(u.deep.value,.56*night)
     light.lamp.value=clamp(night*1.45+.52-rise)
+    // Two local sources cast light on the rider, the clouds and the
+    // underside of the bridge independently of the sun.
+    const mechanical=ease(1340,1619,s)*(1.-ease(2111,2387,s))
+    const bioluminescence=ease(3283,3506,s)*(1.-ease(3758,3978,s))
+    if(mechanical>0){
+      u.secondaryLight.value.set(62,135,-982)
+      u.secondaryColor.value.set(1.311,.506,.068).multiplyScalar(mechanical)
+    }else{
+      const flash=1.064+.11*Math.sin(.89*t)+.046*Math.sin(3.651*t)
+      u.secondaryLight.value.set(-797,218,-658)
+      u.secondaryColor.value.set(.069,1.879,3.873).multiplyScalar(bioluminescence*flash)
+    }
     const y=rail.at(s).p.y
     u.eyeCloud.value=Math.exp(-Math.pow((y-173)/33,2))*(i===0?.72:.12)
     return {i,f}

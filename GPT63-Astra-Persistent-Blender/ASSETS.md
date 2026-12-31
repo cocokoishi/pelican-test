@@ -80,3 +80,9 @@ Three.js 和 meshoptimizer 均使用 MIT 许可。数字和英文标志使用 Ba
 ## 极光和车灯
 
 `src/air/aurora.js` 在三层起伏的空间曲面上计算极光的垂直光柱、褶皱和随高度变化的辉光。形态观察参考了 [Stéphane Vetter 在冰岛的夜空照片](https://www.livescience.com/14237-night-sky-stars-photo-contest-light-pollution.html)。`src/render/headlamp.js` 将灯的位置和方向绑定到转向轴，沿视线与椭圆光锥的交段积分出雾中光束。照在木板上的亮斑和空气中的光束共享灯具位置和开角。
+
+## 星潮
+
+`src/world/starwell.js` 构造下凹的螺旋流场。数万颗光点会随着表面的速度场向中心聚集。柱状岩由相互咬合的多边形岩柱构成，顶部的航灯和桥底会受到旋涡散射光影响。`src/air/meteors.js` 中的流星和碎片按空间方向发射，翻滚时仍以天空为参考。
+
+离线镜头检查可加 `RESUME=1` 从未完成的第一帧继续。更换画面时请为这组截图指定新的 `PREFIX`，已有且尺寸相符的完整 PNG 会被保留。

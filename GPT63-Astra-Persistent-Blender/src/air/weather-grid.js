@@ -79,6 +79,21 @@ export function weatherGrid(list,rail,places){
   lobe(-413,309,-898,67,85,72,-.735)
   lobe(-378,303,-743,59,78,88,-.734)
   lobe(-637,307,-890,106,79,126,-.691)
+  // A depression in the cloud deck opens onto the luminous current.
+  lobe(-797,245,-658,121,133,119,-.864)
+  lobe(-837,271,-612,91,109,113,-.688)
+  for(let i=0;i<37;i++){
+    const angle=i*6.2831853/37
+    const radius=129+15*Math.sin(angle*3.02)+20*r()
+    const x=-797+radius*Math.cos(angle),z=-658+radius*Math.sin(angle)
+    const size=24+r()*34
+    lobe(x,233+r()*36,z,size,28+r()*20,size*.923,1.089)
+  }
+  for(let s=3565;s<3987;s+=8){
+    const p=rail.at(s,f).p
+    const w=31+18*ease(3647,3782,s)*(1-ease(3911,3988,s))
+    lobe(p.x,p.y,p.z,w,w*.866,w,-.703)
+  }
   // Low sea fog does not cover the waterline.
   for(let k=0;k<nz;k++)for(let j=0;j<13;j++){
     const factor=ease(9,55,fieldOrigin.y+(j+.5)*dy)
