@@ -32,8 +32,12 @@ const reel=[
   [2163,68,0,4.13,6,50,-.13],
   [2220,81,-5,4.77,-4,55,-.32],
   [2359,32,9,3.86,-6,40,.02],
-  [2520,18,8,4.46,-2,48,.25],
-  [2691,-36,15,6.22,-3,51,.42],
+  [2518,18,8,4.46,-2,48,.25],
+  [2560,-29,9,4.511,-3,49,.28],
+  [2593,-65,18,4.61,-6,51,.32],
+  [2635,-112,24,4.73,-5,52,.17],
+  [2688,-151,11,4.22,2,48,-.12],
+  [2733,-128,4,4.81,4,51,.18],
   [2816,-72,17,5.29,-2,55,.53],
   [2960,-16,8,4.02,6,41,.28],
   [3138,32,5,3.82,4,40,.02],
@@ -48,7 +52,10 @@ const reel=[
   [4527,-28,21,5.85,-6,55,.56],
   [4678,-74,10,5.53,4,63,.92],
   [4816,-22,5,4.21,4,41,.19],
-  [4978,31,8,3.71,3,40,.09],
+  [4943,21,8,4.17,3,42,.08],
+  [4978,55,8,4.471,3,46,.09],
+  [5028,86,11,4.58,1,47,-.099],
+  [5086,29,19,4.33,2,46,.21],
   [5160,4,6,4.47,-3,46,.17],
   [5332,-56,22,6.52,-4,57,.65],
   [5477,-68,10,5.22,0,49,.78],
@@ -115,13 +122,13 @@ export function director(){
     const t=a.time,fast=a.effort*motion
     const az=params[1]*rad+input.yaw+.013*Math.sin(t*1.39)*motion
     const el=clamp(params[2]*rad+input.elevation+(a.mild?0:.011*Math.sin(t*1.71)),input.hold||input.orbit>0?.022:-.096,1.36)
-    const viewHeight=params[3]*(1+.052*fast)
+    const viewHeight=params[3]*(1+.052*fast+.206*a.open)
     const fov=params[5]+fast*10
     const roll=motion*(params[4]*rad+.022*Math.sin(t*1.08)+a.turn*.053)
     const lead=params[6]*Math.max(0,1-Math.abs(input.yaw))*clamp(cam.aspect,.39,1)
     cam.fov=fov
     cam.updateProjectionMatrix()
-    const size=Math.max(viewHeight,3.38/Math.max(.34,cam.aspect))
+    const size=Math.max(viewHeight,(3.38+3.65*a.open)/Math.max(.34,cam.aspect))
     const tan=Math.tan(fov*rad*.5),distance=size/(2*tan)
     focus.copy(f.p).addScaledVector(f.y,1.216+.026*motion*Math.sin(.99*t)).addScaledVector(f.x,lead)
     up.copy(f.y)
@@ -143,7 +150,17 @@ export function director(){
     cam.lookAt(focus)
     cam.rotateZ(roll)
     const safe=framing(f,distance,tan)
-    cam.position.copy(focus).addScaledVector(offset,safe*input.zoom)
+    let travel=safe
+    if(a.open>.02){
+      for(const z of [-1,1])for(const x of [-1.27,.55])for(const y of [1.31,2.67]){
+        delta.subVectors(f.p,focus).addScaledVector(f.x,x).addScaledVector(f.y,y)
+             .addScaledVector(f.z,z*(.322+2.643*a.open))
+        const h=delta.dot(vertical)
+        const width=Math.abs(delta.dot(right))/.917/cam.aspect
+        travel=Math.max(travel,Math.max(width,h/(h>0?.833:-.71))/tan+delta.dot(back))
+      }
+    }
+    cam.position.copy(focus).addScaledVector(offset,travel*input.zoom)
     cam.updateMatrixWorld()
     return cam
   }

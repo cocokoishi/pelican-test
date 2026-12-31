@@ -1,3 +1,4 @@
+import {soar} from './glide.js'
 import {gear} from '../actor/transmission.js'
 import {clamp,wrap,frame} from './rail.js'
 
@@ -20,7 +21,7 @@ export function motor(rail){
     state.bank=Math.atan2(-f.z.y,f.y.y)
     state.wind=clamp((state.speed-11)/31)
     state.bell=clamp(Math.sin(clamp((state.time-bellAt)/.71)*Math.PI))
-    return f
+    return soar(state,f)
   }
   function seek(s,pose=true){
     state.s=wrap(s,rail.length)
@@ -48,7 +49,7 @@ export function motor(rail){
     a.time+=dt
     a.distance+=travel
     a.s=wrap(a.s+travel,rail.length)
-    const coasting=grade>.42&&!a.boost || a.brake
+    const coasting=grade>.42&&!a.boost || a.brake || a.open>.33
     a.coast=damp(a.coast,coasting?1:0,3.2,dt)
     // A freehub allows the wheel to overrun the chain on steep descents.
     const cadence=Math.min(a.speed/(.46*gear),(124+21*a.effort)*Math.PI/30)

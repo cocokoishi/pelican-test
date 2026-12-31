@@ -1,3 +1,4 @@
+import {launchPoints} from '../world/takeoff.js'
 import sprigs from '../../assets/sprigs.webp'
 import {gardens} from '../world/groves.js'
 import {atmosphere} from '../air/volume.js'
@@ -26,7 +27,7 @@ export async function createScene(canvas,rail,renderOptions={}){
   const scene=new Scene()
   const [pip,rock,leaves]=await Promise.all([actor(),quarry(terrain),new TextureLoader().loadAsync(sprigs)])
   const cast=shadowRig(pip,articulate)
-  const rig=makeRig(pip.bone,pip.light)
+  const rig=makeRig(pip.bone,pip.light,pip.remiges)
   const clock=climateClock(rail,pip.light,pip.light.weather.value)
   const u=clock.u
   leaves.anisotropy=4
@@ -40,6 +41,7 @@ export async function createScene(canvas,rail,renderOptions={}){
   ternFlocks(work,rail)
   leapers(work,rail)
   solar(work,rail)
+  launchPoints(work,rail)
   work.build()
   const sunlight=terrainLight(u,work)
   const deck=viaduct(rail,u)

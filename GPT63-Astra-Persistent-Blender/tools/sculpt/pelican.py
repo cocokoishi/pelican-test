@@ -379,11 +379,19 @@ def arms():
         (.569,1.272,.315,.051,.053),(.661,1.254,.302,.026,.039),
         (.689,1.246,.301,.012,.018)]
     for s,side in [(-1,'L'),(1,'R')]:
+        # At rest the upper arm is concealed between the breast and the
+        # mantle. During a glide it carries the elbow away from the body.
+        root=V((.046,1.624,.25*s))
+        elbow=V((-.346,1.549,.335*s))
+        section('Pip • humerus '+side,'humerus'+side)
+        tube([root+V((.029,-.013,-s*.068)),root,root.lerp(elbow,.43),elbow,elbow+V((-.061,-.011,0))],
+             lambda t:.066+.067*sin(pi*t),lambda p,u,v:tint(0xe2ddd4,white,.5+.45*sin(v*TAU)),
+             'down',n=33,steps=7,wide=Z,flatten=1.114)
         joint='wrist'+side
         def fold(p,u,v):
-            if p.x<-.391:return ('chest','tail',smooth(-.391,-.952,p.x))
-            if p.x<.194:return ('chest',joint,smooth(-.192,.194,p.x))
-            return (joint,'steer',smooth(.194,.646,p.x))
+            if p.x<-.391:return ('mantle'+side,'scapular'+side,smooth(-.391,-.952,p.x))
+            if p.x<.194:return ('mantle'+side,joint,smooth(-.239,.133,p.x))
+            return (joint,'palm'+side,smooth(.194,.587,p.x))
         def skin(u,t,offset=0):
             x,y,z,h,w=spline(wing,clamp(u/12))
             return V((x,y+cos(t)*(h+offset),s*(z+sin(t)*(w+offset))))

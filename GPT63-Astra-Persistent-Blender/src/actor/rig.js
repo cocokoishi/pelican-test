@@ -1,3 +1,4 @@
+import {pinion} from './wing.js'
 import {gear,crankRest} from './transmission.js'
 import {Vector3,Quaternion,Matrix4,Euler} from 'three'
 import {ease,wrap} from '../ride/rail.js'
@@ -113,14 +114,15 @@ function streamer(j,bones){
     }
   }
 }
-export function makeRig(bones,light){
+export function makeRig(bones,light,feathers=null){
+  const wings=[pinion('L',bones),pinion('R',bones)]
   const legs=[leg(1,'R'),leg(-1,'L')]
   const silk=[streamer(0,bones),streamer(1,bones)]
   function animate({time=0,angle=BIND,distance=0,wind=0,turn=0,bank=0,pitch=0,
-                    effort=0,look=0,bell=0,bump=0}={}){
+                    effort=0,look=0,bell=0,bump=0,open=0,stroke=0,touch=0}={}){
     const t=time
     const cadence=sin(angle*2+.29)
-    const lift=.008+.009*cadence+.006*sin(t*4.9)+bump*.012
+    const lift=.008+.009*cadence+.006*sin(t*4.9)+bump*.012+.018*open*stroke*sin(t*4.16)-touch*.031
     const sway=sin(angle+.93)
     // Steer around the actual sloping head tube. Both brake hoods, the
     // wing tips and the front wheel inherit this rotation.
@@ -135,7 +137,7 @@ export function makeRig(bones,light){
     rotate(bones.cog,REAR,0,0,(angle-BIND)*gear)
     light?.linkMatrices?.advance(angle)
     rotate(bones.crank,AXLE,0,0,angle-BIND)
-    const tuck=.102+.147*effort+.057*wind
+    const tuck=.102+.147*effort+.057*wind-open*.049+touch*.107
     rotate(bones.chest,SADDLE,.035*sway+.064*turn,.022*cos(angle),
         -tuck+.012*cadence+.015*sin(t*2.47),null,0,lift,0)
     rotate(bones.tail,rump,.054*turn,.06*sin(t*3.7)+.143*turn,
@@ -155,6 +157,8 @@ export function makeRig(bones,light){
     }
     for(const l of legs)l.move(bones,angle,Math.max(blink,.17*effort),scanning*2,lift,sway)
     for(const f of silk)f(t,wind,turn,bank)
+    for(const wing of wings)wing.advance(open,t,turn,stroke)
+    if(feathers)feathers.pose(wings,open,t)
   }
-  return {animate,legs}
+  return {animate,legs,wings}
 }

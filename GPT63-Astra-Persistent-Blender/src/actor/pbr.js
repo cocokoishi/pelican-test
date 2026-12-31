@@ -1,5 +1,5 @@
 import {landscapeShade} from '../render/terrain-shade.js'
-import {domes} from '../air/domes.js'
+import {domes} from '../air/radiance.js'
 import {shadow} from '../render/shade.js'
 
 export const materialLight=shadow+domes+landscapeShade+`

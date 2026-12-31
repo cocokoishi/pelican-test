@@ -56,3 +56,7 @@ Three.js 和 meshoptimizer 均使用 MIT 许可。数字和英文标志使用 Ba
 ## 传动
 
 `tools/sculpt/chain.py` 计算齿轮节圆和两条公切线，生成 108 块可动链节。浏览器每帧更新两端销轴的位置，用一行浮点纹理驱动链板和滚子。正常巡航时曲柄、54 齿牙盘、15 齿飞轮和驱动轮同步。下坡或制动时可以停止踩踏。前叉、把横、翼尖和前轮随车头管一起转向。
+
+## 展翼
+
+`src/actor/wing.js` 负责肩、肘、腕和手部的转动。`src/actor/remiges.js` 将每一排飞羽和覆羽附着在动态翼骨上。羽毛的轮廓和黑白分区参考了 [Birds in Flight 的白鹈鹕飞行照片](https://birds-in-flight.net/wp-content/uploads/2017/04/BIF1767_MPU_I1Q3098_04012015_gwpelican-AD_eth_lake-chamo.jpg)。照片没有打包进 HTML。

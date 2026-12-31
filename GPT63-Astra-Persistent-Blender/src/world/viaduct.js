@@ -1,6 +1,7 @@
+import {gap,crossings} from '../ride/glide.js'
 import {landscapeShade} from '../render/terrain-shade.js'
-import {domes} from '../air/domes.js'
-import {materials} from '../render/materials.js'
+import {domes} from '../air/radiance.js'
+import {materials} from '../render/laminate.js'
 import {shadow} from '../render/shade.js'
 import {BufferGeometry,Float32BufferAttribute,ShaderMaterial,Mesh,Group,DoubleSide,Vector3} from 'three'
 import {air} from '../air/common.js'
@@ -35,6 +36,15 @@ void main(){
   float z=length(eye);
   vec3 V=eye/z,n=normalize(N);
   vec3 c;
+  if(kind>5.5){
+    float fade=1.-smoothstep(156.,389.,z);
+    float top=abs(dot(n,V));
+    vec3 wood=vec3(.307,.194,.107),iron=vec3(.183,.113,.083);
+    c=mix(iron,wood,top)*(.41*fillTint+.701*keyTint*sat(dot(n,sun)));
+    c+=vec3(.116,.049,.012)*lamp;
+    gl_FragColor=vec4(aerial(c,point),fade);
+    return;
+  }
   float occ=1.,metal=.0,rough=.64;
   float s=coord.x,h=coord.y;
   float x=abs(h);
@@ -148,7 +158,7 @@ void main(){
     rgb+=vec3(1.,.678,.307)*base*(lamp*lamp*.96)*cone;
   }
   rgb=pow(max(rgb,vec3(.0)),vec3(.454545));
-  gl_FragColor=vec4(aerial(rgb,point),kind>5.5?1.-smoothstep(180.,430.,z):1.);
+  gl_FragColor=vec4(aerial(rgb,point),1.);
 }
 `
 
@@ -177,7 +187,13 @@ export function viaduct(rail,u){
   const material=new ShaderMaterial({vertexShader,fragmentShader,
     uniforms:{...u,riderS,lap},side:DoubleSide})
   const distant=new ShaderMaterial({vertexShader,fragmentShader,uniforms:material.uniforms,side:DoubleSide,transparent:true,depthWrite:false,forceSinglePass:true})
-  const count=Math.round(rail.length/.661)
+  const steps=Math.round(rail.length/.661)
+  const cuts=crossings.flatMap(({from,to})=>[from,to])
+  const stations=Array.from({length:steps+1},(_,i)=>i*rail.length/steps)
+    .filter(s=>!cuts.some(boundary=>Math.abs(s-boundary)<.189))
+  stations.push(...cuts)
+  stations.sort((a,b)=>a-b)
+  const count=stations.length-1
   const f=frame(),v=new Vector3(),n=new Vector3()
   // Build chunks with shared end samples. A distant ribbon is cheap enough
   // to keep all the other bends, even on the far side of the loop.
@@ -211,15 +227,16 @@ export function viaduct(rail,u){
         quad(k,k+1,l+1,l)
       }
     }
-    const far=[],farUv=[]
+    const far=[],farUv=[],farNormals=[]
     for(let i=start;i<=end;i++){
-      const d=i*rail.length/count
+      const d=stations[i]
       rail.at(d,f)
-      if(i===start||i===end||i%5===0){
-        for(const side of [-1,1]){
-          place(d,-.084,.39*side)
+      if(i===start||i===end||i%5===0||cuts.includes(d)){
+        for(const [height,lateral] of [[.0,-.39],[.0,.39],[-.201,.39],[-.201,-.39]]){
+          place(d,height,lateral)
           far.push(P.x,P.y,P.z)
-          farUv.push(d,.39*side)
+          farNormals.push(f.y.x,f.y.y,f.y.z)
+          farUv.push(d,lateral)
         }
       }
       for(let k=0;k<bands.length;k++){
@@ -231,12 +248,13 @@ export function viaduct(rail,u){
         emit(place(d,ay,az),n,m,d,m===0?az:ay)
         emit(place(d,by,bz),n,m,d,m===0?bz:by)
         const prev=j-2*bands.length
-        if(i!==start)quad(prev,prev+1,j+1,j)
+        if(i!==start&&!gap((d+stations[i-1])*.5))quad(prev,prev+1,j+1,j)
       }
     }
     const surface=ids.length
     for(let i=start;i<end;i++){
-      const d=i*rail.length/count
+      const d=stations[i]
+      if(gap((d+stations[i+1])*.5))continue
       rail.at(d,f)
       const a=place(d,-.193,-.431).clone(),b=place(d,-.193,.431).clone()
       const c=place(d,-.484,0).clone()
@@ -244,7 +262,7 @@ export function viaduct(rail,u){
       tube(a,c,.028,4,6)
       tube(b,c,.028,4,6)
       if(i%2===0){
-        const e=rail.at((i+1)*rail.length/count,frame())
+        const e=rail.at(stations[i+1],frame())
         tube(c,place(d,-.192,.312,e).clone(),.024,3)
         tube(c,place(d,-.192,-.312,e).clone(),.024,3)
       }
@@ -260,8 +278,14 @@ export function viaduct(rail,u){
       return mesh
     }
     const full=mesh(positions,normals,kind,uv,ids),id=[]
-    for(let i=0;i<far.length/3-2;i+=2)id.push(i,i+1,i+2,i+2,i+1,i+3)
-    const line=mesh(far,far.map((_,i)=>Number(i%3===1)),new Array(far.length/3).fill(6),farUv,id)
+    for(let i=0;i<far.length/3-4;i+=4){
+      if(gap((farUv[i*2]+farUv[i*2+8])*.5))continue
+      for(let j=0;j<4;j++){
+        const a=i+j,b=i+(j+1)%4
+        id.push(a,b,a+4,a+4,b,b+4)
+      }
+    }
+    const line=mesh(far,farNormals,new Array(far.length/3).fill(6),farUv,id)
     line.material=distant
     chunks.push({full,line,surface,all:ids.length,bounds:full.geometry.boundingSphere})
   }

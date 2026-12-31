@@ -47,6 +47,7 @@ export function shadowRig(pip,articulate){
   })
   const actor=new Mesh(pip.shadowGeometry,mat)
   actor.frustumCulled=false
+  actor.add(pip.remiges.shadow)
   scene.add(actor)
   const resolution=1024
   const depth=new DepthTexture(resolution,resolution,UnsignedIntType)
@@ -57,6 +58,12 @@ export function shadowRig(pip,articulate){
     if(!quality){
       light.penumbra.value=0
       return
+    }
+    const span=pip.remiges.mesh.visible?3.32:2.53
+    if(lens.right!==span){
+      lens.top=lens.right=span
+      lens.bottom=lens.left=-span
+      lens.updateProjectionMatrix()
     }
     actor.geometry=quality>1?pip.geometry:pip.shadowGeometry
     actor.position.copy(pip.mesh.position)

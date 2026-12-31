@@ -1,3 +1,4 @@
+import {flightFeathers} from './remiges.js'
 import {coachwork,loadInk} from './coachwork.js'
 import {chainSkin,driveTexture} from './transmission.js'
 import {face,lids} from './face.js'
@@ -300,8 +301,9 @@ export async function actor(light=studioLight()){
   const mesh=new Mesh(model.geometry,material)
   mesh.frustumCulled=false
   const plumes=groom(model,light,articulate)
-  mesh.add(plumes.mesh)
-  return {...model,mesh,light,plumes,detail(n){
+  const remiges=flightFeathers(light)
+  mesh.add(plumes.mesh,remiges.mesh)
+  return {...model,mesh,light,plumes,remiges,detail(n){
     model.detail(n)
     plumes.detail(n===0?1:.258)
   }}
