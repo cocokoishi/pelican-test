@@ -75,6 +75,7 @@ vec3 speedometer(vec3 P,vec3 rest,vec3 localEye,vec3 N,vec3 V,float ao,float sha
   vec3 base=linearize(ink);
   vec3 lit=base*(softSky(N)*.91+directTint()*sat(.277+.823*dot(N,sun))*(1.-.843*shade));
   lit+=base*(.064+lamp*vec3(.677,.525,.223));
+  lit+=.241*extra(P,N,base);
   float pin=length(h);
   vec3 jewel=mix(vec3(.117,.068,.016),vec3(.889,.501,.199),smoothstep(.032,.071,pin));
   jewel+=vec3(.927,.891,.743)*exp(-413.*dot(h-vec2(.043),h-vec2(.043)));
@@ -82,7 +83,7 @@ vec3 speedometer(vec3 P,vec3 rest,vec3 localEye,vec3 N,vec3 V,float ao,float sha
   float lip=smoothstep(.972,1.002,edge);
   lit=mix(lit,vec3(.043,.053,.067),lip);
   float glint=.022+.614*fifth(1.-sat(dot(N,V)));
-  vec3 film=environment(reflect(-V,N),.089)*glint;
+  vec3 film=glassWorld(reflect(-V,N),.089)*glint;
   film+=ggx(sun,V,N,vec3(.012),.152)*directTint()*(1.-shade);
   return lit*(1.-glint)*(.746+.254*ao)+film;
 }

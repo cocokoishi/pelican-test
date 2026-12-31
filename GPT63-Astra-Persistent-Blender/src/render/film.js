@@ -1,3 +1,4 @@
+import {beads,beadOptics} from './beads.js'
 import {iris,lensLight} from './halation.js'
 import {
   WebGLRenderTarget,DepthTexture,UnsignedIntType,Vector2,Vector3,ShaderMaterial,
@@ -63,7 +64,7 @@ void main(){
 }
 `
 
-const grade=lensLight+`
+const grade=lensLight+beadOptics+`
 varying vec2 st;
 uniform sampler2D image,depth,haloA,haloB,haloC,haloD;
 uniform vec2 resolution;
@@ -159,6 +160,7 @@ void main(){
     vec2 aspect=vec2(1./screenRatio,1.);
     c+=optics((q-.5)*aspect,(sunlight.xy-.5)*aspect,sunColor)*sunlight.z;
   }
+  c=salt(c,st,q,screenRatio,image,haloB);
   // Print response, cool shadows and gently warmed highlights.
   float L=luma(c);
   c=mix(vec3(L),c,1.102);
@@ -194,7 +196,8 @@ export function film(renderer,uniforms,pip,atmosphere,effects,{samples=4,hdr=tru
   const camera=new OrthographicCamera(-1,1,1,-1,0,2)
   const downsample={source:{value:null},stepSize:{value:new Vector2()},threshold:{value:0}}
   const k=fullPlane(reduce,downsample)
-  const params={...atmosphere.uniforms,
+  const glass=beads(uniforms.sun)
+  const params={...atmosphere.uniforms,...glass.params,
     image:{value:exposed.texture},depth:{value:main.depthTexture},
     haloA:{value:glow[0].texture},haloB:{value:glow[1].texture},haloC:{value:glow[2].texture},haloD:{value:glow[3].texture},
     resolution:{value:new Vector2()},focal:{value:1},focus:{value:5},travel:{value:new Vector3()},
@@ -272,10 +275,12 @@ export function film(renderer,uniforms,pip,atmosphere,effects,{samples=4,hdr=tru
       renderer.setRenderTarget(transmittance)
       renderer.render(transmission,camera)
     }
+    glass.render(renderer,camera,cam,f,state,freeze,main.width,main.height)
     renderer.setRenderTarget(dest)
     renderer.render(post,camera)
   }
   function dispose(){
+    glass.dispose()
     atmosphere.dispose()
     for(const rt of [main,exposed,transmittance,...glow])rt.dispose()
     for(const s of [post,k,develop,transmission])s.children.forEach(o=>{o.material.dispose();o.geometry.dispose()})

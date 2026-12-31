@@ -121,6 +121,11 @@ export function director(rail){
       input.elevation=damp(input.elevation,0,2,dt)
       input.zoom=damp(input.zoom,1,2,dt)
     }
+    // A new tracking view owns the camera again. Clear the previous
+    // macro pass before deciding whether it needs another reflection.
+    cam.userData.detailDistance=0
+    cam.userData.instrument=0
+    cam.userData.aperture=0
     cam.userData.onboard=mode===3&&!input.subject
     if(cam.userData.onboard){
       init=true

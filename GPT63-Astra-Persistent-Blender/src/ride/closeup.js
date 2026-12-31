@@ -21,6 +21,7 @@ const frame=new Matrix4()
 export function detailCamera(cam,bones,f,input){
   const place=portraits[input?.subject||0]
   cam.userData.detailDistance=0
+  cam.userData.instrument=place?.joint==='steer'?input.subject:0
   if(!place?.joint)return false
   const {joint,point,tilt,yaw,span,wide,fov,minimum}=place
   const az=yaw+clamp(input.yaw||0,-1.254,1.157)

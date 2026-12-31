@@ -8,7 +8,8 @@ vec3 glassWorld(vec3 R,float rough){
   vec4 h=lensPlane*vec4(R,0.);
   vec2 q=h.xy/max(h.w,.001);
   float confidence=smoothstep(.285,.526,h.w)*(1.-smoothstep(.73,.962,max(abs(q.x),abs(q.y))));
-  vec3 exterior=textureLod(lensWorld,q*.5+.5,.43).rgb;
+  float level=max(.43,log2(max(1.,rough*rough*93.)));
+  vec3 exterior=textureLod(lensWorld,q*.5+.5,level).rgb;
   return mix(sky,linearize(exterior),.871*lensAmount*confidence);
 }
 

@@ -1,9 +1,11 @@
+import {attention} from './attention.js'
 import {soar} from './glide.js'
 import {gear} from '../actor/transmission.js'
 import {clamp,wrap,frame} from './rail.js'
 
 export const damp=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-dt*k))
 export function motor(rail){
+  const aim=attention(rail)
   const here=frame(),prev=frame(),next=frame()
   const state={s:0,distance:0,time:0,angle:-.47,wind:.13,effort:0,turn:0,
     pitch:0,bank:0,look:0,bell:0,bump:0,speed:15.8,coast:0,boost:false,brake:false,pressure:0,
@@ -21,7 +23,7 @@ export function motor(rail){
     state.bank=Math.atan2(-f.z.y,f.y.y)
     state.wind=clamp((state.speed-11)/31)
     state.bell=clamp(Math.sin(clamp((state.time-bellAt)/.71)*Math.PI))
-    return soar(state,f)
+    return aim(state,soar(state,f))
   }
   function seek(s,pose=true){
     state.s=wrap(s,rail.length)

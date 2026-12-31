@@ -316,6 +316,12 @@ void main(){
       coat=.539;
     }
     lit=pbr(linearize(base),N,V,ao,shade,metal,rough,wax,coat);
+    if(lensAmount>.001&&metal>.4){
+      vec3 r=reflect(-V,N);
+      vec3 k=fresnel(mix(vec3(.039),linearize(base),metal),nv)*(.99-.29*rough);
+      vec3 live=glassWorld(r,rough)-environment(r,rough);
+      lit+=live*k*ao*(.579+.421*ao);
+    }
     if(m==23||m==10){
       vec3 sky=reflect(-V,N);
       vec3 disk=normalize(vec3(.09,.924,.206)+.293*V);
@@ -324,7 +330,7 @@ void main(){
       lit+=linearize(fillTint)*(.728*catchlight+.194*accent)*ao;
     }
   }
-  lit+=extra(pos,N,linearize(base));
+  if(m!=39)lit+=extra(pos,N,linearize(base));
   gl_FragColor=vec4(encode(lit),mask);
 }
 `

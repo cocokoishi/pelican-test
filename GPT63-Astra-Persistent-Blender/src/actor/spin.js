@@ -110,7 +110,7 @@ export function wheelExposure(model,light){
   function use(speed,frozen){
     mesh.visible=!frozen&&speed>.9&&model.materials[40]==='spoke'
     if(!mesh.visible)return
-    exposure.value=Math.min(.386,speed/.46*.00212)
+    exposure.value=Math.min(.386,speed/.46*.00146)
     const index=model.geometry.index
     if(!indexByLevel.has(index)){
       const data=index.array

@@ -61,7 +61,7 @@ function leg(s,side){
   const toe=new Vector3(),a=new Vector3(),b=new Vector3(),c=new Vector3()
   const eye=v(.2245,2.556,.1712*s)
   const centre=eye.clone().addScaledVector(v(.425,.127,.901*s).normalize(),-.014)
-  function move(bones,angle,blink,look,lift,sway){
+  function move(bones,angle,blink,look,lift,sway,eyeYaw,eyeLift){
     const sr=s*sin(angle),cr=s*cos(angle)
     const pedalBone=bones['pedal'+side]
     toe.set(.195*cr,.195*sr,.157*s).add(AXLE)
@@ -78,7 +78,7 @@ function leg(s,side){
     const lid=bones['eye'+side],iris=bones['iris'+side]
     lid.makeTranslation(-.0011*blink,0,-.001*s*blink)
     lid.premultiply(bones.head)
-    rotate(iris,centre,-.078*s*sin(2.38*look),.104*look+.028*s,0,lid)
+    rotate(iris,centre,s*(-.078*sin(2.38*look)-eyeLift),.104*look+.028*s-eyeYaw,0,lid)
     rotate(bones['brow'+side],eye,0,0,.035*look*s,bones.head,0,
         -.0021*blink+Math.max(s*look,0)*.0022,0)
   }
@@ -91,7 +91,8 @@ export function makeRig(bones,light,feathers=null){
   const legs=[leg(1,'R'),leg(-1,'L')]
   const silk=bindScarf(bones)
   function animate({time=0,angle=BIND,distance=0,speed=0,wind=0,turn=0,bank=0,pitch=0,
-                    effort=0,look=0,bell=0,brake=false,pressure=brake?1:0,bump=0,open=0,stroke=0,touch=0}={}){
+                    effort=0,look=0,tracking=0,chin=0,eyeYaw=0,eyeLift=0,gape=0,
+                    bell=0,brake=false,pressure=brake?1:0,bump=0,open=0,stroke=0,touch=0}={}){
     const t=time
     const cadence=sin(angle*2+.29)
     const lift=.008+.009*cadence+.006*sin(t*4.9)+bump*.012+.018*open*stroke*sin(t*4.16)-touch*.031
@@ -117,12 +118,13 @@ export function makeRig(bones,light,feathers=null){
     rotate(bones.tail,rump,.054*turn,.06*sin(t*3.7)+.143*turn,
         .031*cos(t*5.21)+.075*sin(t*2.81),bones.chest)
     const scanFlight=ease(.16,.95,open)*ease(.08,.58,turn)
-    const scanning=sin(t*1.1)*.082+sin(t*2.43)*.031+turn*.32+look*.277+bell*.32
+    const natural=sin(t*1.1)*.082+sin(t*2.43)*.031+turn*.32
       -scanFlight*(.318*turn+.243+.049*sin(.887*t))
-    const nod=.035*sin(t*2.24-.27)+.012*cos(angle*2)+.024*sin(t*4.48)-pitch*.082
+    const scanning=natural+(look-natural)*tracking+bell*.32
+    const nod=chin*tracking+.027*gape+.035*sin(t*2.24-.27)+.012*cos(angle*2)+.024*sin(t*4.48)-pitch*.082
     rotate(bones.head,pivot,-.083*turn+.035*sin(t*1.39),-scanning,
       tuck*.74+nod+.032+bell*.09,bones.chest,0,-.027*effort+.009*cadence,0)
-    rotate(bones.pouch,mandible,0,0,-.002-.002*sin(t*4.91)-wind*.003-bell*.024,bones.head)
+    rotate(bones.pouch,mandible,0,0,-.002-.002*sin(t*4.91)-wind*.003-bell*.024-gape*(.053+.009*sin(t*9.71)),bones.head)
     rotate(bones.crest,crest,.073*sin(t*7.9),.112*sin(t*7.4)+turn*.19,
       .016+wind*.10+(.052+.067*wind)*sin(t*10.3)+.033*sin(t*17.31),bones.head)
     const phase=wrap(t+.23,8.71)
@@ -131,7 +133,7 @@ export function makeRig(bones,light,feathers=null){
       light.blink.value=Math.max(blink,.24*effort)
       light.gust.value=wind;light.clock.value=time
     }
-    for(const l of legs)l.move(bones,angle,Math.max(blink,.17*effort),scanning*2,lift,sway)
+    for(const l of legs)l.move(bones,angle,Math.max(blink,.17*effort),scanning*2,lift,sway,eyeYaw,eyeLift)
     silk.flow(t,wind,turn,bank,pitch,tuck,open,pressure)
     for(let i=0;i<2;i++){
       wings[i].advance(open,t,turn,stroke)

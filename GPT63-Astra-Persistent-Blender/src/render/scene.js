@@ -1,3 +1,4 @@
+import {traces} from '../air/glints.js'
 import {detailCamera} from '../ride/closeup.js'
 import {reflector} from './reflector.js'
 import {glazing} from '../world/glasshouse.js'
@@ -82,6 +83,8 @@ export async function createScene(canvas,rail,renderOptions={}){
   const curtains=polarLights(u)
   const shower=meteors(u)
   const vapour=await atmosphere(u,cloud.list,rail,ports,renderer.extensions.has('EXT_color_buffer_float'))
+  const glints=traces(rail,u)
+  effects.add(glints.group)
   const lamp=headlamp(u)
   effects.add(signals,squad.trails,surf.spray,pod.spray,lamp.group)
   const print=film(renderer,u,pip,vapour,effects,renderOptions)
@@ -96,6 +99,7 @@ export async function createScene(canvas,rail,renderOptions={}){
     clock.update(a.s,a.time)
     stars.visible=u.stars.value>.046
     shower.update(a.s)
+    glints.update(a,f,frozen||!graded,canvas.width,canvas.height)
     lanterns.update(cam,a)
     curtains.visible=u.stars.value>.442
     rig.animate(a)

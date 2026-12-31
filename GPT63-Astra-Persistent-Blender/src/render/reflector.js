@@ -22,19 +22,38 @@ export function reflector(renderer,pip,scene,work,cloud,sea){
     lensAmount.value=0
     if(!enabled)return
     pip.mesh.updateMatrix()
-    composite.multiplyMatrices(pip.mesh.matrix,pip.bone.head)
-    origin.set(.238,2.737,0).applyMatrix4(composite)
-    screen.copy(origin).project(cam)
-    if(Math.abs(screen.x)>1.36||Math.abs(screen.y)>1.36||screen.z>=1)return
-    incident.subVectors(origin,cam.position)
-    const radius=.04255*h*cam.projectionMatrix.elements[5]/Math.max(.1,incident.length())
-    if(radius<24)return
-    incident.normalize()
-    normal.set(.61,.742,0).transformDirection(composite)
-    const alignment=-incident.dot(normal)
-    const weight=ease(24,47,radius)*ease(-.113,.385,alignment)
-    if(weight<.002)return
-    aim.copy(incident).reflect(normal)
+    let weight,size
+    const {onboard,instrument}=cam.userData
+    if(onboard||instrument){
+      // A single exposure at the stem for the bell, bars, lamp and
+      // cyclometer. The camera travels with the angled steering axis.
+      composite.multiplyMatrices(pip.mesh.matrix,pip.bone.steer)
+      origin.set(.641,1.293,0).applyMatrix4(composite)
+      if(onboard||instrument===6){
+        aim.set(1,.138,0).transformDirection(composite)
+      }else{
+        normal.set(0,1,0).transformDirection(composite)
+        if(instrument===9)normal.set(-.682,.73135,0).transformDirection(composite)
+        cam.getWorldDirection(aim).reflect(normal)
+      }
+      size=instrument?640:384
+      weight=.854
+    }else{
+      composite.multiplyMatrices(pip.mesh.matrix,pip.bone.head)
+      origin.set(.238,2.737,0).applyMatrix4(composite)
+      screen.copy(origin).project(cam)
+      if(Math.abs(screen.x)>1.36||Math.abs(screen.y)>1.36||screen.z>=1)return
+      incident.subVectors(origin,cam.position)
+      const radius=.04255*h*cam.projectionMatrix.elements[5]/Math.max(.1,incident.length())
+      if(radius<24)return
+      incident.normalize()
+      normal.set(.61,.742,0).transformDirection(composite)
+      const alignment=-incident.dot(normal)
+      weight=ease(24,47,radius)*ease(-.113,.385,alignment)
+      if(weight<.002)return
+      aim.copy(incident).reflect(normal)
+      size=radius>106?896:512
+    }
     up.set(0,1,0).transformDirection(composite)
     if(Math.abs(aim.dot(up))>.96)up.set(1,0,0).transformDirection(composite)
     camera.position.copy(origin)
@@ -42,7 +61,6 @@ export function reflector(renderer,pip,scene,work,cloud,sea){
     camera.lookAt(aim.add(origin))
     camera.updateMatrixWorld()
     lensPlane.value.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
-    const size=radius>106?896:512
     target.setSize(size,size)
     const saved=renderer.getRenderTarget(),water=planar.value
     work.update(camera,state.s,state.time,camera.position,2.23)
