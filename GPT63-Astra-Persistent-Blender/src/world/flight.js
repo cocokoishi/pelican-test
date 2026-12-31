@@ -140,6 +140,7 @@ function splash(b){
   b.ring([0,.08,0],Y,.88,.056,0xe7fff5,6,24,5)
 }
 export function leapers(work,rail){
+  work.whitewater=[]
   const rot=new Matrix4(),scl=v()
   function leap(middle,center,direction,length,height,duration,size){
     const yaw=Math.atan2(-direction.z,direction.x)
@@ -153,6 +154,7 @@ export function leapers(work,rail){
     })
     for(const sign of [-1,1]){
       const origin=center.clone().addScaledVector(direction,length*.5*sign)
+      work.whitewater.push({s:middle+sign*duration*.5,x:origin.x,z:origin.z,size})
       work.place('spray',splash,mount(origin,yaw),95,0,(m,t,s)=>{
         const q=(s-middle-sign*duration*.5)*.049
         if(q<-.097||q>1.15)return null

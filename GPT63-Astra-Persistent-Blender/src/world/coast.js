@@ -1,3 +1,4 @@
+import {floatingBody} from './swell.js'
 import {plaza} from './hamlet.js'
 import {Matrix4} from 'three'
 import {TAU,PI,cos,sin,abs,v,X,Y,Z,mount,colors as C,mixColor} from './workshop.js'
@@ -74,10 +75,6 @@ function sailboat(b,tone){
       for(let i=0;i<7;i++)b.link(offset+i*2,offset+i*2+2,2,true)
     }
   }
-  for(let sign of [-1,1])for(let j=0;j<10;j++){
-    const t=j/10,x=4.09-15.81*t,z=sign*(1+3.411*t)
-    b.ellipsoid([x,.094+.042*sin(t*19),z],.994,.044,.33*(1.-t)+.067,C.cream,6,6,3)
-  }
 }
 function buoy(b){
   b.drum(0,.061,0,[.516,.433],.68,C.red,1,12)
@@ -131,21 +128,31 @@ export function coast(work,rail){
     }
   }
   const r=random(21214)
+  work.fleet=[]
   for(let i=0;i<fleet.length;i++){
     const [x,z,S]=fleet[i],phase=TAU*r(),angle=(i%3)*.65+.172
+    const float=floatingBody(angle,8.6*S,2.73*S)
+    const course=t=>4.51*S*sin(t*.24+phase)
+    work.fleet.push({x,z,scale:S,angle,course})
     work.place('sailboat'+i%4,b=>sailboat(b,i%4),mount([x,0,z],angle,S),460,0,(m,t)=>{
-      const dist=4.51*sin(t*.24+phase)
-      return m.multiply(rot.makeTranslation(dist,.13*sin(2.1*t+phase),0))
-        .multiply(rot.makeRotationX(.112+.074*sin(t*1.56+phase)))
-        .multiply(rot.makeRotationZ(.047*sin(t*1.77+phase)))
+      const dist=course(t)
+      const sea=float(x+dist*cos(angle),z-dist*sin(angle),t)
+      return m.multiply(rot.makeTranslation(dist/S,sea.height/S,0))
+        .multiply(rot.makeRotationX(.126-sea.dZ+.045*sin(1.71*t+phase)))
+        .multiply(rot.makeRotationZ(sea.dX))
     })
   }
   for(const [s1,s2] of [[733,873],[1164,1263]])for(let s=s1;s<s2;s+=15){
     const f=rail.at(s)
     for(const sign of [-1,1]){
       const q=f.p.clone().addScaledVector(f.z,(5.91+r()*2.91)*sign)
-      work.place('buoy',buoy,mount([q.x,0,q.z],s,1),196,0,(m,t)=>
-        m.multiply(rot.makeTranslation(0,.153*cos(1.44*t+s),0)).multiply(rot.makeRotationX(.209*sin(t*2+s))))
+      const float=floatingBody(s,.63,.63)
+      work.place('buoy',buoy,mount([q.x,0,q.z],s,1),196,0,(m,t)=>{
+        const h=float(q.x,q.z,t)
+        return m.multiply(rot.makeTranslation(0,h.height,0))
+          .multiply(rot.makeRotationX(-h.dZ+.084*sin(t*2+s)))
+          .multiply(rot.makeRotationZ(h.dX))
+      })
     }
   }
   return shoals

@@ -174,7 +174,7 @@ export function port(work,places=ports){
     const anchor=mount([x,y,z],yaw,s)
     const spire=[2,3,7,10,12,13,15,16,18].includes(index)
     const rock=spire?'spire':'isle'+(index%3)
-    const stretch=spire?Math.min(1.61,y/(s*138)):1.06+.11*cos(index*3.94)
+    const stretch=spire?Math.max(.351,Math.min(1.49,(y-34-16*s)/(s*142))):1.06+.11*cos(index*3.94)
     const base=anchor.clone().scale(v(20,20*stretch,20))
     work.rock(rock,base,20*s)
     work.plant?.(rock,base,20*s,kind!=='rock')

@@ -36,7 +36,7 @@ export async function createScene(canvas,rail,renderOptions={}){
   gardens(work)
   port(work)
   aviation(work)
-  const sea=oceanSurface(u,coast(work,rail))
+  const sea=oceanSurface(u,coast(work,rail),work.tidelands)
   ternFlocks(work,rail)
   leapers(work,rail)
   solar(work,rail)

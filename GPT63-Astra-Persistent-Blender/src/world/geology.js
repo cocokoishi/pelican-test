@@ -46,8 +46,10 @@ export async function quarry(bytes){
   return mountains
 }
 export function landforms(world,catalog){
+  world.tidelands=[]
   world.rock=(name,anchor,rad,limit=1450)=>{
     const levels=catalog.get(name)
+    if(anchor.elements[13]<5)world.tidelands.push({g:levels[1],anchor})
     const small=name.startsWith('boulder')
     const near=small?6+5.17*rad:52+2.38*rad
     const middle=small?24+14.04*rad:184+8.6*rad
