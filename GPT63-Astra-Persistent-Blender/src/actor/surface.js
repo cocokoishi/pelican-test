@@ -1,3 +1,4 @@
+import {chainSkin,driveTexture} from './transmission.js'
 import {face,lids} from './face.js'
 import {terrainUniforms} from '../render/terrain-shade.js'
 import {library,materials} from '../render/materials.js'
@@ -9,10 +10,13 @@ import {shadowUniforms} from '../render/shade.js'
 import {ShaderMaterial,Vector3,Mesh} from 'three'
 import {unpack} from './load.js'
 
-export const articulate=lids+`
+export const articulate=lids+chainSkin+`
 attribute vec4 binding;
 uniform mat4 joints[JOINT_COUNT];
 mat4 pose(){
+  #ifndef GROOM
+  if(binding.w>=29.&&binding.w<=31.)return cycleLink(uv.x);
+  #endif
   mat4 a=joints[int(binding.x)];
   mat4 b=joints[int(binding.y)];
   return a+(b-a)*(binding.z/255.);
@@ -197,10 +201,11 @@ void main(){
       ao=max(.854,ao);
       rough=.096;
       coat=.417;
-    }else if(m==3||m==4||m==16){
+    }else if(m==3||m==4||m==16||(m>=29&&m<=31)){
       float d=noise(rest*42.);
       rough=(m==16?.269:.153)+.162*d+.091*fine.z;
       metal=m==16?.727:.961;
+      if(m==29)rough=.347+.19*fine.y;
       base*=.894+.184*d;
       N=normalize(N+fine*.016);
     }else if(m==11){
@@ -255,7 +260,7 @@ void main(){
 `
 export function studioLight(){
   return {
-    ...shadowUniforms(),...terrainUniforms(),
+    ...shadowUniforms(),...terrainUniforms(),linkMatrices:driveTexture(),
     sun:{value:new Vector3(.52,.84,.24).normalize()},
     keyTint:{value:new Vector3(1.15,1.089,1.012)},
     fillTint:{value:new Vector3(.72,.8,.93)},

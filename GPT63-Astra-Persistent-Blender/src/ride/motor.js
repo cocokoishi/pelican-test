@@ -1,3 +1,4 @@
+import {gear} from '../actor/transmission.js'
 import {clamp,wrap,frame} from './rail.js'
 
 export const damp=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-dt*k))
@@ -26,7 +27,7 @@ export function motor(rail){
     if(pose){
       state.distance=state.s
       state.time=state.s/16.25
-      state.angle=-.47-state.distance/1.58
+      state.angle=-.47-state.distance/(.46*gear)
       state.effort=0
       state.speed=15.8+Math.max(-rail.at(s,here).x.y,0)*27
       bellAt=-100
@@ -49,8 +50,9 @@ export function motor(rail){
     a.s=wrap(a.s+travel,rail.length)
     const coasting=grade>.42&&!a.boost || a.brake
     a.coast=damp(a.coast,coasting?1:0,3.2,dt)
-    const rpm=clamp(41+a.speed*3.21+16*a.effort,40,119)
-    a.angle-=rpm*Math.PI/30*dt*(1-.99*a.coast)
+    // A freehub allows the wheel to overrun the chain on steep descents.
+    const cadence=Math.min(a.speed/(.46*gear),(124+21*a.effort)*Math.PI/30)
+    a.angle-=cadence*dt*(1-a.coast)
     return sense()
   }
   sense()

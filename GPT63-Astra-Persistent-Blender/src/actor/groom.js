@@ -253,7 +253,7 @@ export function groom(model,light,articulate){
     geo.instanceCount=rows
     const uniforms={roots:{value:atlas},joints:{value:model.palette},...light}
     const material=new ShaderMaterial({uniforms,
-      defines:{JOINT_COUNT:model.palette.length,FIBRE_STEPS:segments},
+      defines:{GROOM:1,JOINT_COUNT:model.palette.length,FIBRE_STEPS:segments},
       vertexShader:articulate.replace('attribute vec4 binding;','vec4 binding;')+vertex,
       fragmentShader:fragment,side:DoubleSide})
     const mesh=new Mesh(geo,material)

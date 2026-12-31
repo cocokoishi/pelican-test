@@ -22,7 +22,7 @@ async function main(){
     camera.lookAt(focus)
     renderer.render(scene,camera)
   }
-  window.shot()
+  // The test harness chooses the first pose before submitting any geometry.
   window.ready=true
 }
 main().catch(e=>{console.error(e);window.ready='error'})

@@ -1,3 +1,4 @@
+import {gear,crankRest} from './transmission.js'
 import {Vector3,Quaternion,Matrix4,Euler} from 'three'
 import {ease,wrap} from '../ride/rail.js'
 const v=(x,y,z)=>new Vector3(x,y,z)
@@ -6,7 +7,8 @@ const X=v(1,0,0),Z=v(0,0,1),origin=v(0,0,0)
 const q=new Quaternion(),euler=new Euler(),tmp=new Vector3(),tmp2=new Vector3()
 const AXLE=v(-.118,.428,0),SADDLE=v(-.337,1.19,0)
 const REAR=v(-.775,.46,0),FRONT=v(.775,.46,0),ANKLE=v(-.082,.105,0)
-const BIND=-.24
+const BIND=crankRest
+const headset=v(.586,.862,0),rake=v(.485-.586,1.177-.862,0).normalize()
 const pivot=v(.077,2.069,0),mandible=v(.137,2.446,0)
 const crest=v(.104,2.57,0),rump=v(-.50,1.55,0)
 const vec=v(0,0,0),p=v(0,0,0)
@@ -119,9 +121,16 @@ export function makeRig(bones,light){
     const cadence=sin(angle*2+.29)
     const lift=.008+.009*cadence+.006*sin(t*4.9)+bump*.012
     const sway=sin(angle+.93)
-    rotate(bones.front,FRONT,0,0,-distance/.46)
+    // Steer around the actual sloping head tube. Both brake hoods, the
+    // wing tips and the front wheel inherit this rotation.
+    const yaw=-turn*.0246+.0026*sin(angle+.73)
+    bones.steer.makeRotationAxis(rake,yaw)
+    tmp.copy(headset).applyMatrix4(bones.steer)
+    bones.steer.setPosition(tmp.subVectors(headset,tmp))
+    rotate(bones.front,FRONT,0,0,-distance/.46,bones.steer)
     rotate(bones.rear,REAR,0,0,-distance/.46)
-    rotate(bones.cog,REAR,0,0,(angle-BIND)*(.141/.054))
+    rotate(bones.cog,REAR,0,0,(angle-BIND)*gear)
+    light?.linkMatrices?.advance(angle)
     rotate(bones.crank,AXLE,0,0,angle-BIND)
     const tuck=.102+.147*effort+.057*wind
     rotate(bones.chest,SADDLE,.035*sway+.064*turn,.022*cos(angle),

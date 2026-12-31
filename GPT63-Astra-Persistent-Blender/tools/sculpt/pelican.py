@@ -383,7 +383,7 @@ def arms():
         def fold(p,u,v):
             if p.x<-.391:return ('chest','tail',smooth(-.391,-.952,p.x))
             if p.x<.194:return ('chest',joint,smooth(-.192,.194,p.x))
-            return (joint,'root',smooth(.194,.646,p.x))
+            return (joint,'steer',smooth(.194,.646,p.x))
         def skin(u,t,offset=0):
             x,y,z,h,w=spline(wing,clamp(u/12))
             return V((x,y+cos(t)*(h+offset),s*(z+sin(t)*(w+offset))))

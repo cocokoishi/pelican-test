@@ -12,9 +12,9 @@ page.on('pageerror',e=>console.error(e))
 page.on('console',m=>{if(!/GPU stall/.test(m.text()))console.log(m.text())})
 try{
  await page.goto('file://'+process.cwd()+'/.work/stage.html')
- await page.waitForFunction(()=>window.ready)
+ await page.waitForFunction(()=>window.ready,undefined,{timeout:120000})
  for(let [i,q] of JSON.parse(process.argv[2]||'[{},{"a":0.54,"y":0.6}]').entries()){
    await page.evaluate(q=>window.shot(q),q)
-   await page.screenshot({path:'.work/stage'+i+'.png'})
+   await page.screenshot({path:'.work/'+(process.env.PREFIX||'stage')+i+'.png',timeout:160000})
  }
 }finally{await browser.close()}

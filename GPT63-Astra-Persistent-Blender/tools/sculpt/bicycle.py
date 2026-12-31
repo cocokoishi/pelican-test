@@ -1,3 +1,4 @@
+import chain
 """The Swift, a lugged pursuit bicycle with a rod-actuated brass bell."""
 from studio import *
 
@@ -99,7 +100,7 @@ def chassis():
         for hub in [front,rear]:
             disc(hub+Z*s*.086,Z,.023,.022,gold,'brass',6)
             disc(hub+Z*s*.098,Z,.012,.008,silver,'chrome',8)
-    section('Swift • crown and fork')
+    section('Swift • crown and fork','steer')
     direction=(head-bottom).normalized()
     rod(top,head,.025,silver,'chrome',16)
     for i in [.005,.047,.21,.224]:
@@ -111,7 +112,7 @@ def chassis():
              (.73,.488,.071*s),end],lambda u:.028-.012*u,paint,n=14,steps=4,wide=Z,flatten=1.15)
         rod(bottom+Z*.067*s+V((.024,-.078,0)),bottom+Z*.068*s+V((.035,-.111,0)),.0285,gold,'brass',14)
     disc(bottom+V((.008,-.033,0)),Z,.039,.139,gold,'brass',14)
-    section('Swift • leather saddle')
+    section('Swift • leather saddle','root')
     disc(saddle-Y*.048,Z,.033,.12,steel,'chrome')
     for s in [-1,1]:
         tube([saddle+V((-.115,.026,.091*s)),saddle+V((-.055,-.04,.046*s)),
@@ -124,7 +125,7 @@ def chassis():
             bead((-.515+i*.033,1.20,s*(.129+.015*sin(i*.91))),.009,gold,'brass',n=7)
 
 def cockpit():
-    section('Swift • cockpit','root')
+    section('Swift • cockpit','steer')
     center=V((*HUB,0))
     rod(head,center,.026,silver,'chrome',16)
     disc(head,Y,.036,.043,gold,'brass',12)
@@ -152,7 +153,8 @@ def cockpit():
         if s<0:
             route+=[(.34,1.015,.054*s),(-.277,1.04,.044*s),(-.56,.795,.065*s)]
         else: route+=[(.563,.886,.073),(.609,.844,.067)]
-        tube(route,.0048,coal,'tyre',n=6,steps=6)
+        tube(route,.0048,coal,'tyre',n=6,steps=6,
+             bone=lambda p,u,v:('root','steer',smooth(.137,.726,p.x)))
     section('Swift • bell and headlight')
     bell=V((.638,1.288,.147))
     disc(bell-Y*.02,Y,.016,.049,steel,'chrome')
@@ -168,6 +170,7 @@ def cockpit():
     oval(lamp+.083*X,(.041,.066,.066),0xffe7a6,'light',n=24,k=12)
     hoop(lamp+.071*X,.066,.006,gilt,'brass',axis=X,k=26)
     for p in (V((.605,.829,0)),V((-.546,.776,0))):
+        section('Swift • calipers','steer' if p.x>0 else 'root')
         disc(p,Z,.022,.172,steel,'chrome',12)
         for s in [-1,1]:
             disc(p+Z*s*.079,Z,.019,.023,gold,'brass',10)
@@ -177,16 +180,16 @@ def drive():
     section('Swift • bottom bracket','root')
     disc(crank,Z,.055,.143,red,'paint',20)
     disc(crank,Z,.043,.178,silver,'chrome',20)
-    big=.141;small=.054
-    for p,r,bone,count in [(crank,big,'crank',46),(rear,small,'cog',18)]:
+    big=chain.R;small=chain.r
+    for p,r,bone,count in [(crank,big,'crank',chain.teeth),(rear,small,'cog',chain.rear_teeth)]:
         section('Swift • '+bone,bone)
         a=p+Z*.098
         hoop(a,r-.012,.012,gold,'brass',n=8,k=64 if r==big else 32,flat=.56)
         hoop(a,r-.025,.004,silver,'chrome',n=6,k=60 if r==big else 24)
         for j in range(count):
-            t=TAU*j/count
+            t=TAU*j/count+(chain.front_clock if r==big else chain.rear_clock)
             d=V((cos(t),sin(t),0))
-            rod(a+d*(r-.008),a+d*(r+.007),(.009,.005),silver,'chrome',5,bevel=0)
+            rod(a+d*(r-.008),a+d*(r+.007),(.0066,.0037),silver,'chrome',5,bevel=0)
         if r==big:
             for j in range(5):
                 t=TAU*j/5+bind_angle
@@ -211,26 +214,7 @@ def drive():
             disc(p+j*.051*X,Z,.014,.12,steel,'tyre',10)
             rod(p+j*.054*Z-.056*X,p+j*.054*Z+.056*X,.013,gold,'brass',8)
             rod(p+j*.067*Z-.034*X,p+j*.067*Z+.034*X,.007,0xff8b22,'light',6)
-    section('Swift • roller chain','root')
-    # Tangent points on the pitch circles. The highlights travel in the shader.
-    d=crank-rear
-    angle=atan2(d.y,d.x)
-    a=acos((small-big)/d.length)
-    pts=[]
-    for center,r,t1,t2,count in [(rear,small,a,TAU-a,18),(crank,big,-a,a,36)]:
-        for i in range(count):
-            t=angle+mix(t1,t2,i/(count-1))
-            pts.append(center+V((r*cos(t),r*sin(t),.098)))
-    for s in [.0065,-.0065]:
-        tube([v+Z*s for v in pts],.0056,steel,'chrome',n=7,wide=Z,loop=True,flatten=1.84)
-    # Individual rollers.
-    spans=[(a-b).length for a,b in zip(pts,pts[1:]+pts[:1])]
-    c=0
-    for i in range(int(sum(spans)/.019)):
-        t=i*.019
-        while c+1<len(spans) and sum(spans[:c+1])<t: c+=1
-        p=pts[c].lerp(pts[(c+1)%len(pts)],(t-sum(spans[:c]))/spans[c])
-        disc(p,Z,.0048,.029,gold,'brass',6,bevel=0)
+    chain.make()
 
 def make():
     wheels()
