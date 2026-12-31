@@ -1,3 +1,4 @@
+import {canvasFinish} from './canvas.js'
 import {alpine} from './summit.js'
 import {air} from '../air/common.js'
 import {domes} from '../air/radiance.js'
@@ -14,7 +15,7 @@ varying vec2 local;
 flat varying int kind;
 uniform vec3 fillTint,keyTint,bounceTint;
 uniform float lamp;
-uniform sampler2D leaves;
+uniform sampler2D leaves,inkSheet;
 
 vec3 tangentSlope(vec3 n,vec3 b,float intensity) {
   return normalize(n+intensity*(b-dot(b,n)*n));
@@ -84,6 +85,7 @@ vec3 stone(inout vec3 n,inout float rough, float close){
 }
 
 ${alpine}
+`+canvasFinish+`
 void main(){
   if(point.y<-.19)discard;
   vec3 n=normalize(N);
@@ -344,6 +346,39 @@ void main(){
     transmit=.57;
     lightWrap=.23;
     rough=.666;
+  }
+  if(kind==36||kind==37){
+    p=sailcloth(p,n,V,local,kind==37);
+    transmit=.671;
+    lightWrap=.14;
+    rough=.718;
+  }else if(kind==38){
+    p=topsides(p,n,rough);
+    metal=.102;
+  }else if(kind==39){
+    vec2 uv=local*vec2(.21,.791);
+    float plank=local.y*6.6;
+    float calk=joinery(plank,.037);
+    float butt=joinery(local.x*.523+.193*floor(plank),.005);
+    float grain=.816+.476*grey(samplePaint(uv,4.));
+    p*=grain*(.937+.133*hash(vec2(421.,floor(plank))))*(1.-.711*calk-.432*butt);
+    vec3 knots=sampleDetail(uv,4.);
+    n=surfaceNormal(n,point,uv,knots.xy*.224);
+    rough=.362;
+  }else if(kind==40){
+    vec2 rust=texture(weather,point.xz*.681+point.y*vec2(.337,.119)).rg;
+    float sea=1.-smoothstep(.051,.256,point.y-.079*rust.g);
+    float salts=smoothstep(.661,.78,.169*sea+.677*rust.x+.32*rust.y);
+    p=mix(p,vec3(.516,.213,.087),.661*salts);
+    p*=.913+.121*rust.g-.166*sea;
+    rough=.311+.143*salts-.117*sea;
+    metal=.134;
+  }else if(kind==41){
+    float lampCycle=.5+.5*sin(seconds*2.671+local.x);
+    float light=pow(lampCycle,8.);
+    float rings=.67+.472*abs(sin(59.*local.y));
+    emit=(.312+2.971*light)*vec3(1.,.571,.089)*rings;
+    rough=.114;
   }
   if(kind==16){transmit=.42;lightWrap=.33;}
   if(kind==17)rough=.239;

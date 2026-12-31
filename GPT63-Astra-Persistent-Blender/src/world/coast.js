@@ -1,9 +1,10 @@
+import {sloop,channelMark} from './yachts.js'
 import {floatingBody} from './swell.js'
 import {plaza} from './hamlet.js'
 import {Matrix4} from 'three'
-import {TAU,PI,cos,sin,abs,v,X,Y,Z,mount,colors as C,mixColor} from './workshop.js'
+import {TAU,cos,sin,v,Y,mount} from './workshop.js'
 import {random} from '../air/noise.js'
-import {lighthouse,pennant} from './port.js'
+import {lighthouse} from './port.js'
 
 // High points of a chain of chalk headlands. Base radius and height are
 // authored in world metres so the same data can feed the littoral mask.
@@ -31,58 +32,6 @@ export const fleet=[
   [365,-685,.82],[388,-724,.702],[335,-699,.648],[424,-740,1.391],
   [303,-781,1.15],[374,-755,1.23]
 ]
-
-function hull(b,c){
-  const profile=[[-4.84,.19,.82],[-4.09,.97,.937],[-2.1,1.37,.766],[0,1.47,.721],
-    [2.16,1.149,.815],[3.912,.602,.999],[5.216,.01,1.297]]
-  for(const s of [-1,1])for(let i=1;i<profile.length;i++){
-    const [x1,w1,h1]=profile[i-1],[x2,w2,h2]=profile[i]
-    const p=v(x1,h1,w1*s),q=v(x2,h2,w2*s)
-    const lower=v(x1,-.501,.69*w1*s),next=v(x2,-.501,.69*w2*s)
-    if(s===1)b.quad(lower,next,q,p,c,3)
-    else b.quad(next,lower,p,q,c,3)
-    b.quad(p,[x1,.788,0],[x2,.788,0],q,C.plank,3)
-    b.rod(p,q,.072,C.paleGold,1,5)
-    b.rod(p.clone().lerp(lower,.27),q.clone().lerp(next,.27),.077,C.cream,11,6)
-  }
-}
-function sailboat(b,tone){
-  const red=[C.vermilion,C.patina,0xffa91c,C.cobalt][tone]
-  hull(b,red)
-  b.box([-2.639,.943,0],2.167,.643,1.764,C.cream,11)
-  b.box([-2.639,1.278,0],2.344,.177,1.92,C.timber,3)
-  b.rod([.35,.357,0],[.35,12.55,0],[.091,.057],C.timber,3,8)
-  b.rod([-4.699,1.674,0],[.438,1.674,0],.061,C.timber,3,6)
-  b.rod([5.8,1.275,0],[.34,11.76,0],.018,C.coal,1,4,false)
-  b.rod([-5.17,.713,0],[.34,11.71,0],.0175,C.navy,1,4,false)
-  b.rod([6.24,1.274,0],[3.61,.872,0],.079,C.timber,3,6)
-  pennant(b,[.35,12.08,0],1.906,red,PI)
-  for(const side of [-1,1]){
-    const height=side===1?8.65:10.21
-    const span=side===1?4.418:4.829
-    for(let j=0;j<9;j++){
-      const offset=b.points.length/3
-      for(let i=0;i<=7;i++)for(const k of [j,j+1]){
-        const u=i/7,t=k/9
-        const w=span*(1-t)
-        const z=(sin(u*PI)*.69+.39*u)*w*.29
-        const x=.35+side*(.113+w*u+(side===1?.754*(1-t):0))
-        const y=1.741+t*height+u*(1-t)*.24
-        const color=side===1?(j===6?red:C.cream):[2,5,6,8].includes(j)?red:C.cream
-        const N=v(-.42*cos(u*PI)*side,.076,1).normalize()
-        b.vert(v(x,y,z),N,color,12,t,u,.854+.146*u)
-      }
-      for(let i=0;i<7;i++)b.link(offset+i*2,offset+i*2+2,2,true)
-    }
-  }
-}
-function buoy(b){
-  b.drum(0,.061,0,[.516,.433],.68,C.red,1,12)
-  b.drum(0,.38,0,.51,.172,C.cream,1,12)
-  b.drum(0,.849,0,[.429,.15],.79,C.vermilion,1,12)
-  b.ring([0,1.337,0],Z,.163,.03,C.coal,1,10,4)
-  b.sphere([0,1.386,0],.096,C.paleGold,7)
-}
 
 export function coast(work,rail){
   const shoals=[]
@@ -134,20 +83,25 @@ export function coast(work,rail){
     const float=floatingBody(angle,8.6*S,2.73*S)
     const course=t=>4.51*S*sin(t*.24+phase)
     work.fleet.push({x,z,scale:S,angle,course})
-    work.place('sailboat'+i%4,b=>sailboat(b,i%4),mount([x,0,z],angle,S),460,0,(m,t)=>{
+    function sway(m,t){
       const dist=course(t)
       const sea=float(x+dist*cos(angle),z-dist*sin(angle),t)
       return m.multiply(rot.makeTranslation(dist/S,sea.height/S,0))
         .multiply(rot.makeRotationX(.126-sea.dZ+.045*sin(1.71*t+phase)))
         .multiply(rot.makeRotationZ(sea.dX))
-    })
+    }
+    const base=mount([x,0,z],angle,S)
+    work.place('sailboat'+i%4,b=>sloop(b,i%4,true),base,89,0,sway)
+    work.place('distant hull'+i%4,b=>sloop(b,i%4,false),base,460,89,sway)
   }
+  work.marks=[]
   for(const [s1,s2] of [[733,873],[1164,1263]])for(let s=s1;s<s2;s+=15){
     const f=rail.at(s)
     for(const sign of [-1,1]){
       const q=f.p.clone().addScaledVector(f.z,(5.91+r()*2.91)*sign)
       const float=floatingBody(s,.63,.63)
-      work.place('buoy',buoy,mount([q.x,0,q.z],s,1),196,0,(m,t)=>{
+      work.marks.push({x:q.x,z:q.z})
+      work.place('buoy',channelMark,mount([q.x,0,q.z],s,1),196,0,(m,t)=>{
         const h=float(q.x,q.z,t)
         return m.multiply(rot.makeTranslation(0,h.height,0))
           .multiply(rot.makeRotationX(-h.dZ+.084*sin(t*2+s)))

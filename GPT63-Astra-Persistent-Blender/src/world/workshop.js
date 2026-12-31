@@ -188,6 +188,18 @@ void main(){
   kind=int(dye.a);
   vec3 q=position;
   vec3 nn=normal;
+  if(kind==36||kind==37){
+    float seed=dot(basis[3].xz,vec2(.432,.814));
+    float luff=uv.x;
+    float cloth=luff*(1.-luff)*(1.-uv.y);
+    float phase=1.83*seconds+seed-uv.y*1.75;
+    float gust=.482*sin(phase)+.172*cos(1.984*phase+.89);
+    float ripple=.084*sin(12.13*luff+5.71*uv.y-3.55*phase);
+    q.z+=cloth*(gust+ripple);
+    q.x-=cloth*.184*gust;
+    nn.z+=.084*cloth*gust;
+    nn.x+=.223*(1.-2.*luff)*(1.-uv.y)*gust;
+  }
   if(kind==16){
     float phase=seconds*7.28+dot(basis[3].xz,vec2(.028,.059));
     float beat=.063+sin(phase-uv.x*.83)*(.44+.33*uv.x)*(.55+.45*sin(.31*phase));
@@ -237,6 +249,7 @@ void main(){
   N=normalize(axes*(nn/stretch));
   pigment=dye.rgb*(1./255.);
   local=uv;
+  if(kind==41)local.x=dot(basis[3].xz,vec2(1.141,.319));
   gl_Position=projectionMatrix*viewMatrix*p;
 }
 `

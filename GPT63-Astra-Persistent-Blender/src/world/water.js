@@ -71,7 +71,7 @@ void main(){
 const fragmentShader=air+landscapeShade+domes+horizonSea+`
 uniform highp sampler2D mirror,shore,fjordChart,longWaves,shortWaves,capillaries;
 uniform float reflected,oceanBands;
-uniform vec4 fleet[6],breakers[6];
+uniform vec4 fleet[6],breakers[6],markers[6];
 uniform mat4 reflection;
 varying vec3 point;
 varying vec2 materialPoint;
@@ -208,6 +208,17 @@ void main(){
       float trail=smoothstep(8.17,10.97,aft)*keel*(1.-smoothstep(10.,20.,aft));
       bow+=lip*fade*(.163+.68*lace)+trail*(.069+.349*lace);
     }
+    if(l<52.)for(int i=0;i<6;i++){
+      vec4 marker=markers[i];
+      vec2 delta=point.xz-marker.xy;
+      float radius=length(delta);
+      if(radius>2.36)continue;
+      float ripple=sin(9.68*radius-5.83*seconds+marker.w);
+      float run=.123*ripple+.132*micro.x+.129*micro2.y;
+      float skin=1.-smoothstep(.052,.311,abs(radius-.647-.531*run));
+      float fanning=(.5+.5*ripple)*(1.-smoothstep(.652,2.06,radius));
+      bow+=(.846*skin+.382*fanning)*(.185+.851*lace+.128*bubble);
+    }
     for(int i=0;i<6;i++){
       vec4 jet=breakers[i];
       float f=jet.z;
@@ -239,6 +250,7 @@ export function oceanSurface(uniforms,shoals,tidelands){
   const reflected={value:0},reflection={value:new Matrix4()}
   const fleet=Array.from({length:6},()=>new Vector4())
   const breakers=Array.from({length:6},()=>new Vector4())
+  const markers=Array.from({length:6},()=>new Vector4())
   const selection=[]
   function wake(world,cam,state){
     selection.length=0
@@ -260,6 +272,19 @@ export function oceanSurface(uniforms,shoals,tidelands){
       else fleet[j].set(16000,16000,1,0)
       breakers[j].set(0,0,-1,0)
     }
+    selection.length=0
+    for(const mark of world.marks){
+      const d=Math.hypot(cam.position.x-mark.x,cam.position.z-mark.z)
+      if(d>55)continue
+      mark.distance=d
+      selection.push(mark)
+    }
+    selection.sort((a,b)=>a.distance-b.distance)
+    for(let i=0;i<markers.length;i++){
+      const p=selection[i]
+      if(p)markers[i].set(p.x,p.z,1,p.x*.697+p.z*1.941)
+      else markers[i].set(16000,16000,0,0)
+    }
     let j=0
     for(const event of world.whitewater){
       const t=(state.s-event.s)*event.step+.061
@@ -268,7 +293,7 @@ export function oceanSurface(uniforms,shoals,tidelands){
     }
   }
   const u={...uniforms,...simulation.uniforms,mirror:{value:rt.texture},
-    fleet:{value:fleet},breakers:{value:breakers},
+    fleet:{value:fleet},breakers:{value:breakers},markers:{value:markers},
     shore:{value:tideChart(shoals,tidelands)},reflected,reflection}
   const material=new ShaderMaterial({uniforms:u,vertexShader,fragmentShader,side:DoubleSide})
   const sea=new Mesh(grid(203),material)
