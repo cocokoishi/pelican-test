@@ -70,6 +70,13 @@ vec3 stone(inout vec3 n,inout float rough, float close){
     c=mix(c,c*.451+green*.628,moss);
     c*=mix(vec3(1.),vec3(.362,.518,.585),water);
     rough=mix(.473+.28*grit,.256,water);
+    if(kind!=8){
+      float tuft=smoothstep(.196,.683,local.y+.36*(runoff.x-.5))*smoothstep(-.093,.573,n.y);
+      vec3 turf=samplePaint(point.xz*.093,2.)*vec3(.69,1.143,.637);
+      c=mix(c,turf*mix(vec3(.511,.61,.517),vec3(1.11,1.25,.893),runoff.r),tuft);
+      float occlusion=.287+.713*sqrt(local.x);
+      c*=occlusion;
+    }
   }
   return c;
 }

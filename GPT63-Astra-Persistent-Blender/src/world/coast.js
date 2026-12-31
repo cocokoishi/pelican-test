@@ -30,120 +30,6 @@ export const fleet=[
   [303,-781,1.15],[374,-755,1.23]
 ]
 
-function headland(b,index,lit,detail){
-  const ran=random(17+index*174)
-  const phases=Array.from({length:6},()=>TAU*ran())
-  const radius=(t,h)=>.9+.106*cos(3*t+phases[0]+h*.31)+
-     .068*sin(6*t+phases[1]+h*.42)+.043*cos(11*t+phases[2])+.029*sin(19*t+phases[3])
-  const tipZ=.22*ran()-.11
-  const tipX=.261*ran()-.08
-  const crown=(t)=>lit?.015*sin(t*3):.061*sin(t+phases[0])+.029*sin(t*4)
-  const n=detail?56:24
-  const face=lit?0xf3d5a1:0xdbb584
-  const profile=[
-    [-.45,1.14,0x0c3148],[-.033,1.124,0x1c4f62],[.023,1.031,0x3f5d63],
-    [.072,.979,0x867668],[.109,.993,0xcda26f],[.173,.925,0x936e59],
-    [.209,.946,0xebc182],[.239,.928,0xc1926b],[.328,.946,0xe2b78a],
-    [.371,.954,0x976850],[.398,.944,0xb18162],[.454,.935,0xe7ba88],
-    [.51,.918,0xdeb582],[.612,.847,0xf4d69d],[.67,.855,0xb18662],
-    [.709,.82,0xebce96],[.813,.795,face],[.946,.749,0xf5dda9],
-    [.957,.737,0xc5ab68],[.963,.749,0x618a35],[.986,.734,0x93b832],
-    [1,.61,0xb0c733],[1.003,.114,0x94b133],[1.002,.0001,0x99b532]]
-  let prev=null
-  for(let i=0;i<profile.length;i++){
-    if(!detail&&i>2&&i<18&&i%4!==0)continue
-    const [h,r,c]=profile[i]
-    const ring=[]
-    for(let j=0;j<n;j++){
-      const t=TAU*j/n
-      const side=radius(t,h)*r*(.969+.059*ran())*(lit?1:1.-.299*h*h*abs(sin(phases[1])))
-      const y=h+crown(t)*h*h*Math.min(1,r*2)+.024*sin(3*t+h*7)*Math.min(1,r)*(.22+.78*abs(sin(PI*h)))
-      ring.push(v(tipX*h+side*cos(t),y,tipZ*h+side*sin(t)))
-    }
-    if(prev){
-      for(let j=0;j<n;j++){
-        const k=(j+1)%n
-        const t=TAU*(j+.5)/n
-        const shade=.066+.21*ran()+.12*abs(sin(t*12.94))
-        const color=mixColor(c,i>18?C.cypress:0x483d4b,shade)
-        const normal=ring[j].clone().sub(prev[j]).cross(prev[k].clone().sub(prev[j])).normalize()
-        const base=b.points.length/3
-        const rock=i>18?14:8
-        for(const [p,u,l] of [[prev[j],0,0],[ring[j],0,1],[ring[k],1,1],[prev[k],1,0]])
-          b.vert(p,normal,color,rock,u,l,l?1:.943)
-        b.indices.push(base,base+1,base+2,base,base+2,base+3)
-      }
-    }
-    prev=ring
-  }
-  if(detail){
-    // Heavily eroded feet, shards and seaweed-green fringes.
-    for(let j=0;j<26;j++){
-      const t=TAU*ran(),R=radius(t,0)*(.88+.51*ran())
-      const h=.026+.106*ran()
-      b.ellipsoid([R*cos(t),h*.17,R*sin(t)],h*1.65,h,h*1.61,
-        mixColor(0x606658,0xb3916e,ran()),8,6,4,.58,.67,ran)
-    }
-    // Umbrella pines on the windward lip. Group the foliage into groves
-    // and keep the centre open for a lighthouse or a fishing village.
-    for(let j=0;j<8;j++){
-      const a=TAU*ran(),spread=.23*ran()+.08
-      for(let k=0;k<5;k++){
-        const t=a+spread*(k/4-.5)
-        const R=(.27+ran()*.345)*radius(t,1)
-        const h=.023+ran()*.054
-        const x=tipX+cos(t)*R,z=tipZ+sin(t)*R,y=.994+crown(t)
-        b.rod([x,y-.011,z],[x+.016,y+h,z],h*.117,C.timber,3,4,false)
-        b.ellipsoid([x+.016,y+h,z],.047+ran()*.055,h*.92,.049+ran()*.057,
-          mixColor(0x0c5839,0x91b62c,ran()*.919),4,7,4,.57,.337,ran)
-      }
-    }
-    for(let j=0;j<21;j++){
-      const t=TAU*ran()
-      const R=(.43+ran()*.174)*radius(t,1)
-      const h=.047+ran()*.069
-      const x=tipX+cos(t)*R,z=tipZ+sin(t)*R,y=.991+crown(t)
-      b.rod([x,y-.01,z],[x+.019,y+h*1.431,z],[h*.38,.005],
-        mixColor(0x0b4e40,0x75a62b,ran()*.661),4,6,false,.59)
-    }
-  }
-}
-function stackModels(b,ratio,index,lit,detail){
-  // Stretch the master section vertically before instancing. Recalculate
-  // normals with the inverse transpose for tall, blade-thin rock stacks.
-  headland(b,index,lit,detail)
-  for(let i=1;i<b.points.length;i+=3){
-    b.points[i]*=ratio
-    b.norm[i]/=ratio
-  }
-}
-
-function naturalArch(b,ratio,seed){
-  const random01=random(seed)
-  const n=24
-  const rings=29
-  let prev=[]
-  for(let i=0;i<=rings;i++){
-    const a=i/rings*PI
-    const ring=[]
-    const h=.67+abs(cos(a))*.151
-    for(let j=0;j<n;j++){
-      const t=j*TAU/n
-      const radius=1.21+cos(t)*(.221+abs(cos(a))*.213)*(.85+.34*random01())
-      const x=cos(a)*radius
-      const y=sin(a)*radius*ratio+.022*random01()
-      const z=sin(t)*.36*(.88+.38*random01())+.055*cos(a*4)
-      ring.push(v(x,y,z))
-    }
-    if(i)for(let j=0;j<n;j++){
-      const k=(j+1)%n
-      const color=j<5||j>n-5?mixColor(C.cypress,C.leaf,random01()):mixColor(0xbb8963,0xffebbf,random01())
-      b.quad(prev[j],prev[k],ring[k],ring[j],color,8,.861)
-    }
-    prev=ring
-  }
-}
-
 function hull(b,c){
   const profile=[[-4.84,.19,.82],[-4.09,.97,.937],[-2.1,1.37,.766],[0,1.47,.721],
     [2.16,1.149,.815],[3.912,.602,.999],[5.216,.01,1.297]]
@@ -203,12 +89,20 @@ function buoy(b){
 export function coast(work,rail){
   const shoals=[]
   function stack(x,z,r,h,key=0,variant=0){
-    const id='headland'+variant+'-'+(h/r).toFixed(2)+'-'+key
-    const anchor=mount([x,0,z],x*.158,r)
-    const edge=r*3+124
-    for(const detail of [false,true])
-      work.place(id+detail,b=>stackModels(b,h/r,variant,!!key,detail),
-        anchor,detail?edge:1130,detail?0:edge)
+    const name=key?'table'+variant%2:'stack'+variant%4
+    const anchor=mount([x,0,z],x*.158).scale(v(r,h,r))
+    work.rock?.(name,anchor,r)
+    if(work.rock){
+      const rng=random(variant*12311+717)
+      for(let i=0;i<21;i++){
+        const t=TAU*(i+.759*rng())/21
+        const l=(.949+.207*rng())*r,w=.032+.141*rng()**1.71
+        const scale=w*r
+        const base=mount([x+l*cos(t),-.075*scale,z+l*sin(t)],t*13)
+        base.scale(v(scale,scale*(.426+1.61*rng()),scale*(.73+.341*rng())))
+        work.rock('boulder'+i%3,base,scale,201+2.6*r)
+      }
+    }
     if(key===1){
       const tower=mount([x,h-.23,z],-.3,Math.min(.804,r*.025))
       work.place('daymark',b=>lighthouse(b,true),tower,671)
@@ -225,7 +119,7 @@ export function coast(work,rail){
     const {p,x}=rail.at(s)
     const z=x.clone().cross(Y).normalize()
     const angle=Math.atan2(-z.z,z.x)
-    work.place('arch'+s,b=>naturalArch(b,k,s),mount([p.x,1,p.z],angle,R),920)
+    work.rock?.('arch',mount([p.x,.71,p.z],angle).scale(v(R,R*k,R)),R*1.7,920)
     for(const side of [-1,1]){
       const q=p.clone().addScaledVector(z,side*R*1.33)
       stack(q.x,q.z,.56*R,R*(side===1?.94:1.194),0,s+side)

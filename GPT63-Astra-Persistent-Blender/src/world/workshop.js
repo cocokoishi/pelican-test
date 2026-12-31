@@ -207,7 +207,9 @@ void main(){
   }
   if(kind==4)p.x+=.053*uv.y*sin(2.9*p.y+seconds*2.41+p.z);
   point=p.xyz;
-  N=normalize(mat3(basis)*nn);
+  mat3 axes=mat3(basis);
+  vec3 stretch=vec3(dot(axes[0],axes[0]),dot(axes[1],axes[1]),dot(axes[2],axes[2]));
+  N=normalize(axes*(nn/stretch));
   pigment=dye.rgb*(1./255.);
   local=uv;
   gl_Position=projectionMatrix*viewMatrix*p;
@@ -225,9 +227,13 @@ export function workshop(uniforms){
   const material=new ShaderMaterial({vertexShader,fragmentShader,uniforms,side:DoubleSide})
   function place(key,make,anchor,far=1200,near=0,animate=null){
     if(!catalog.has(key)){
-      const craft=new Craft()
-      make(craft)
-      catalog.set(key,{geo:craft.geo(),items:[]})
+      let geo=make
+      if(!make.isBufferGeometry){
+        const craft=new Craft()
+        make(craft)
+        geo=craft.geo()
+      }
+      catalog.set(key,{geo,items:[]})
     }
     catalog.get(key).items.push({anchor,far,near,animate})
   }

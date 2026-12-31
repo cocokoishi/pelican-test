@@ -1,3 +1,5 @@
+import terrain from '../../assets/landforms.wing'
+import {quarry,landforms} from '../world/geology.js'
 import {terrainLight} from './terrain-shade.js'
 import {solar} from '../world/solar.js'
 import {ternFlocks,leapers} from '../world/flight.js'
@@ -19,13 +21,14 @@ import {shadowRig} from './shade.js'
 export async function createScene(canvas,rail,renderOptions={}){
   const renderer=new WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',alpha:false})
   const scene=new Scene()
-  const pip=await actor()
+  const [pip,rock]=await Promise.all([actor(),quarry(terrain)])
   const cast=shadowRig(pip,articulate)
   const rig=makeRig(pip.bone,pip.light)
   const clock=climateClock(rail,pip.light,pip.light.weather.value)
   const u=clock.u
   const print=film(renderer,u,pip,renderOptions)
   const work=workshop(u)
+  landforms(work,rock)
   port(work)
   aviation(work)
   const sea=oceanSurface(u,coast(work,rail))

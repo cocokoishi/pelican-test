@@ -26,67 +26,6 @@ function stonePine(b,r,x,y,z,h){
   }
 }
 
-function rock(b,seed,detail){
-  const r=random(187*seed+616)
-  const phase=r()*TAU
-  const n=detail?52:23
-  function contour(t){
-    return 19.8+1.66*sin(3*t+phase)+.77*cos(8*t)+1.133*sin(6*t-phase)+.54*sin(14*t)
-  }
-  const profile=[
-    [.01,.158,0xa6c034],[.67,.106,0x829d2f],[.91,.035,0x9db332],[1,-.79,0x748d30],
-    [1.025,-2.28,0x656849],[.99,-4.2,0x76514a],[1.023,-8.1,0xa36e51],[.875,-11.1,0x61505a],
-    [.81,-16,0x694853],[.69,-18.1,0x9e6b54],[.68,-24,0x654659],[.48,-28,0x705969],
-    [.29,-34.1,0x493d55],[.25,-39.8,0x3f3b52],[.04,-43.7,0x343a54],[0,-44,0x1f314b]]
-  function ringPoint(i,t,j){
-    const [radius,height]=profile[i]
-    const edge=contour(t)*radius
-    const drift=height*.063
-    const off=i<2?.0:Math.min(1,(i-1)*.33)
-    const l=edge+(2.03*r()-1)*off
-    return v(l*cos(t)+drift,height+(3.4*r()-1.65+.75*sin(9*t))*off,l*sin(t))
-  }
-  let prev
-  for(let i=0;i<profile.length;i++){
-    const ring=Array.from({length:n},(_,j)=>ringPoint(i,j*TAU/n,j))
-    if(i>0){
-      const c=profile[i][2]
-      for(let j=0;j<n;j++){
-        const k=(j+1)%n,a=prev[j],d=prev[k],f=ring[k],g=ring[j]
-        const color=mixColor(c,i<4?0xcee139:0x3c415d,r()*.33)
-        const m=i<4?14:8
-        b.quad(a,d,f,null,color,m,.92)
-        b.quad(a,f,g,null,mixColor(color,i<4?0xcadb50:0x9b7159,.215*r()),m,.84)
-      }
-    }
-    prev=ring
-  }
-  if(detail){
-    // Separate basalt flutes and dangling gardens catch light on the cliff face.
-    for(let j=0;j<48;j++){
-      const t=j*TAU/48+.09*r(),R=contour(t)
-      const h=.42+r()**2*11,k=1.5+r()*2.56
-      const x=R*cos(t),z=R*sin(t)
-      const end=v(x*.728,-h-k*(3+r()*1.938),z*.728)
-      const p=v(x,-h-k*.34,z)
-      const c=pick([0x8b594a,0x644659,0x776159,0x9e624d,0x6e5154],r)
-      b.rod(end,p,[.113+k*.27,k*.73],c,8,5,true,.62)
-      if(h<3.59)b.ellipsoid(p,k*.85,k*.416,k*.931,
-        mixColor(C.cypress,C.leaf,r()),4,7,4,.55,.34,r)
-      if(r()>.41)for(let g=0;g<3;g++){
-        const start=v(x+1.3*cos(t+g*.38),-h,z+1.3*sin(t+g*.38))
-        b.rod(start.clone().add(v(-.5,-(.55+r()*8.),.31)),start,
-        [.026,.185+r()*.41],mixColor(0x1a5646,C.leaf,r()),4,4,false)
-      }
-    }
-    for(let j=0;j<13;j++){
-      const a=TAU*r(),q=r()*8+8
-      const p=v(cos(a)*q,-23-r()*20,sin(a)*q)
-      b.ellipsoid(p,.34+r(),.65+r()*2,.41+r(),0x625068,8,6,3,.65,.51,r)
-    }
-  }
-}
-
 function cottage(b,r,detail,w,d,h,wall,roof){
   const hRoof=.27*w+.39
   b.box([0,h*.491,0],w,h*1.02,d,wall,11,.67)
@@ -250,7 +189,6 @@ function blades(b){
 const spinM=new Matrix4()
 export function settlement(b,seed,detail,landmark){
   const r=random(81772+seed*131)
-  rock(b,seed,detail)
   const key=landmark==='lamp'?lighthouse:landmark==='church'?basilica:landmark==='mill'?millBase:null
   if(key){
     b.drum(0,.477,0,8.91,1.091,0x966347,8,21)
@@ -304,9 +242,16 @@ export const ports=[
   [-77,239,88,1.57,'church',1.36]
 ]
 export function port(work,places=ports){
+  let index=0
   for(const [x,y,z,s,kind,yaw] of places){
     const seed=['rock','church','mill','lamp'].indexOf(kind)
     const anchor=mount([x,y,z],yaw,s)
+    const spire=[2,3,7,10,12,13,15,16,18].includes(index)
+    const rock=spire?'spire':'isle'+(index%3)
+    const stretch=spire?Math.min(1.61,y/(s*138)):1.06+.11*cos(index*3.94)
+    const base=anchor.clone().scale(v(20,20*stretch,20))
+    work.rock(rock,base,20*s)
+    index++
     const near=262*s+79
     for(const detail of [false,true]){
       work.place('port'+kind+detail,b=>settlement(b,seed,detail,kind),anchor,
