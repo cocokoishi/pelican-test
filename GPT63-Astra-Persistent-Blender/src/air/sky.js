@@ -1,3 +1,5 @@
+import {stellar} from './cosmos.js'
+import {moon} from './luna.js'
 import {horizonSea} from './ocean-horizon.js'
 import {domes} from './domes.js'
 import {Mesh,PlaneGeometry,ShaderMaterial} from 'three'
@@ -11,7 +13,7 @@ void main(){
   gl_Position=vec4(position.xy,1.,1.);
 }
 `
-const fragmentShader=air+domes+horizonSea+`
+const fragmentShader=air+domes+horizonSea+stellar+moon+`
 varying vec3 vRay;
 vec3 vault(vec3 d){
   float h=max(d.y,0.);
@@ -25,10 +27,18 @@ vec3 vault(vec3 d){
   vec3 gradient=mix(low,high,smoothstep(.01,.76,h));
   sky=mix(sky,gradient,.245+.091*stars);
   sky=mix(horizon,sky,1.-exp(-h*17.5));
-  float disc=mix(.014,.092,stars*stars);
+  float night=smoothstep(.196,.941,stars);
+  float disc=.014;
+  if(night>.0001){
+    vec3 blue=mix(horizon,vec3(.016,.039,.111),smoothstep(.0,.47,h));
+    vec3 sidereal=mix(blue,sky,.173);
+    sidereal+=galaxy(d)*smoothstep(.013,.234,h);
+    sky=mix(sky,sidereal,night);
+  }
   float radius=length(sun-d);
   float halo=.22*exp(-q*4.8)+.26*exp(-q*27.)+.39*exp(-q*162.);
   sky+=sunColor*halo*mix(.241,.188,stars);
+  sky=satellite(d,sky,night);
   if(h>.016){
     vec2 p=d.xz/(.2+h);
     vec2 uv=p*vec2(.111,.233)+seconds*.00053;
@@ -37,25 +47,10 @@ vec3 vault(vec3 d){
     float cirrus=smoothstep(.48,.94,w.r*.68+n*.43)*.48;
     cirrus+=smoothstep(.54,.84,texture2D(weather,uv*5.+.027*w).g)*.13;
     sky=mix(sky,cloudLight,cirrus*smoothstep(.016,.29,h)*(.31-.23*stars));
-    if(stars>.015){
-      vec2 s=d.xz/(.7+h)*137.;
-      vec2 grid=floor(s);
-      float r=hash(grid);
-      float l=length(fract(s)-vec2(.22+.56*hash(grid+1.),.22+.56*hash(grid+2.)));
-      float st=smoothstep(.962,.999,r)*exp(-l*l*129.)*(.81+.19*sin(seconds*2.8+154.*r));
-      float band=exp(-32.*sq(dot(d,normalize(vec3(.42,.42,.91)))+.05));
-      float milk=smoothstep(.23,.9,w.r*.67+n*.58);
-      sky+=stars*(vec3(.9,.92,1.)*st+vec3(.119,.153,.228)*band*milk)*smoothstep(.016,.23,h);
-    }
   }
-  float moon=stars*stars;
-  vec3 disk=mix(vec3(1.39,1.31,1.17),vec3(.94,1.,1.14),moon);
-  if(radius<disc*1.09){
-    vec2 uv=(d.xy-sun.xy)/disc;
-    vec2 m=texture2D(weather,uv*.33).rg;
-    disk-=moon*(.15*vec3(m.r*m.g)+.094*m.r);
-  }
-  return mix(sky,disk,1.-smoothstep(disc*.97,disc*1.03,radius));
+  vec3 disk=vec3(1.39,1.31,1.17);
+  float solar=(1.-smoothstep(.183,.48,stars))*(1.-smoothstep(disc*.97,disc*1.03,radius));
+  return mix(sky,disk,solar);
 }
 void main(){
   vec3 d=normalize(vRay);

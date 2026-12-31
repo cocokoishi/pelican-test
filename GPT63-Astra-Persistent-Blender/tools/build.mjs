@@ -23,7 +23,10 @@ const font=(name)=>readFileSync(name).toString('base64')
 const style=readFileSync('src/ui/style.css','utf8')
  .replace('@LATIN@',()=>font('node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-800-italic.woff2'))
  .replace('@CHINESE@',()=>font('assets/display.woff2'))
+const notices=['THREE-LICENSE.txt','MESH-LICENSE.md','BARLOW-LICENSE.txt','NOTO-LICENSE.txt']
+  .map(file=>readFileSync(file,'utf8')).join('\n\n').replace(/<\/script/gi,'<\\/script')
 const html=readFileSync('src/page.html','utf8').replace('/*STYLE*/',()=>style).replace('/*ENTRY*/',()=>js)
+ .replace('</body>',()=>'<script type="text/plain" id="notices">'+notices+'</script>\n</body>')
 mkdirSync('.work',{recursive:true})
 const file=dev?'.work/dev.html':'index.html'
 writeFileSync(file,html)

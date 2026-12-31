@@ -70,3 +70,9 @@ Three.js 和 meshoptimizer 均使用 MIT 许可。数字和英文标志使用 Ba
 ## 瀑布与水雾
 
 六座高岛的水幕使用以飞行时间为参数的重力曲线，各股水流以不同速度越过岩唇。在雾中接近物体时，水滴、吹散的瀑布雾和落轨信号灯会用场景深度做遮挡。鲸的呼吸和鳍尖的水迹会沿着近期的运动路径重建。拖动进度条可以直接看这个里程的水雾形态。
+
+## 月面与银河
+
+月面颜色和高程来自 [NASA Scientific Visualization Studio 的 CGI Moon Kit](https://science.nasa.gov/svs/cgi-moon-kit/)，由 Ernie Wright 使用 LRO 任务的 LROC 和 LOLA 数据制作。夜空来自 [NASA Scientific Visualization Studio 的 Deep Star Maps 2020](https://science.nasa.gov/svs/deep-star-maps-2020/)，同由 Ernie Wright 制作。使用说明见 [NASA 图像与媒体指引](https://www.nasa.gov/nasa-brand-center/images-and-media/)。
+
+`node tools/optics/orbit.mjs` 读取月面资料和银河坐标系的 EXR 星图，制作两张 WebP 纹理和独立的亮星数据。运行时按屏幕投影大小选择高程细节，沿光线计算月面地形的阴影。作品放大了月球的视直径和地形起伏，并为镜头安排了天空朝向与月相。
