@@ -1,3 +1,4 @@
+import {airMail} from '../world/squadron.js'
 import fjord from '../../assets/terrain/fjord.webp'
 import {loadRidges,glacialShore} from '../world/fjord.js'
 import {festival} from '../world/lanterns.js'
@@ -22,7 +23,7 @@ import {solar} from '../world/solar.js'
 import {ternFlocks,leapers} from '../world/flight.js'
 import {coast} from '../world/coast.js'
 import {oceanSurface} from '../world/water.js'
-import {Scene,WebGLRenderer,TextureLoader} from 'three'
+import {Group,Scene,WebGLRenderer,TextureLoader} from 'three'
 import {actor,articulate} from '../actor/surface.js'
 import {makeRig} from '../actor/rig.js'
 import {sky} from '../air/sky.js'
@@ -65,8 +66,10 @@ export async function createScene(canvas,rail,renderOptions={}){
   effects.add(caldera(work,u),tidalBridge(work,rail,u))
   const signals=launchPoints(work,rail,u)
   work.build()
-  const pod=await migration(u)
-  const sunlight=terrainLight(u,work,pod.casters)
+  const [pod,squad]=await Promise.all([migration(u),airMail(u)])
+  const casters=new Group()
+  casters.add(pod.casters,squad.casters)
+  const sunlight=terrainLight(u,work,casters)
   const well=starwell(u)
   const lanterns=festival(u,rail)
   const deck=viaduct(rail,u)
@@ -75,9 +78,9 @@ export async function createScene(canvas,rail,renderOptions={}){
   const shower=meteors(u)
   const vapour=await atmosphere(u,cloud.list,rail,ports)
   const lamp=headlamp(u)
-  effects.add(signals,pod.spray,lamp.group)
+  effects.add(signals,squad.trails,pod.spray,lamp.group)
   const print=film(renderer,u,pip,vapour,effects,renderOptions)
-  scene.add(work.group,pod.group,falls,well.group,sea.mesh,pip.mesh,deck.mesh,cloud.mesh,stars,curtains,shower.mesh,lanterns.group,sky(u))
+  scene.add(work.group,squad.group,pod.group,falls,well.group,sea.mesh,pip.mesh,deck.mesh,cloud.mesh,stars,curtains,shower.mesh,lanterns.group,sky(u))
   renderer.info.autoReset=false
   function resize(w,h){
     renderer.setSize(Math.round(w),Math.round(h),false)
@@ -95,6 +98,7 @@ export async function createScene(canvas,rail,renderOptions={}){
     pip.mesh.quaternion.copy(f.q)
     pip.detail(lod)
     pod.update(cam,a,lod)
+    squad.update(cam,a,lod)
     falls.update(cam)
     well.update(cam,lod)
     deck.update(cam,a.s)

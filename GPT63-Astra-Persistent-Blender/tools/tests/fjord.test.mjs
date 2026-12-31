@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {reliefFrame,heightField,glacialShore} from '../../src/world/fjord.js'
 import {makeRail} from '../../src/ride/rail.js'
+import {routes,fly} from '../../src/world/airmail.js'
 
 const ffmpeg=spawnSync('ffmpeg',['-version']).status===0
 const decode=ffmpeg&&heightField(execFileSync('ffmpeg',[
@@ -59,6 +60,17 @@ test('simplified glacial ridges keep indices in range and the pass remains open'
     for(const x of [-14,0,14])for(const z of [-14,0,14]){
       const h=decode.at(p.x+x,p.z+z)
       assert.ok(p.y-h>33,'ridge too close at '+s)
+    }
+  }
+})
+
+test('both flight paths clear the slopes across the full span of the upper wings',options,()=>{
+  for(const r of routes){
+    for(let s=r.keys[0][0];s<r.keys.at(-1)[0];s+=.5){
+      const {p}=fly(r,s,s/16)
+      for(let i=-7;i<=7;i+=2)for(let j=-7;j<=7;j+=2){
+        assert.ok(p.y-decode.at(p.x+i,p.z+j)>21,'aircraft over terrain at '+s)
+      }
     }
   }
 })

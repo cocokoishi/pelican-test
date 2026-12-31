@@ -51,7 +51,7 @@ export function castaway(){
 }
 const axisX=new Vector3(1,0,0),right=new Vector3(),up=new Vector3()
 const basis=new Matrix4(),roll=new Quaternion()
-export function passage({keys},s,state=castaway()){
+export function passage({keys,slopes},s,state=castaway()){
   let j=0
   while(j<keys.length-2&&keys[j+1][0]<s)j++
   const a=keys[Math.max(0,j-1)],b=keys[j],c=keys[j+1],d=keys[Math.min(keys.length-1,j+2)]
@@ -59,8 +59,8 @@ export function passage({keys},s,state=castaway()){
   const t=clamp((s-b[0])/width),v=1-t
   const p=t*t*(3-2*t),r=6*t*v
   for(let i=1;i<=4;i++){
-    const l=width*(c[i]-a[i])/(c[0]-a[0])
-    const h=width*(d[i]-b[i])/(d[0]-b[0])
+    const l=slopes?width*slopes[j][i]:width*(c[i]-a[i])/(c[0]-a[0])
+    const h=slopes?width*slopes[j+1][i]:width*(d[i]-b[i])/(d[0]-b[0])
     const value=b[i]+(c[i]-b[i])*p+t*v*(l*v-h*t)
     if(i===4){state.roll=value*rad;continue}
     const speed=(c[i]-b[i])*r+l*v*(1-3*t)+h*t*(3*t-2)

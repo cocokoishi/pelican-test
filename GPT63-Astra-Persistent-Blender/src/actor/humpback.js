@@ -1,37 +1,8 @@
-import {BufferGeometry,DoubleSide,Matrix4,Mesh,ShaderMaterial} from 'three'
 import {medium} from '../air/common.js'
 import {materialLight} from './pbr.js'
-import {unpack} from './load.js'
+import {ensemble} from './ensemble.js'
 import {stroke} from './cetacean.js'
 import pod from '../../assets/humpback.wing'
-
-const pose=`
-attribute vec4 binding;
-uniform mat4 joints[JOINT_COUNT];
-mat4 skin(){
-  mat4 a=joints[int(binding.x)],b=joints[int(binding.y)];
-  return a+(b-a)*(binding.z/255.);
-}
-`
-const vertexShader=pose+`
-attribute vec4 pigment;
-varying vec3 rest,normalAt,localNormal,world;
-varying vec4 dye;
-varying vec2 grain;
-flat varying int part;
-void main(){
-  mat4 s=modelMatrix*skin();
-  rest=position;
-  localNormal=normal;
-  normalAt=mat3(s)*normal;
-  dye=pigment;
-  grain=uv;
-  part=int(binding.w);
-  vec4 p=s*vec4(position,1.);
-  world=p.xyz;
-  gl_Position=projectionMatrix*viewMatrix*p;
-}
-`
 
 const fragmentShader=materialLight+medium+`
 uniform float markings,unitLength;
@@ -102,37 +73,12 @@ void main(){
 `
 
 export async function whaleStudio(u){
-  const pack=await unpack(pod)
-  const levels=[0,1,2].map(i=>{
-    pack.detail(i)
-    const g=new BufferGeometry()
-    g.attributes={...pack.geometry.attributes}
-    g.setIndex(pack.geometry.index)
-    g.computeBoundingSphere()
-    g.boundingSphere.radius=1.94
-    return g
-  })
-  const defines={JOINT_COUNT:pack.palette.length}
-  const names=Object.keys(pack.bone)
+  const cast=await ensemble(u,pod,fragmentShader,1.94)
   return function individual(size,seed){
-    const joints=names.map(()=>new Matrix4())
-    const bone=Object.fromEntries(names.map((name,i)=>[name,joints[i]]))
-    const uniforms={...u,joints:{value:joints},markings:{value:seed},unitLength:{value:size}}
-    const material=new ShaderMaterial({uniforms,defines,vertexShader,fragmentShader})
-    const mesh=new Mesh(levels[0],material)
-    mesh.scale.setScalar(size)
-    const depth=new ShaderMaterial({defines,uniforms:{joints:uniforms.joints},
-      vertexShader:pose+`
-        void main(){gl_Position=projectionMatrix*modelViewMatrix*skin()*vec4(position,1.);}`,
-      fragmentShader:'void main(){gl_FragColor=vec4(1.);}',colorWrite:false,side:DoubleSide})
-    const shadow=new Mesh(levels[2],depth)
-    shadow.matrixAutoUpdate=false
-    shadow.matrix=mesh.matrix
+    const {mesh,shadow,bone,detail}=cast(size,{markings:{value:seed}})
     function animate({phase=0,power=1,bank=0,fan=1,lod=0}={}){
       stroke(bone,phase,power,bank,fan)
-      mesh.geometry=levels[lod]
-      mesh.updateMatrix()
-      shadow.matrixWorldNeedsUpdate=true
+      detail(lod)
     }
     return {mesh,shadow,animate,bone}
   }
