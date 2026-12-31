@@ -1,3 +1,4 @@
+import {iris,lensLight} from './halation.js'
 import {
   WebGLRenderTarget,DepthTexture,UnsignedIntType,Vector2,Vector3,ShaderMaterial,
   Mesh,PlaneGeometry,Scene,OrthographicCamera,LinearFilter,HalfFloatType,UnsignedByteType
@@ -62,7 +63,7 @@ void main(){
 }
 `
 
-const grade=`
+const grade=lensLight+`
 varying vec2 st;
 uniform sampler2D image,depth,haloA,haloB,haloC,haloD;
 uniform vec2 resolution;
@@ -81,8 +82,8 @@ float grain(vec2 fragCoord){
 }
 vec3 shoulder(vec3 c){
   // Preserve painted whites while compressing the hot glints.
-  vec3 hot=max(vec3(0.),c-.843);
-  return min(c,vec3(.843))+.166*(1.-exp(-hot*6.024));
+  vec3 hot=max(vec3(0.),c-.817);
+  return min(c,vec3(.817))+.185*(1.-1./((1.+hot*2.701)*(1.+hot*2.701)));
 }
 void main(){
   vec2 px=1./resolution;
@@ -122,15 +123,12 @@ void main(){
     c=mix(c,sum/count,smoothstep(.22,1.,centre.a));
   }
 
-  float opacity=hasMist>.5?texture2D(mist,q).a:0.;
   vec3 glow=texture2D(haloA,q).rgb*.26+texture2D(haloB,q).rgb*.259+
             texture2D(haloC,q).rgb*.27+texture2D(haloD,q).rgb*.27;
   c+=glow*vec3(.197,.179,.155)*mix(1.,2.11,stars);
   if(sunlight.z>0.){
-    vec2 p=(q-sunlight.xy)*vec2(1./screenRatio,1.);
-    float dist2=dot(p,p);
-    float sunShine=(1.-opacity*.83)*exp(-dist2*4.2)*sunlight.z*(1.-.59*stars);
-    c+=sunColor*(.135*sunShine+.061*exp(-p.y*p.y*1900.)*sunShine);
+    vec2 aspect=vec2(1./screenRatio,1.);
+    c+=optics((q-.5)*aspect,(sunlight.xy-.5)*aspect,sunColor)*sunlight.z;
   }
   // Print response, cool shadows and gently warmed highlights.
   float L=luma(c);
@@ -174,6 +172,12 @@ export function film(renderer,uniforms,pip,atmosphere,effects,{samples=4,hdr=tru
     sunlight:{value:new Vector3()},sunColor:uniforms.sunColor,stars:uniforms.stars,strength:{value:0},
     shutter:{value:0},roll:{value:0},disableBlur:{value:0}
   }
+  const diskSize={value:new Vector2()}
+  const transmittance=new WebGLRenderTarget(1,1,{depthBuffer:false})
+  const transmission=fullPlane(iris,{...atmosphere.uniforms,
+    depth:params.depth,sunlight:params.sunlight,diskSize})
+  params.solarMask={value:transmittance.texture}
+  params.solarDisc=uniforms.solarDisc
   const post=fullPlane(grade,params,{TAPS:taps})
   function resize(w,h){
     main.setSize(w,h)
@@ -226,14 +230,24 @@ export function film(renderer,uniforms,pip,atmosphere,effects,{samples=4,hdr=tru
     const alignment=cam.getWorldDirection(direction).dot(uniforms.sun.value)
     params.sunlight.value.copy(cam.position).addScaledVector(uniforms.sun.value,415)
       .project(cam).multiplyScalar(.5).addScalar(.5)
-    params.sunlight.value.z=Math.max(0,alignment)
+    const sx=cam.projectionMatrix.elements[0],sy=cam.projectionMatrix.elements[5]
+    const radius=uniforms.solarDisc.value.x
+    const screen=params.sunlight.value
+    const angular=radius*.5/Math.max(.21,alignment*alignment)
+    diskSize.value.set(angular*sx,angular*sy)
+    const inside=Math.abs(screen.x-.5)<.5+angular*sx&&Math.abs(screen.y-.5)<.5+angular*sy
+    screen.z=inside&&uniforms.solarDisc.value.y>.001?Math.max(0,alignment):0
+    if(screen.z>0){
+      renderer.setRenderTarget(transmittance)
+      renderer.render(transmission,camera)
+    }
     renderer.setRenderTarget(dest)
     renderer.render(post,camera)
   }
   function dispose(){
     atmosphere.dispose()
-    for(const rt of [main,exposed,...glow])rt.dispose()
-    for(const s of [post,k,develop])s.children.forEach(o=>{o.material.dispose();o.geometry.dispose()})
+    for(const rt of [main,exposed,transmittance,...glow])rt.dispose()
+    for(const s of [post,k,develop,transmission])s.children.forEach(o=>{o.material.dispose();o.geometry.dispose()})
   }
   return {resize,draw,dispose}
 }

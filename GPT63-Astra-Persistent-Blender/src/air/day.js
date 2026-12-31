@@ -1,3 +1,4 @@
+import {firstLight} from './sunrise.js'
 import {distantWaves} from './glitter.js'
 import {moonCentre} from './luna.js'
 import {aimSky} from './domes.js'
@@ -19,10 +20,10 @@ const climate=[
 const names=['sun','high','low','horizon','sunColor','cloudShade','cloudLight',
   'deep','lagoon','haze','stars','rangeFog']
 export function climateClock(rail,light,texture){
-  const u={...light,windSea:{value:distantWaves()},seconds:{value:0},weather:{value:texture},eyeCloud:{value:0}}
+  const u={...light,solarDisc:{value:new Vector3()},windSea:{value:distantWaves()},seconds:{value:0},weather:{value:texture},eyeCloud:{value:0}}
   names.forEach((key,i)=>{if(!u[key])u[key]={value:i<10?new Vector3():0}})
+  const warm=rgb(0xffae54),rim=rgb(0xffddab),indigo=rgb(0x565386)
   const C=climate
-  const sun=new Vector3()
   const keys=[[0,0],[.77,0],[1.08,1],[1.72,1],[2.14,2],[2.76,2],[3.15,3],[3.67,3],[4,4],[4.84,4],[5.19,5],[5.51,5],[5.90,0],[6,0]]
   function update(s,t){
     s=wrap(s,rail.length)
@@ -36,6 +37,14 @@ export function climateClock(rail,light,texture){
       else uniform.value=A+(B-A)*w
     }
     u.sun.value.normalize()
+    firstLight(s,u.sun.value,u.solarDisc.value,u.stars.value)
+    const dawn=u.solarDisc.value.z
+    u.stars.value*=1-.598*dawn
+    if(dawn>0){
+      u.sunColor.value.lerp(warm,dawn*.671)
+      u.cloudLight.value.lerp(rim,dawn*.463)
+      u.cloudShade.value.lerp(indigo,dawn*.327)
+    }
     u.seconds.value=t
     const golden=clamp((d-1.48)/1.08)*(1-clamp((d-5.41)/.438))
     const blue=u.stars.value

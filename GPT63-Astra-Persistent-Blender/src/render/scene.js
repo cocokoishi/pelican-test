@@ -76,7 +76,7 @@ export async function createScene(canvas,rail,renderOptions={}){
   const [cloud,stars]=await Promise.all([clouds(u),cosmos(u)])
   const curtains=polarLights(u)
   const shower=meteors(u)
-  const vapour=await atmosphere(u,cloud.list,rail,ports)
+  const vapour=await atmosphere(u,cloud.list,rail,ports,renderer.extensions.has('EXT_color_buffer_float'))
   const lamp=headlamp(u)
   effects.add(signals,squad.trails,pod.spray,lamp.group)
   const print=film(renderer,u,pip,vapour,effects,renderOptions)

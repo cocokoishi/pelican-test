@@ -1,3 +1,4 @@
+import {corona} from './sunrise.js'
 import {stellar} from './cosmos.js'
 import {moon} from './luna.js'
 import {horizonSea} from './ocean-horizon.js'
@@ -13,7 +14,7 @@ void main(){
   gl_Position=vec4(position.xy,1.,1.);
 }
 `
-const fragmentShader=air+domes+horizonSea+stellar+moon+`
+const fragmentShader=air+domes+horizonSea+stellar+moon+corona+`
 varying vec3 vRay;
 vec3 vault(vec3 d){
   float h=max(d.y,0.);
@@ -28,14 +29,12 @@ vec3 vault(vec3 d){
   sky=mix(sky,gradient,.245+.091*stars);
   sky=mix(horizon,sky,1.-exp(-h*17.5));
   float night=smoothstep(.196,.941,stars);
-  float disc=.014;
   if(night>.0001){
     vec3 blue=mix(horizon,vec3(.016,.039,.111),smoothstep(.0,.47,h));
     vec3 sidereal=mix(blue,sky,.173);
     sidereal+=galaxy(d)*smoothstep(.013,.234,h);
     sky=mix(sky,sidereal,night);
   }
-  float radius=length(sun-d);
   float halo=.22*exp(-q*4.8)+.26*exp(-q*27.)+.39*exp(-q*162.);
   sky+=sunColor*halo*mix(.241,.188,stars);
   sky=satellite(d,sky,night);
@@ -48,9 +47,7 @@ vec3 vault(vec3 d){
     cirrus+=smoothstep(.54,.84,texture2D(weather,uv*5.+.027*w).g)*.13;
     sky=mix(sky,cloudLight,cirrus*smoothstep(.016,.29,h)*(.31-.23*stars));
   }
-  vec3 disk=vec3(1.39,1.31,1.17);
-  float solar=(1.-smoothstep(.183,.48,stars))*(1.-smoothstep(disc*.97,disc*1.03,radius));
-  return mix(sky,disk,solar);
+  return sunDisk(d,sky);
 }
 void main(){
   vec3 d=normalize(vRay);

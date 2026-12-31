@@ -1,5 +1,5 @@
 import {
-  Data3DTexture,RepeatWrapping,LinearFilter,WebGLRenderTarget,Vector2,Vector3,Matrix4,
+  Data3DTexture,HalfFloatType,UnsignedByteType,RepeatWrapping,LinearFilter,WebGLRenderTarget,Vector2,Vector3,Matrix4,
   ShaderMaterial,PlaneGeometry,Scene,Mesh,OrthographicCamera
 } from 'three'
 import {weatherGrid,fieldOrigin,fieldExtent} from './weather-grid.js'
@@ -45,6 +45,10 @@ void main(){
 `
 const fragmentShader=air+`
 uniform highp sampler3D formations,erosion;
+uniform highp sampler2DShadow basinMap;
+uniform mat4 lightBasin;
+uniform float sunMaps;
+uniform vec3 solarDisc;
 uniform sampler2D depth;
 uniform vec3 origin,span,eye,secondaryLight,secondaryColor;
 varying vec3 path;
@@ -92,6 +96,7 @@ void main(){
   vec3 drift=seconds*vec3(.258,.0034,-.174);
   float t=7.+seed*5.;
   float trans=1.;
+  float stopAt=min(end,456.);
   vec3 radiance=vec3(.0);
   vec3 hazeColor=hazeAt(ray);
   for(int i=0;i<106;i++){
@@ -129,18 +134,45 @@ void main(){
       float coverage=1.-exp(-.0781*extinction*min(dt,end-t));
       radiance+=trans*c*coverage;
       trans*=1.-coverage;
+      if(trans<.436)stopAt=min(stopAt,t);
     }
     t+=dt;
+  }
+  // Forward-scattered sunlight in the clear air between this camera
+  // and the first opaque layer. A sample behind a mountain, ship or
+  // dense bank of cloud contributes very little to the visible shaft.
+  float strength=solarDisc.z*solarDisc.y*smoothstep(.49,.914,mu);
+  if(strength>.013&&stopAt>32.){
+    float reach=stopAt-11.;
+    float z=(.29+seed*.714)/19.;
+    float airLight=0.;
+    for(int j=0;j<19;j++){
+      float s=11.+reach*z;
+      vec3 p=eye+s*ray;
+      float shadow=1.;
+      vec3 obs=(lightBasin*vec4(p,1.)).xyz*.5+.5;
+      if(sunMaps>.5&&max(abs(obs.x-.5),abs(obs.y-.5))<.499){
+        shadow=texture(basinMap,obs-vec3(0.,0.,.00032));
+      }
+      float a=column(p+sun*27.,drift);
+      float b=column(p+sun*82.,drift);
+      float c=column(p+sun*155.,drift);
+      float transmission=exp2(-3.1*(.66*a+.931*b+c));
+      airLight+=transmission*shadow*exp2(-s*.0031);
+      z+=1./19.;
+    }
+    float gleam=.241+.681*exp(-13.*max(0.,1.-mu));
+    radiance+=sunColor*(strength*airLight*gleam*reach*.0000356);
   }
   gl_FragColor=vec4(radiance,1.-trans);
 }
 `
 
-export async function atmosphere(u,list,rail,places){
+export async function atmosphere(u,list,rail,places,hdr=false){
   const params={...u,formations:{value:weatherGrid(list,rail,places)},erosion:{value:await erosionMap()},
     depth:{value:null},tanFov:{value:new Vector2()},aim:{value:new Matrix4()},
     origin:{value:fieldOrigin},span:{value:fieldExtent},eye:{value:new Vector3()}}
-  const rt=new WebGLRenderTarget(4,4,{depthBuffer:false,minFilter:LinearFilter,magFilter:LinearFilter})
+  const rt=new WebGLRenderTarget(4,4,{type:hdr?HalfFloatType:UnsignedByteType,depthBuffer:false,minFilter:LinearFilter,magFilter:LinearFilter})
   const plane=new Mesh(new PlaneGeometry(2,2),new ShaderMaterial({
     uniforms:params,vertexShader,fragmentShader,depthTest:false,depthWrite:false
   }))

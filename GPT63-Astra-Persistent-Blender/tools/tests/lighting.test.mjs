@@ -92,3 +92,24 @@ test('night flight cameras stay clear of the lanterns on a coast or a sprint',as
     assert.ok(gap>1.5,'lens gap '+gap)
   }
 })
+
+test('sunrise has a single continuous path independent of orbit, zoom and heading',async()=>{
+  const {firstLight}=await import('../../src/air/sunrise.js')
+  const sun=new Vector3(),disc=new Vector3()
+  const moon=new Vector3(-.52,.27,-.64).normalize()
+  const view=moon.clone()
+  for(let s=4511;s<=5686;s+=.2){
+    sun.copy(moon)
+    firstLight(s,sun,disc,.54)
+    assert.ok(Math.abs(sun.length()-1)<1.e-7)
+    assert.ok(sun.angleTo(view)<.008)
+    assert.ok(sun.y>0&&disc.x>0&&disc.x<.043)
+    assert.ok(disc.y>=0&&disc.y<=1&&disc.z>=0&&disc.z<=1)
+    if(s>4870&&s<5230)assert.ok(disc.y===1&&disc.z===1)
+    view.copy(sun)
+  }
+  firstLight(0,sun,disc,0)
+  assert.deepEqual(disc.toArray(),[.014,1,0])
+  firstLight(3950,sun,disc,1)
+  assert.deepEqual(disc.toArray(),[.014,0,0])
+})
