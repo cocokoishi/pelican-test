@@ -13,6 +13,30 @@ vec2 inks(vec2 coord,float row) {
   vec2 uv=vec2(coord.x,(3.-row+coord.y)*.25);
   return texture(inkSheet,uv).rg*gate;
 }
+// Engrave two alternating punches around the spun brass dome. Radius is
+// the projected radius on the bell, not the arc length of its profile.
+vec3 handbell(vec3 rest,vec3 P,inout vec3 N,float footprint,out float rough){
+  vec2 p=(rest.xz-vec2(.638,.147))/.052;
+  float r=length(p);
+  float ring=abs(r-.592);
+  float arc=atan(p.y,p.x)*1.27323954;
+  float cell=floor(arc+.5);
+  float turn=arc-cell;
+  vec2 k=vec2(turn+.5,(r-.358)/.464);
+  vec2 a=inks(vec2((mod(cell,2.)+k.x)*.125,k.y),3.);
+  float crisp=1.-smoothstep(.00094,.0031,footprint);
+  float stamp=sat(a.x+.514*a.y)*(1.-smoothstep(.196,.234,ring));
+  float rim=1.-smoothstep(.004,.016,abs(ring-.262));
+  float lines=sin(r*561.)*(1.-smoothstep(.00019,.00042,footprint));
+  float cut=crisp*sat(stamp+.74*rim);
+  float oxide=noise(rest*99.)*.563+noise(rest*288.)*.437;
+  vec3 base=mix(vec3(.791,.431,.129),vec3(1.,.828,.478),oxide);
+  base*=1.-.478*cut+.016*lines;
+  float h=-.00023*cut+.000093*oxide+.000006*lines;
+  N=emboss(P,N,h,crisp);
+  rough=.159+.13*oxide+.184*cut;
+  return base;
+}
 vec3 lampGlass(vec3 rest,vec3 N,vec3 V,float ao,float shadow){
   vec2 q=(rest.yz-vec2(1.035,0.))/.0693;
   float r=length(q);

@@ -1,3 +1,4 @@
+import {skinPalette,skinTransform} from './palette.js'
 import {headlightUniforms} from '../render/headlamp.js'
 import {flightFeathers} from './remiges.js'
 import {coachwork,loadInk} from './coachwork.js'
@@ -13,15 +14,15 @@ import {shadowUniforms} from '../render/shade.js'
 import {ShaderMaterial,Vector3,Mesh} from 'three'
 import {unpack} from './load.js'
 
-export const articulate=lids+chainSkin+`
+export const articulate=lids+chainSkin+skinTransform+`
 attribute vec4 binding;
-uniform mat4 joints[JOINT_COUNT];
 mat4 pose(){
   #ifndef GROOM
   if(binding.w>=29.&&binding.w<=31.)return cycleLink(uv.x);
   #endif
-  mat4 a=joints[int(binding.x)];
-  mat4 b=joints[int(binding.y)];
+  mat4 a=joint(int(binding.x));
+  if(binding.z<.5)return a;
+  mat4 b=joint(int(binding.y));
   return a+(b-a)*(binding.z/255.);
 }
 `
@@ -87,6 +88,22 @@ void main(){
       N=normalize(N+.016*fine*vis);
       veil=.106+.406*grain.x;
       ao=mix(ao,.74+.26*ao,.369);
+      if(m==2&&rest.x>.218&&rest.y<1.516&&rest.y>1.082){
+        float t=grain.x,w=grain.y*2.-1.;
+        float angle=t-.062*abs(w)+.013*w-.006*sin(7.*t);
+        float q=angle*51.2;
+        float root=noise(rest*20.);
+        float slot=fract(sin(floor(q)*79.547)*521.37);
+        float edge=.708+.261*slot+.116*sin(19.*t);
+        float notch=1.-smoothstep(.009,.076,abs(fract(q)-.48));
+        if(slot>.662&&t>.332&&abs(w)>edge+.182*(1.-notch)&&notch>.38)discard;
+        float sheen=pow(sat(1.-nv),1.49);
+        float lustre=.427+.303*cos(7.*nv+4.*root)+.116*variable;
+        base+=mix(vec3(.04,.086,.096),vec3(.126,.054,.062),lustre)*(.092+.373*sheen);
+        base*=.89+.133*root+.065*sin(1353.*angle)*vis;
+        veil=.221+.187*t;
+        ao=.174+.826*ao;
+      }
       if(rest.y>2.3){
         veil=.827;
         ao=max(.846,ao);
@@ -206,6 +223,10 @@ void main(){
       ao=max(.854,ao);
       rough=.096;
       coat=.417;
+    }else if(m==37){
+      base=handbell(rest,pos,N,lightArea,rough);
+      metal=.946;
+      coat=.223;
     }else if(m==3||m==4||m==16||(m>=29&&m<=31)){
       float d=noise(rest*42.);
       rough=(m==16?.269:.153)+.162*d+.091*fine.z;
@@ -293,9 +314,10 @@ export function studioLight(){
 export async function actor(light=studioLight()){
   const [model,domes,atlas,ink]=await Promise.all([unpack(),loadDomes(),library(),loadInk()])
   Object.assign(light,domes,atlas,ink,{weather:{value:weatherMap()}})
+  light.jointRows=skinPalette(model.palette)
   aimSky(light)
   const material=new ShaderMaterial({
-    uniforms:{joints:{value:model.palette},...light},
+    uniforms:light,
     defines:{JOINT_COUNT:model.palette.length},
     vertexShader,fragmentShader
   })

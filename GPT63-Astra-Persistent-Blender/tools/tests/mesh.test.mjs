@@ -43,7 +43,7 @@ test('steering and frame hardware clear both tyre volumes',async()=>{
   const primary=new Uint32Array(lods[0][0])
   MeshoptDecoder.decodeIndexBuffer(new Uint8Array(primary.buffer),primary.length,4,
     data.subarray(end+1+vertexBytes,end+1+vertexBytes+lods[0][1]))
-  const frameIds=new Set(['root','steer','striker'].map(name=>joints.indexOf(name)))
+  const frameIds=new Set(['root','steer','striker','leverL','leverR','frontJawR','frontJawL','rearJawL','rearJawR'].map(name=>joints.indexOf(name)))
   // The tyres are slightly flattened tori, in their own steering frame.
   // Bound all surfaces recursively. Every point within the triangle is at
   // most its longest edge away from the closest corner.
@@ -64,7 +64,7 @@ test('steering and frame hardware clear both tyre volumes',async()=>{
   }
   const unsteer=new Matrix4(),w=new Vector3()
   for(const turn of [-1,0,1]){
-    rig.animate({angle:turn*.8,turn})
+    rig.animate({angle:turn*.8,turn,pressure:Math.abs(turn)})
     unsteer.copy(bones.steer).invert()
     for(const front of [false,true]){
       const v=new Array(size)

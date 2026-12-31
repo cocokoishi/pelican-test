@@ -1,3 +1,4 @@
+import {controls} from './brake.js'
 import {pinion} from './wing.js'
 import {gear,crankRest} from './transmission.js'
 import {Vector3,Quaternion,Matrix4,Euler} from 'three'
@@ -116,10 +117,11 @@ function streamer(j,bones){
 }
 export function makeRig(bones,light,feathers=null){
   const wings=[pinion('L',bones),pinion('R',bones)]
+  const hands=[controls('L',bones),controls('R',bones)]
   const legs=[leg(1,'R'),leg(-1,'L')]
   const silk=[streamer(0,bones),streamer(1,bones)]
   function animate({time=0,angle=BIND,distance=0,wind=0,turn=0,bank=0,pitch=0,
-                    effort=0,look=0,bell=0,bump=0,open=0,stroke=0,touch=0}={}){
+                    effort=0,look=0,bell=0,brake=false,pressure=brake?1:0,bump=0,open=0,stroke=0,touch=0}={}){
     const t=time
     const cadence=sin(angle*2+.29)
     const lift=.008+.009*cadence+.006*sin(t*4.9)+bump*.012+.018*open*stroke*sin(t*4.16)-touch*.031
@@ -130,7 +132,8 @@ export function makeRig(bones,light,feathers=null){
     bones.steer.makeRotationAxis(rake,yaw)
     tmp.copy(headset).applyMatrix4(bones.steer)
     bones.steer.setPosition(tmp.subVectors(headset,tmp))
-    rotate(bones.striker,hammer,0,0,-.421*bell+.051*bell*sin(34.*t),bones.steer)
+    const strike=(-.421+.051*sin(34.*t))*bell
+    rotate(bones.striker,hammer,0,0,strike,bones.steer)
     if(light?.strike)light.strike.value=bell
     rotate(bones.front,FRONT,0,0,-distance/.46,bones.steer)
     rotate(bones.rear,REAR,0,0,-distance/.46)
@@ -157,8 +160,12 @@ export function makeRig(bones,light,feathers=null){
     }
     for(const l of legs)l.move(bones,angle,Math.max(blink,.17*effort),scanning*2,lift,sway)
     for(const f of silk)f(t,wind,turn,bank)
-    for(const wing of wings)wing.advance(open,t,turn,stroke)
+    for(let i=0;i<2;i++){
+      wings[i].advance(open,t,turn,stroke)
+      hands[i].move(open,pressure,strike,wings[i].beat,wind)
+    }
+    light?.jointRows?.write()
     if(feathers)feathers.pose(wings,open,t)
   }
-  return {animate,legs,wings}
+  return {animate,legs,wings,hands}
 }

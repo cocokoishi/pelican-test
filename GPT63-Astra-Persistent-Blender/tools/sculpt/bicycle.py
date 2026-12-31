@@ -152,12 +152,48 @@ def cockpit():
             hoop(pts[i],.0301,.00127,brown,'leather',axis=pts[i+1]-pts[i-1],n=5,k=18)
         disc(pts[-1],pts[-1]-pts[-2],.032,.014,gold,'brass',n=16)
         disc(pts[-1]-.008*X,X,.021,.004,0x233448,'leather')
-        # Hood and brake lever.
-        oval((.777,1.218,.308*s),(.038,.066,.031),coal,'leather',-.5,n=14,k=8)
-        tube([(.794,1.217,.309*s),(.837,1.176,.309*s),(.855,1.095,.309*s),
-             (.838,1.064,.309*s)],.0095,silver,'chrome',n=7,steps=4,wide=Z,flatten=.78)
-        disc((.80,1.197,.309*s),Z,.012,.061,gold,'brass',n=10)
-        route=[(.775,1.224,.289*s),(.86,1.26,.198*s),(.91,1.15,.129*s),
+        # A ribbed gum hood over the cast lever bracket.
+        z=.309*s
+        hood=[
+            (.712,1.227,z,.019,.021),(.731,1.24,z,.026,.03),
+            (.752,1.239,z,.034,.033),(.772,1.234,z,.041,.032),
+            (.794,1.232,z,.041,.029),(.804,1.225,z,.035,.026),
+            (.811,1.219,z,.019,.019),(.814,1.218,z,.015,.016)]
+        loft('x',hood,0x67402e,'leather',n=26,steps=4,shape=.753)
+        for j in range(8):
+            a=.093+j*.099
+            x,y,q,h,w=spline(hood,a)
+            def ridge(t):
+                return (x+.0037*cos(t),y+(h+.00072)*abs(cos(t))**.753,
+                        z+(-1 if t<0 else 1)*(w+.00072)*abs(sin(t))**.753)
+            tube([ridge((i/13-1)*1.503) for i in range(27)],
+                 .00121,0x825641,'leather',n=6)
+        pivot=V((.8,1.197,z))
+        for sign in [-1,1]:
+            q=V((0,0,sign))
+            tube([(.751,1.224,z+sign*.021),(.774,1.206,z+sign*.023),
+                 (.802,1.197,z+sign*.017)],.011,silver,'chrome',n=12,steps=5,wide=Z,flatten=1.36)
+            disc(pivot+q*.027,Z,.013,.004,steel,'chrome',n=23)
+            disc(pivot+q*.03,Z,.0109,.0035,gold,'brass',n=23)
+            disc(pivot+q*.032,Z,.0079,.003,silver,'chrome',n=18)
+            disc(pivot+q*.03347,Z,.004,.00082,coal,'chrome',n=6)
+        disc(pivot,Z,.0082,.061,gold,'brass',n=16)
+        # Two polished fillets bordering the openings in the blade.
+        joint='lever'+('L' if s<0 else 'R')
+        axis=[pivot,(.822,1.187,z),(.838,1.165,z),(.85,1.131,z),
+              (.853,1.104,z),(.847,1.079,z),(.838,1.062,z)]
+        def at(u):return V(spline(axis,clamp(u)))
+        def width(u):return .0054+.0021*sin(pi*u)**.64
+        for sign in [-1,1]:
+            tube([at(i/40)+Z*sign*width(i/40) for i in range(41)],
+                lambda u:.00504+.0016*(1-smooth(.13,.31,u)),silver,'chrome',
+                n=13,wide=Z,flatten=1.37,bone=joint)
+        tube(axis[:2]+[at(.271)],.0117,silver,'chrome',n=17,steps=6,wide=Z,flatten=.72,bone=joint)
+        for u in [.316,.416,.51,.607,.701,.802,.896,.952]:
+            disc(at(u),Z,.00486,.016,silver,'chrome',n=12,bone=joint)
+        oval(at(.995),(.0087,.009,.0121),silver,'chrome',.59,n=16,k=8,bone=joint)
+        disc(at(.977),Z,.0032,.0217,gold,'brass',n=8,bone=joint)
+        route=[(.776,1.219,.298*s),(.742,1.191,.232*s),(.806,1.176,.163*s),(.869,1.107,.117*s),
            (.79,.996,.074*s),(.58,.98,.075*s)]
         if s<0:
             route+=[(.34,1.015,.054*s),(-.277,1.04,.044*s),(-.431,.938,.079*s)]
@@ -170,11 +206,14 @@ def cockpit():
     hoop((.638,1.244,.147),.026,.0047,gold,'brass',k=27,n=7)
     disc(bell,Y,.051,.016,coal,'paint')
     hoop(bell+Y*.008,.051,.0036,gilt,'brass',axis=Y,k=38,n=6)
-    oval(bell+Y*.01,(.052,.034,.052),gold,'brass',n=30,k=17)
+    oval(bell+Y*.01,(.052,.034,.052),gold,'bell',n=68,k=37)
     for h in [.019,.024]:
         R=.052*sqrt(1-((h-.01)/.034)**2)
         hoop(bell+Y*h,R,.00078,honey,'brass',axis=Y,k=42,n=5)
-    bead(bell+Y*.042,.009,steel,'chrome')
+    hoop(bell+Y*.043,.0102,.0011,0x925326,'brass',axis=Y,n=6,k=33)
+    disc(bell+Y*.044,Y,.0081,.0057,steel,'chrome',n=19)
+    disc(bell+Y*.0467,Y,.0064,.002,silver,'chrome',n=21)
+    disc(bell+Y*.04764,Y,.0037,.00073,coal,'brass',n=6)
     section('Swift • sprung striker','striker')
     rod(bell-.021*Y,bell-.083*X-.018*Y,.0053,steel,'chrome',7)
     rod(bell-.083*X-.018*Y,bell-.081*X+.012*Y,.0041,silver,'chrome',7)
@@ -217,19 +256,22 @@ def cockpit():
         rod(pivot,pivot-.053*tangent,.012,steel,'chrome',9)
         for s in [-1,1]:
             side=Z*s
-            pad=wheel+up*.388+tangent*.026+side*.034
+            pad=wheel+up*.379+tangent*.026+side*.034
             disc(pivot+side*.069,Z,.016,.021,gold,'brass',14)
             disc(pivot+side*.082,Z,.0086,.008,steel,'chrome',6)
+            jaw=('front' if out>0 else 'rear')+'Jaw'+('R' if s>0 else 'L')
             cable=pivot+side*.082+up*.047
             tube([cable,pivot+side*.068,pivot+side*.065-up*.025+tangent*.006,
                   pad+up*.041+side*.022,pad+side*.017],
-                  lambda t:.0088+.0039*sin(pi*t),silver,'chrome',n=9,steps=4,wide=Z,flatten=1.35)
-            disc(pad+side*.007,Z,.014,.023,0x493328,'brass',10)
-            disc(pad+side*.021,Z,.008,.01,0x8e8e86,'chrome',6)
-            rod(pad-side*.004-tangent*.029,pad-side*.004+tangent*.028,.008,coal,'tyre',8)
-            disc(cable,Z,.011,.017,gold,'brass',9)
+                  lambda t:.0088+.0039*sin(pi*t),silver,'chrome',n=9,steps=4,wide=Z,flatten=1.35,bone=jaw)
+            disc(pad+side*.012,Z,.0108,.017,0x493328,'brass',10,bone=jaw)
+            disc(pad+side*.021,Z,.008,.01,0x8e8e86,'chrome',6,bone=jaw)
+            rod(pad-side*.004-tangent*.029,pad-side*.004+tangent*.028,.008,coal,'tyre',8,bone=jaw)
+            disc(cable,Z,.011,.017,gold,'brass',9,bone=jaw)
         bend=pivot+up*.047
-        rod(bend-.082*Z,bend+.082*Z,.0028,steel,'chrome',5)
+        front_jaw='frontJaw' if out>0 else 'rearJaw'
+        rod(bend-.082*Z,bend+.082*Z,.0028,steel,'chrome',5,
+            bone=lambda p,u,v:(front_jaw+'L',front_jaw+'R',u))
         q=bend+Z*(.082*out)
         if out==1:
             controls=[(.591,.979,.105),(.617,1.006,.095),q]

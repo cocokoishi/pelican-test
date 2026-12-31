@@ -6,7 +6,7 @@ export const damp=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-dt*k))
 export function motor(rail){
   const here=frame(),prev=frame(),next=frame()
   const state={s:0,distance:0,time:0,angle:-.47,wind:.13,effort:0,turn:0,
-    pitch:0,bank:0,look:0,bell:0,bump:0,speed:15.8,coast:0,boost:false,brake:false,
+    pitch:0,bank:0,look:0,bell:0,bump:0,speed:15.8,coast:0,boost:false,brake:false,pressure:0,
     paused:false,mild:false,rate:1,watch:0}
   let bellAt=-100
   function soundBell(){
@@ -30,6 +30,8 @@ export function motor(rail){
       state.time=state.s/16.25
       state.angle=-.47-state.distance/(.46*gear)
       state.effort=0
+      state.coast=0
+      state.pressure=0
       state.speed=15.8+Math.max(-rail.at(s,here).x.y,0)*27
       bellAt=-100
     }
@@ -41,6 +43,7 @@ export function motor(rail){
     dt*=a.rate*(a.mild?.54:1)
     const force=a.boost?1:0
     a.effort=damp(a.effort,force,force?3.6:1.9,dt)
+    a.pressure=damp(a.pressure,a.brake?1:0,a.brake?18:14,dt)
     const grade=-here.x.y
     const descent=Math.max(0,grade)
     const wish=(15.8+a.effort*19.6+30.3*descent+Math.min(0,grade)*5.4)

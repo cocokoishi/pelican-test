@@ -370,14 +370,15 @@ def scarf():
                 .0009,poppy,'thread',n=4,bone='silk%d_10'%j)
 
 def arms():
+    import grip
     wing=[
         (-1.159,1.481,.127,.009,.009),(-1.049,1.471,.146,.058,.047),
         (-.879,1.464,.211,.115,.076),(-.681,1.485,.268,.157,.105),
         (-.46,1.531,.309,.187,.126),(-.239,1.574,.33,.204,.127),
         (-.039,1.607,.334,.164,.119),(.12,1.523,.362,.139,.086),
         (.276,1.398,.361,.103,.065),(.422,1.306,.343,.079,.067),
-        (.569,1.272,.315,.051,.053),(.661,1.254,.302,.026,.039),
-        (.689,1.246,.301,.012,.018)]
+        (.569,1.292,.315,.038,.056),(.659,1.296,.302,.018,.048),
+        (.708,1.287,.301,.011,.026)]
     for s,side in [(-1,'L'),(1,'R')]:
         # At rest the upper arm is concealed between the breast and the
         # mantle. During a glide it carries the elbow away from the body.
@@ -444,13 +445,15 @@ def arms():
         for i in range(10):
             t=i/9
             blade(6.03,8.278-.69*t+rng.random()*.45,.13+2.613*t,.002+3.33*t,.302,.029,tint(pearl,snow,rng.random()))
-        # Dark primary tips close around the brake hoods.
-        for j in range(8):
-            t=j/7
-            z=(.23+.148*t)*s
-            feather([(.277,1.362-.026*t,.369*s),(.496,1.328-.043*t,s*(.256+.13*t)),
-              (.65,1.292-.022*t,z),(.73-.028*t,1.254-.019*t,z),(.71-.039*t,1.185+rng.random()*.027,z)],
-              .036-.008*t,lambda p,u,v:tint(0x4f4f50,night,smooth(.26,.94,u)),Z,.437,fold,22,12)
+        # Staggered small coverts lie over the curved roots of the primary vanes.
+        for i in range(8):
+            t=i/7
+            blade(6.447+.11*cos(6*t),8.921+.724*sin(4*t)+.157*cos(11*t),
+                -.762+3.79*t,-.713+3.86*t,.287,.032,
+                tint(0xc2c5ca,pearl,.227+.512*rng.random()))
+        grip.hand(s,side,fold)
+
+
 def solve(s):
     hip=V((-.222,1.282,s*.178))
     ankle=pedal(s)+V((-.082,.105,0))

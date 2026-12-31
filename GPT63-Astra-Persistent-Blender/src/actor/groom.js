@@ -251,7 +251,7 @@ export function groom(model,light,articulate){
     geo.setAttribute('position',new Float32BufferAttribute(positions,3))
     geo.setIndex(indices)
     geo.instanceCount=rows
-    const uniforms={roots:{value:atlas},joints:{value:model.palette},...light}
+    const uniforms={roots:{value:atlas},...light}
     const material=new ShaderMaterial({uniforms,
       defines:{GROOM:1,JOINT_COUNT:model.palette.length,FIBRE_STEPS:segments},
       vertexShader:articulate.replace('attribute vec4 binding;','vec4 binding;')+vertex,

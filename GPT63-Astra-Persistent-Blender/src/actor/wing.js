@@ -19,6 +19,7 @@ export function pinion(side,bones){
   const shoulder=v(),elbow=v(),wrist=v(),tip=v()
   const target=v(),center=v(),point=v(),delta=v(),compression=v()
   const rotation=new Quaternion(),goal=new Quaternion(),tilt=new Quaternion()
+  const uncurl=new Quaternion(),Z=new Vector3(0,0,1)
   function align(matrix,rest,at,pivot,from,to,t){
     rotation.setFromRotationMatrix(rest)
     if(from)goal.setFromUnitVectors(from,to.normalize())
@@ -82,6 +83,12 @@ export function pinion(side,bones){
     center.copy(W).applyMatrix4(bones.steer).sub(delta).multiplyScalar(1-q2).add(wrist)
     target.set(.036,.014+.726*b3+lift+.69*arch,s)
     align(hand,bones.steer,center,W,w,target,q3)
+    // Lift clear of the hood before the elbow draws the wing outboard.
+    // Rotate about the wrist, retaining the common joint on both sides.
+    const rise=ease(.031,.139,open)*(1-ease(.256,.633,open))
+    rotation.multiply(uncurl.setFromAxisAngle(Z,.289*rise))
+    point.copy(W).applyQuaternion(rotation)
+    hand.makeRotationFromQuaternion(rotation).setPosition(point.subVectors(center,point))
     flatten(fore,W,q2*.573)
     tip.copy(K).applyMatrix4(hand)
   }
