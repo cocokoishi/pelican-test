@@ -11,4 +11,4 @@
 - `src/ride` 定义路线、轨道标架和动作。
 - `tools/sculpt` 存放角色和车辆的建模脚本。
 
-Three.js 的授权见 [THREE-LICENSE.txt](THREE-LICENSE.txt)。
+Three.js 的授权见 [THREE-LICENSE.txt](THREE-LICENSE.txt)，meshoptimizer 的授权见 [MESH-LICENSE.md](MESH-LICENSE.md)。
