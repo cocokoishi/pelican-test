@@ -12,7 +12,7 @@ PARTS = OrderedDict()
 JOINTS = ['root']
 MATS = ['paint', 'down', 'feather', 'brass', 'chrome', 'tyre', 'leather', 'velvet',
         'silk', 'beak', 'eye', 'glass', 'light', 'pupil', 'sole', 'thread', 'rim',
-        'pouch','skin','horn','vane','filament','scale','iris','eyelid','seam','web','claw','toescale','link','roller','quicklink','headlamp','tread','gum','transfer','tape','bell']
+        'pouch','skin','horn','vane','filament','scale','iris','eyelid','seam','web','claw','toescale','link','roller','quicklink','headlamp','tread','gum','transfer','tape','bell','badge']
 BONE = 'root'
 GROUP = ''
 DETAIL = 1

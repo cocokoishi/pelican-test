@@ -32,7 +32,7 @@ async function launch(){
   const debug=gl.getExtension('WEBGL_debug_renderer_info')
   const software=!!debug&&/SwiftShader|llvmpipe|software raster/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))
   let dirty=true,mode='high',scale=1,lastScale=0
-  const options={}
+  const options={inspection:lens.input}
   function refresh(){dirty=true}
   function resize(){
     const manual=mode==='high'||stage
@@ -57,7 +57,7 @@ async function launch(){
     const ratio=Math.min(3840/Math.max(innerWidth,innerHeight),Math.sqrt(8.31e6/(innerWidth*innerHeight)))
     view.resize(innerWidth*ratio,innerHeight*ratio)
     try{
-      view.draw(ride.here,a,lens.cam,{lod:0,shadow:2,graded:true,frozen:true})
+      view.draw(ride.here,a,lens.cam,{lod:0,shadow:2,graded:true,frozen:true,inspection:lens.input})
       return download(canvas)
     }finally{resize()}
   }
@@ -96,7 +96,7 @@ async function launch(){
     window.shot=(q={})=>{
       ride.seek(q.s||0)
       lens.reset()
-      Object.assign(lens.input,{mode:0},q.lens||{})
+      Object.assign(lens.input,{mode:0,subject:0},q.lens||{})
       Object.assign(a,q.state||{})
       options.shadow=q.shadow??1;options.graded=q.graded??true;options.lod=q.lod||0
       options.volume=q.volume

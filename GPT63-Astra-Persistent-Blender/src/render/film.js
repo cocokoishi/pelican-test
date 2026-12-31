@@ -73,6 +73,7 @@ uniform float hasMist;
 uniform vec3 sunlight;
 uniform vec3 travel;
 uniform vec3 sunColor;
+uniform float portrait,aperture;
 uniform float focal,focus,strength,shutter,stars,roll,disableBlur;
 float sq(float f){return f*f;}
 float luma(vec3 c){return dot(c,vec3(.235,.676,.089));}
@@ -123,6 +124,34 @@ void main(){
     c=mix(c,sum/count,smoothstep(.22,1.,centre.a));
   }
 
+  // For the still camera, use a second, depth-aware aperture. The
+  // footprint scales with the focus distance. Reject samples which are
+  // in focus or belong to an occluder at a very different depth.
+  if(portrait>0.){
+    float extent=min(30.,resolution.y*aperture);
+    float circle=clamp((1.-portrait/dist)*extent,-extent,extent);
+    float spread=abs(circle);
+    if(spread>.411){
+      vec2 axis=vec2(cos(seed*6.283),sin(seed*6.283));
+      vec3 sum=c*c*.724;
+      float weight=.724;
+      for(int i=0;i<37;i++){
+        float u=(float(i)+seed)/37.;
+        float tap=sqrt(u)*spread;
+        vec2 at=q+axis*px*tap;
+        float dz=texture2D(depth,at).r;
+        float k=(1.-portrait*(1.-dz*(1.-.055/3200.))/.055)*extent;
+        float gate=smoothstep(tap*.511,tap*.977+.01,abs(k));
+        gate*=circle<0.?1.-smoothstep(circle*.51,0.,k):smoothstep(.0,.54,k);
+        vec3 sampleRGB=texture2D(image,at).rgb;
+        float exposure=gate*(1.+.294*min(2.,luma(sampleRGB)));
+        sum+=sampleRGB*sampleRGB*exposure;
+        weight+=exposure;
+        axis=mat2(-.73737,.67549,-.67549,-.73737)*axis;
+      }
+      c=mix(c,sqrt(sum/weight),smoothstep(.411,1.44,spread));
+    }
+  }
   vec3 glow=texture2D(haloA,q).rgb*.26+texture2D(haloB,q).rgb*.259+
             texture2D(haloC,q).rgb*.27+texture2D(haloD,q).rgb*.27;
   c+=glow*vec3(.197,.179,.155)*mix(1.,2.11,stars);
@@ -170,7 +199,7 @@ export function film(renderer,uniforms,pip,atmosphere,effects,{samples=4,hdr=tru
     haloA:{value:glow[0].texture},haloB:{value:glow[1].texture},haloC:{value:glow[2].texture},haloD:{value:glow[3].texture},
     resolution:{value:new Vector2()},focal:{value:1},focus:{value:5},travel:{value:new Vector3()},
     sunlight:{value:new Vector3()},sunColor:uniforms.sunColor,stars:uniforms.stars,strength:{value:0},
-    shutter:{value:0},roll:{value:0},disableBlur:{value:0}
+    portrait:{value:0},aperture:{value:0},shutter:{value:0},roll:{value:0},disableBlur:{value:0}
   }
   const diskSize={value:new Vector2()}
   const transmittance=new WebGLRenderTarget(1,1,{depthBuffer:false})
@@ -225,6 +254,8 @@ export function film(renderer,uniforms,pip,atmosphere,effects,{samples=4,hdr=tru
     params.shutter.value=freeze||state.mild?0:.0039+.0032*wind+.0017*state.effort
     params.roll.value=wind*state.turn*.006
     params.disableBlur.value=freeze?1:0
+    params.portrait.value=cam.userData.detailDistance||0
+    params.aperture.value=cam.userData.aperture||0
     params.travel.value.copy(f.x).transformDirection(cam.matrixWorldInverse).multiplyScalar(state.speed)
     params.travel.value.z*=-1
     const alignment=cam.getWorldDirection(direction).dot(uniforms.sun.value)

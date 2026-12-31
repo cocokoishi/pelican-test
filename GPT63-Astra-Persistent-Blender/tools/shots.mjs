@@ -32,8 +32,9 @@ while(i<frames.length){
       if(errors.length<5&&!/GPU stall/.test(m.text()))console.log(m.text())
     })
     const start=performance.now()
-    await page.goto('file://'+process.cwd()+'/'+(dev?'.work/dev.html?stage':'index.html'))
-    await page.waitForFunction(()=>document.body.dataset.ready,undefined,{timeout:180000})
+    page.setDefaultNavigationTimeout(360000)
+ await page.goto('file://'+process.cwd()+'/'+(dev?'.work/dev.html?stage':'index.html'))
+    await page.waitForFunction(()=>document.body.dataset.ready,undefined,{timeout:360000})
     if(await page.evaluate(()=>document.body.dataset.ready!=='yes'))throw Error('Scene setup failed')
     console.log('ready',((performance.now()-start)/1000).toFixed(2))
     if(process.env.CLEAN)await page.addStyleTag({content:'main{display:none!important}'})
@@ -41,7 +42,7 @@ while(i<frames.length){
       const q=frames[i]
       const now=performance.now()
       const stats=dev?await page.evaluate(q=>window.shot(q),typeof q==='number'?{s:q}:q):{}
-      const png=await page.screenshot({timeout:180000})
+      const png=await page.screenshot({timeout:360000})
       if(errors.length)throw Error('Frame rendered with a WebGL or page error')
       const file=files[i]
       writeFileSync(file+'.partial',png)

@@ -1,3 +1,5 @@
+import {lensUniforms} from '../render/reflector.js'
+import {optics} from './optics.js'
 import scarfPattern from './silk.json' with {type:'json'}
 import {weave} from './weave.js'
 import {skinPalette,skinTransform} from './palette.js'
@@ -65,7 +67,7 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*p;
 }
 `
-const fragmentShader=materialLight+materials+face+coachwork+weave+`
+const fragmentShader=materialLight+materials+face+coachwork+weave+optics+`
 varying vec4 dye;
 varying vec3 norm,pos,rest;
 varying vec2 grain;
@@ -134,6 +136,8 @@ void main(){
       vec3 eyeSkin=pbr(linearize(base),N,V,max(.866,ao),shade,.0,.568,.511,0.);
       lit=mix(lit,eyeSkin,patchMask);
     }
+  }else if(m==11){
+    lit=crownGlass(pos,rest,grain,N,V,ao,shade);
   }else if(m==7||m==8){
     lit=cravat(base,pos,rest,grain,N,V,ao,shade,m==8);
   }else if(m==32){
@@ -253,12 +257,10 @@ void main(){
       if(m==29)rough=.347+.19*fine.y;
       base*=.894+.184*d;
       N=normalize(N+fine*.016);
-    }else if(m==11){
-      base=vec3(.066,.17,.187);
-      rough=.107;
-      coat=.727;
-      metal=.518;
-      ao=max(ao,.776);
+    }else if(m==38){
+      base=flightBadge(rest,N,pos,base,metal);
+      rough=.269;
+      coat=.463;
     }else if(m==33||m==34){
       base=rubber(rest,pos,N,crisp,m,base,rough);
     }else if(m==6||m==5||m==36){
@@ -312,7 +314,6 @@ void main(){
       float accent=pow(sat(dot(sky,normalize(disk+vec3(.164,.0,.107)))),527.);
       lit+=linearize(fillTint)*(.728*catchlight+.194*accent)*ao;
     }
-    if(m==11)lit+=vec3(.039,.122,.154)*(.72-nv*.65);
   }
   lit+=extra(pos,N,linearize(base));
   gl_FragColor=vec4(encode(lit),mask);
@@ -320,7 +321,7 @@ void main(){
 `
 export function studioLight(){
   return {
-    ...shadowUniforms(),...terrainUniforms(),...headlightUniforms(),linkMatrices:driveTexture(),
+    ...lensUniforms(),...shadowUniforms(),...terrainUniforms(),...headlightUniforms(),linkMatrices:driveTexture(),
     sun:{value:new Vector3(.52,.84,.24).normalize()},
     keyTint:{value:new Vector3(1.15,1.089,1.012)},
     fillTint:{value:new Vector3(.72,.8,.93)},

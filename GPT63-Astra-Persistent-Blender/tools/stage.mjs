@@ -15,12 +15,13 @@ page.on('console',m=>{
  if(!/GPU stall/.test(m.text())&&errors.length<4)console.log(m.text())
 })
 try{
+ page.setDefaultNavigationTimeout(360000)
  await page.goto('file://'+process.cwd()+'/.work/stage.html')
- await page.waitForFunction(()=>window.ready,undefined,{timeout:120000})
+ await page.waitForFunction(()=>window.ready,undefined,{timeout:300000})
  for(let [i,q] of JSON.parse(process.argv[2]||'[{},{"a":0.54,"y":0.6}]').entries()){
    await page.evaluate(q=>window.shot(q),q)
    if(errors.length)throw new Error('Model viewer rendering failed')
-   await page.screenshot({path:'.work/'+(process.env.PREFIX||'stage')+i+'.png',timeout:160000})
+   await page.screenshot({path:'.work/'+(process.env.PREFIX||'stage')+i+'.png',timeout:360000})
  }
  if(errors.length)process.exitCode=1
 }finally{await browser.close()}

@@ -89,7 +89,7 @@ export function director(rail){
   }
   const right=new Vector3(),vertical=new Vector3(),back=new Vector3(),delta=new Vector3()
   const front=new Vector3(),cross=new Vector3(),loopZ=new Vector3(0,0,-1)
-  const input={mode:0,yaw:0,elevation:0,zoom:1,hold:false,orbit:0}
+  const input={mode:0,subject:0,yaw:0,elevation:0,zoom:1,hold:false,orbit:0}
   let init=true
   function reset(){
     init=true

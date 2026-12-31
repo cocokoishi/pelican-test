@@ -263,45 +263,6 @@ def eyes():
             tube(row,lambda t:.00026+.00076*sin(t*pi),tint(0xd49167,0xf0c08a,j/3),
                 'skin',n=6,bone='brow'+side)
 
-def goggles():
-    section('Pip • brass flight goggles','head')
-    pts=[]
-    for i in range(59):
-        a=1.01+(TAU-2.02)*i/58
-        pts.append(V((.101+.237*cos(a),2.607+.089*cos(a),.193*sin(a))))
-    tube(pts,.033,0x512b20,'leather',n=14,wide=Y,flatten=.35)
-    for sign in (-1,1):
-        hem=[V((.101+(p.x-.101)*1.026,p.y+sign*.026,p.z*1.025)) for p in pts]
-        tube(hem,.0031,0x865335,'leather',n=6)
-        for i in range(1,len(hem)-2,2):
-            p=hem[i]+V((0,-.004*sign,0))
-            q=hem[i+1]+V((0,-.004*sign,0))
-            a=p.lerp(q,.057);b=p.lerp(q,.899)
-            rod(a,b,.00137,0xe8b674,'thread',5,bevel=0)
-    for s in (-1,1):
-        n=V((.61,.742,.353*s)).normalized()
-        p=V((.206,2.692,.103*s))
-        R=Z.rotation_difference(n).to_matrix()
-        disc(p-.018*n,n,.109,.059,0x3c211c,'leather',36)
-        hoop(p-.036*n,.101,.014,0x623625,'leather',axis=n,k=44,n=9)
-        disc(p+.006*n,n,.097,.042,0xb27b3e,'brass',42)
-        hoop(p+.026*n,.089,.0053,0x271714,'tyre',axis=n,k=52,n=8)
-        oval(p+.021*n,(.085,.085,.027),0x388091,'glass',orient=R,n=40,k=23)
-        hoop(p+.028*n,.095,.004,gilt,'brass',axis=n,k=51,n=8)
-        hoop(p+.017*n,.097,.0029,gold,'brass',axis=n,k=51,n=7)
-        for j in range(10):
-            a=TAU*j/10
-            bead(p+R@V((.098*cos(a),.098*sin(a),.009)),.0041,gilt,'brass',n=7)
-        tab=V((.128,2.645,.193*s))
-        disc(tab,Z,.038,.039,0x673525,'leather',24)
-        disc(tab+Z*.021*s,Z,.022,.008,0xc69148,'brass',20)
-        disc(tab+Z*.026*s,Z,.012,.005,0x93653c,'brass',14)
-        rod(tab+Z*.029*s+Y*.007,tab+Z*.029*s-Y*.007,.0019,coal,'chrome',6)
-        tube([(.093,2.60,s*.209),(.082,2.65,s*.193),(.046,2.642,s*.183),
-             (.059,2.586,s*.201),(.093,2.60,s*.209)],.0041,gold,'brass',n=7,steps=4)
-        rod((.065,2.611,s*.207),(.111,2.621,s*.208),.0039,gilt,'brass',8)
-    tube([(.251,2.679,-.055),(.281,2.708,0),(.251,2.679,.055)],.011,0x834824,'leather',n=11,steps=6)
-
 def arms():
     import grip
     wing=[
@@ -537,7 +498,8 @@ def make():
     plumage()
     bill()
     eyes()
-    goggles()
+    import goggles
+    goggles.make()
     arms()
     legs()
     import cravat

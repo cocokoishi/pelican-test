@@ -1,0 +1,46 @@
+import {Vector3,Matrix4} from 'three'
+import {clamp} from './rail.js'
+
+// Values are expressed in the rest frame of the sculpture. In particular,
+// the camera for the foot follows its pedal instead of the moving shin.
+export const portraits=[
+  {title:'整车'},
+  {title:'鹈鹕',joint:'head',point:[.576,2.416,.026],yaw:.413,tilt:.142,span:1.182,wide:2.097,fov:32,minimum:.976},
+  {title:'飞行镜',joint:'head',point:[.192,2.639,.075],yaw:.88,tilt:.441,span:.478,wide:.664,fov:32,minimum:.381},
+  {title:'眼睛',joint:'head',point:[.226,2.557,.174],yaw:.431,tilt:.078,span:.154,wide:.249,fov:26,minimum:.118},
+  {title:'围巾',joint:'chest',point:[-.074,1.925,.105],yaw:-.309,tilt:.178,span:.464,wide:.805,fov:31,minimum:.361},
+  {title:'翼尖与车铃',joint:'steer',point:[.674,1.265,.191],yaw:.888,tilt:.447,span:.384,wide:.612,fov:34,minimum:.356},
+  {title:'车灯',joint:'steer',point:[.754,1.036,.016],yaw:1.052,tilt:.067,span:.432,wide:.579,fov:33,minimum:.333},
+  {title:'脚蹼',joint:'pedalR',point:[.072,.382,.188],yaw:.593,tilt:.427,span:.382,wide:.597,fov:33,minimum:.29},
+  {title:'传动',joint:'root',point:[-.425,.424,.117],yaw:.181,tilt:.063,span:.818,wide:1.35,fov:29,minimum:.543}
+]
+
+const focus=new Vector3(),offset=new Vector3(),up=new Vector3()
+const frame=new Matrix4()
+export function detailCamera(cam,bones,f,input){
+  const place=portraits[input?.subject||0]
+  cam.userData.detailDistance=0
+  if(!place?.joint)return false
+  const {joint,point,tilt,yaw,span,wide,fov,minimum}=place
+  const az=yaw+clamp(input.yaw||0,-1.254,1.157)
+  const el=clamp(tilt+(input.elevation||0),-.512,1.334)
+  frame.makeRotationFromQuaternion(f.q).setPosition(f.p).multiply(bones[joint])
+  up.set(0,1,0).transformDirection(frame)
+  focus.fromArray(point).applyMatrix4(frame)
+  offset.set(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el))
+  offset.transformDirection(frame)
+  const height=Math.max(span,wide/cam.aspect)
+  const distance=Math.max(minimum,height*(input.zoom||1)/2/Math.tan(fov*Math.PI/360))
+  cam.position.copy(focus).addScaledVector(offset,distance)
+  cam.up.copy(up)
+  // The curved reflective surface or iris is just in front of its pivot.
+  const bias=[0,.034,.112,.016,.064,.016,.065,.01,.034][input.subject]
+  const iris=[0,.0121,.0152,.022,.015,.013,.015,.012,.014][input.subject]
+  cam.userData.detailDistance=Math.max(.076,distance-bias)
+  cam.userData.aperture=clamp(iris/Math.sqrt(input.zoom||1),.006,.029)
+  cam.fov=fov
+  cam.lookAt(focus)
+  cam.updateProjectionMatrix()
+  cam.updateMatrixWorld()
+  return true
+}

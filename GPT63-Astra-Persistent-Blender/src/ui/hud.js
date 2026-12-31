@@ -1,3 +1,4 @@
+import {portraits} from '../ride/closeup.js'
 import {clamp,wrap} from '../ride/rail.js'
 
 export const $=id=>document.getElementById(id)
@@ -48,8 +49,31 @@ export function hud({rail,ride,lens,sound,photo,quality,refresh}){
     refresh()
   }
   let paused=false,scrubbing=false
+  const subject=$('subject')
+  for(const [i,{title}] of portraits.entries())subject.add(new Option(title,i))
+  function detail(index){
+    if(!paused)pause()
+    lens.reset()
+    const slot=(index+portraits.length)%portraits.length
+    lens.input.subject=slot
+    subject.value=String(slot)
+    $('focus-title').textContent=slot?portraits[slot].title:'近看细节'
+    refresh()
+  }
+  function resetDetail(){
+    if(!lens.input.subject)return
+    lens.input.subject=0
+    subject.selectedIndex=0
+    $('focus-title').textContent='近看细节'
+    lens.reset()
+  }
+  $('prev-part').onclick=()=>detail(lens.input.subject-1)
+  $('next-part').onclick=()=>detail(lens.input.subject+1)
+  subject.onchange=()=>{detail(subject.selectedIndex);subject.blur()}
+  $('snap').onclick=shutter
   function pause(){
     paused=!paused
+    if(!paused)resetDetail()
     a.brake=false
     a.boost=false
     sync()
@@ -70,6 +94,7 @@ export function hud({rail,ride,lens,sound,photo,quality,refresh}){
     refresh()
   }
   function view(){
+    resetDetail()
     if(a.mild)setMild(false)
     const input=lens.input
     input.mode=(input.mode+1)%names.length
@@ -123,7 +148,7 @@ export function hud({rail,ride,lens,sound,photo,quality,refresh}){
   })
   $('save').onclick=shutter
   $('hide').onclick=()=>{$('options').close();toggleOverlay()}
-  $('reset').onclick=()=>{$('options').close();go(0);paused=false;sync()}
+  $('reset').onclick=()=>{$('options').close();resetDetail();go(0);paused=false;sync()}
   $('stable').onchange=e=>setMild(e.target.checked)
   $('quality').onchange=e=>{
     const value=e.target.value
@@ -235,11 +260,12 @@ export function hud({rail,ride,lens,sound,photo,quality,refresh}){
     input.hold=true
     if(touches.size>1){
       const size=gap()
-      input.zoom=clamp(input.zoom*pinch/size,.57,2.33)
+      input.zoom=clamp(input.zoom*pinch/size,input.subject?.264:.57,2.33)
       pinch=size
     }else{
       input.yaw=wrap(input.yaw-(p.x-old.x)*.0072+Math.PI,Math.PI*2)-Math.PI
-      input.elevation=clamp(input.elevation+(p.y-old.y)*.0047,-.38,1.23)
+      input.elevation=clamp(input.elevation+(p.y-old.y)*.0047,input.subject?-.891:-.38,1.23)
+      if(input.subject)input.yaw=clamp(input.yaw,-1.254,1.157)
     }
     input.orbit=3.1
     refresh()
@@ -263,7 +289,7 @@ export function hud({rail,ride,lens,sound,photo,quality,refresh}){
     el.oncontextmenu=e=>e.preventDefault()
     el.onwheel=e=>{
       e.preventDefault()
-      input.zoom=clamp(input.zoom*Math.exp(e.deltaY*.001),.57,2.33)
+      input.zoom=clamp(input.zoom*Math.exp(e.deltaY*.001),input.subject?.264:.57,2.33)
       input.orbit=2.4;refresh()
     }
   }
@@ -280,11 +306,11 @@ export function hud({rail,ride,lens,sound,photo,quality,refresh}){
     const b=e.target.closest('button')
     if(b&&b.closest('main'))b.blur()
   })
-  const keys={KeyB:ring,KeyC:view,KeyP:pause,Escape:pause,KeyF:fullscreen,
+  const keys={KeyZ:()=>detail(lens.input.subject+1),KeyB:ring,KeyC:view,KeyP:pause,Escape:pause,KeyF:fullscreen,
     KeyR:()=>go(0),KeyM:()=>setMild(!a.mild),KeyH:toggleOverlay,KeyK:shutter,
     KeyA:()=>sound.enable(!sound.enabled),KeyG:()=>modal('options')}
   addEventListener('keydown',e=>{
-    if(e.altKey||e.metaKey||e.ctrlKey||$('options').open||$('atlas').open)return
+    if(e.target===subject||e.altKey||e.metaKey||e.ctrlKey||$('options').open||$('atlas').open)return
     if(e.code==='Space'&&e.target.tagName==='BUTTON'&&e.target!==boost)return
     if(e.code==='Space'||e.code==='ArrowUp'){
       e.preventDefault()

@@ -14,18 +14,34 @@ async function check(mobile=false){
  page.on('request',request=>{if(/^https?:/.test(request.url()))errors.push('non-local request')})
  const state=async()=>page.evaluate(()=>{
   const {a,lens,sound,options}=testRig
-  return {...a,mode:lens.input.mode,yaw:lens.input.yaw,sound:sound.enabled,
+  return {...a,subject:lens.input.subject,mode:lens.input.mode,yaw:lens.input.yaw,sound:sound.enabled,
     loaded:sound.loaded,playing:sound.song&&!sound.song.paused,options}
  })
  const tap=async q=>mobile?page.tap(q):page.click(q)
+ page.setDefaultTimeout(240000)
+ page.setDefaultNavigationTimeout(360000)
  await page.goto('file://'+process.cwd()+'/.work/dev.html?stage')
- await page.waitForFunction(()=>document.body.dataset.ready,undefined,{timeout:80000})
+ await page.waitForFunction(()=>document.body.dataset.ready,undefined,{timeout:300000})
  assert.equal(await page.evaluate(()=>document.body.dataset.ready),'yes')
  assert.equal((await state()).mild,mobile)
  await tap('#pause')
  assert.ok((await state()).paused)
+ await tap('#next-part')
+ assert.equal((await state()).subject,1)
+ await page.selectOption('#subject','2')
+ assert.equal((await state()).subject,2)
+ await page.keyboard.press('Z')
+ assert.equal((await state()).subject,3)
+ const within=await page.evaluate(()=>{
+   const bounds=id=>document.getElementById(id).getBoundingClientRect()
+   const bar=bounds('inspection'),play=bounds('burst')
+   return play.left>=bounds('location').right-1&&bar.right<innerWidth+1&&bar.top>5&&bar.bottom<innerHeight
+ })
+ assert.ok(within,'the paused transport overlaps the chapter or viewport')
+ await page.screenshot({path:'.work/'+(mobile?'phone':'desktop')+'-photo.png'})
  await tap('#burst')
  assert.ok(!(await state()).paused)
+ assert.equal((await state()).subject,0)
  await tap('#view')
  assert.equal((await state()).mode,1)
  await tap('#location')

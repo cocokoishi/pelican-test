@@ -43,8 +43,9 @@ vec3 orbitalSkin(vec3 p,out float wrinkle){
   float crinkle=noise(p*101.)+.37*noise(p*214.);
   vec3 q=vec3(uv.x+.173*uv.y,uv.y-.32*uv.x,uv.z);
   float j=noise(q*vec3(467.,133.,318.));
-  float line=1.-smoothstep(.0,.114,abs(j+.293*(crinkle-.687)-.483));
-  wrinkle=.138*(j-.5)-.094*line+.141*(noise(p*383.)-.5);
+  float grain=noise(p*618.);
+  float line=1.-smoothstep(.0,.114,abs(j+.293*(crinkle-.687)-.483+.093*(grain-.45)));
+  wrinkle=.123*(j-.5)-.039*line+.091*(noise(p*383.)-.5)+.052*(grain-.5);
   float rose=1.-smoothstep(.034,.084,r+.029*(crinkle-.813));
   vec3 color=mix(vec3(.954,.728,.447),vec3(.881,.516,.451),rose*.863);
   color=mix(color,vec3(.946,.788,.584),sat(.34+.23*crinkle));

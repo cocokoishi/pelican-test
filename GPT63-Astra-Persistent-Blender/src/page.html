@@ -82,9 +82,19 @@
         <span class="eyebrow"><span id="chapter">01</span><i></i><span id="roman">PORT CIELO</span></span>
         <span class="place-row"><span id="place">云上港</span><svg><use href="#ic-next"/></svg></span>
       </button>
-      <button id="burst" type="button" aria-keyshortcuts="Space" aria-label="按住加速">
+      <div class="transport">
+        <button id="burst" type="button" aria-keyshortcuts="Space" aria-label="按住加速">
         <svg viewBox="0 0 32 22"><use href="#ic-fast"/></svg><span>按住加速</span><kbd>空格</kbd>
       </button>
+        <div id="inspection" role="group" aria-label="暂停特写">
+          <button type="button" id="prev-part" aria-label="上一个特写"><svg><use href="#ic-next"/></svg></button>
+          <label class="subject">
+            <span id="focus-title">近看细节</span><select id="subject" aria-label="特写机位"></select>
+          </label>
+          <button type="button" id="next-part" aria-label="下一个特写" aria-keyshortcuts="Z"><svg><use href="#ic-next"/></svg></button>
+          <button type="button" id="snap" aria-label="保存无界面照片" aria-keyshortcuts="K"><svg><use href="#ic-camera"/></svg></button>
+        </div>
+      </div>
       <div class="velocity" aria-label="速度"><div><span id="speed">57</span><span class="unit">KM/H</span></div>
         <div class="meter"><div id="revs"></div></div>
       </div>
@@ -115,6 +125,7 @@
     <div><dt>加速</dt><dd>空格</dd></div><div><dt>减速</dt><dd>↓</dd></div>
     <div><dt>切换镜头</dt><dd>C</dd></div><div><dt>减弱动效</dt><dd>M</dd></div>
     <div><dt>暂停</dt><dd>P</dd></div><div><dt>选择路段</dt><dd>1 – 6</dd></div>
+    <div><dt>切换特写</dt><dd>Z</dd></div><div><dt>车铃</dt><dd>B</dd></div>
     <div><dt>隐藏界面</dt><dd>H</dd></div><div><dt>存照片</dt><dd>K</dd></div>
   </dl>
 </dialog>

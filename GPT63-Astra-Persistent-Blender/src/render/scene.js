@@ -1,3 +1,5 @@
+import {detailCamera} from '../ride/closeup.js'
+import {reflector} from './reflector.js'
 import {glazing} from '../world/glasshouse.js'
 import {conservatory} from '../world/wintergarden.js'
 import {airMail} from '../world/squadron.js'
@@ -84,18 +86,20 @@ export async function createScene(canvas,rail,renderOptions={}){
   effects.add(signals,squad.trails,surf.spray,pod.spray,lamp.group)
   const print=film(renderer,u,pip,vapour,effects,renderOptions)
   scene.add(work.group,windows,squad.group,surf.group,pod.group,falls,well.group,sea.mesh,pip.mesh,deck.mesh,cloud.mesh,stars,curtains,shower.mesh,lanterns.group,sky(u))
+  const glass=reflector(renderer,pip,scene,work,cloud,sea)
   renderer.info.autoReset=false
   function resize(w,h){
     renderer.setSize(Math.round(w),Math.round(h),false)
     print.resize(canvas.width,canvas.height)
   }
-  function draw(f,a,cam,{lod=0,shadow=1,graded=true,volume=shadow>1&&graded,frozen=a.paused}={}){
+  function draw(f,a,cam,{lod=0,shadow=1,graded=true,volume=shadow>1&&graded,frozen=a.paused,inspection=null}={}){
     clock.update(a.s,a.time)
     stars.visible=u.stars.value>.046
     shower.update(a.s)
     lanterns.update(cam,a)
     curtains.visible=u.stars.value>.442
     rig.animate(a)
+    detailCamera(cam,pip.bone,f,inspection)
     lamp.update(f,pip.bone.steer,graded)
     pip.mesh.position.copy(f.p)
     pip.mesh.quaternion.copy(f.q)
@@ -110,6 +114,7 @@ export async function createScene(canvas,rail,renderOptions={}){
     cast(renderer,f,shadow)
     sunlight(renderer,f,a,shadow)
     sea.update(renderer,cam,scene,work,cloud,a,graded,pip)
+    glass.update(cam,a,graded&&lod===0,canvas.height)
     work.update(cam,a.s,a.time)
     cloud.update(cam,volume)
     print.draw(scene,cam,a,f,graded,frozen,volume)
