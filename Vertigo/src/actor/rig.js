@@ -51,7 +51,7 @@ function leg(s,side){
     align(bones['shin'+side],knee,ankle,b,c)
     rotate(bones['wrist'+side],SADDLE,0,0,0,null,sway*.013,lift*.25,s*.009*sway)
     const lid=bones['eye'+side],iris=bones['iris'+side]
-    lid.makeScale(1,1-.982*blink,1).setPosition(0,eye.y*.982*blink,0)
+    lid.makeTranslation(-.008*blink,0,-.008*s*blink)
     iris.makeTranslation(.005*look*s,.004*sin(4*look),-.004*look)
     iris.premultiply(lid).premultiply(bones.head)
     lid.premultiply(bones.head)
@@ -92,7 +92,7 @@ function streamer(j,bones){
     }
   }
 }
-export function makeRig(bones){
+export function makeRig(bones,light){
   const legs=[leg(1,'R'),leg(-1,'L')]
   const silk=[streamer(0,bones),streamer(1,bones)]
   function animate({time=0,angle=BIND,distance=0,wind=0,turn=0,bank=0,pitch=0,
@@ -119,6 +119,7 @@ export function makeRig(bones){
       .016+wind*.10+(.052+.067*wind)*sin(t*10.3)+.033*sin(t*17.31),bones.head)
     const phase=wrap(t+.23,8.71)
     const blink=Math.max(...[2.47,5.72,6.037].map(n=>1-ease(.023,.116,Math.abs(phase-n))))
+    if(light)light.blink.value=Math.max(blink,.24*effort)
     for(const l of legs)l.move(bones,angle,Math.max(blink,.17*effort),scanning*2,lift,sway)
     for(const f of silk)f(t,wind,turn,bank)
   }

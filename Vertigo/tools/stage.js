@@ -10,7 +10,7 @@ async function main(){
   document.body.append(renderer.domElement)
   const rider=await actor()
   scene.add(rider.mesh)
-  const rig=makeRig(rider.bone)
+  const rig=makeRig(rider.bone,rider.light)
   const focus=new T.Vector3(0,1.38,0)
   window.shot=({a=0,y=0,d=7,f=26,x=0,h=1.38,...state}={})=>{
     rig.animate(state)

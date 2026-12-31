@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <vector>
 #include <cstdio>
+#include <string>
 #include <cstdlib>
 #include <webp/encode.h>
 using std::min;
@@ -48,7 +49,7 @@ float smin(float a,float b,float k){
   float h=max(k-fabsf(a-b),0.f);
   return min(a,b)-h*h*.25f/k;
 }
-float sampleCloud(float x,float y,float z) {
+float sampleCloud(float x,float y,float z,const vector<bubble> &local) {
   float a=x+1.7f,b=y+.6f,c=z+3.1f;
   float m=n(a*2.2f,b*2.2f,c*2.2f);
   float h=n(b*2.2f,a*2.2f,c*2.2f);
@@ -57,7 +58,7 @@ float sampleCloud(float x,float y,float z) {
   float v=y+.081f*h+.029f*n(8*b,8*c,8*a);
   float w=z+.086f*l+.031f*n(8*c,8*a,8*b);
   float d=2.f;
-  for (auto &p:lobes) {
+  for (auto &p:local) {
     float dx=fabsf(u-p.x),dy=fabsf(v-p.y);
     if(dx>p.r+.16f || dy>p.r+.16f) continue;
     d=smin(d,sqrtf(dx*dx+dy*dy+sq(w-p.z))-p.r,.063f);
@@ -135,7 +136,29 @@ int main(int argc,char **argv){
   // camera ray after finishing each horizontal slice. Memory stays O(W²).
   vector<float> a(area),b(area),c(area),aa(area),bb(area),cc(area);
   vector<byte> out(W*H*4),proof(W*H*4);
-  for(int y=H-1;y>=0;y--){
+  // A long CPU bake may be interrupted. Resume only the same seed and size.
+  const std::string file=std::string(argv[3])+"."+std::to_string(W)+"-"+std::to_string(seed)+".partial";
+  int startY=H-1;
+  if(FILE *f=fopen(file.c_str(),"rb")){
+    bool ok=fread(&startY,sizeof(int),1,f)==1;
+    for(auto &field:{&a,&b,&c}) ok&=fread(field->data(),4,area,f)==size_t(area);
+    for(auto &img:{&out,&proof}) ok&=fread(img->data(),4,W*H,f)==size_t(W*H);
+    fclose(f);
+    if(!ok || startY<0 || startY>=H) return 2;
+    printf("resuming at layer %d\n",startY);fflush(stdout);
+  }
+  // Conservative 32³ brick broad phase. Keep lobe order for smooth union.
+  int nx=(W+31)/32,nz=(D+31)/32,ny=(H+31)/32;
+  vector<vector<bubble>> grid(nx*ny*nz);
+  for(int k=0;k<nz;k++)for(int j=0;j<ny;j++)for(int i=0;i<nx;i++){
+    float px=(i*32+16-W/2)*step,py=(j*32+16)*step-.23f,pz=(k*32+16-D/2)*step;
+    for(auto &l:lobes){
+      float delta=sq(max(0.f,fabsf(px-l.x)-16*step-.14f))+
+        sq(max(0.f,fabsf(py-l.y)-16*step-.12f))+sq(max(0.f,fabsf(pz-l.z)-16*step-.12f));
+      if(delta<sq(l.r+.17f)) grid[i+nx*(j+ny*k)].push_back(l);
+    }
+  }
+  for(int y=startY;y>=0;y--){
     float height=step*y-.23f;
     auto bilinear=[W](const vector<float>&v,int i,float fx,float fz){
       return mix(mix(v[i],v[i+1],fx),mix(v[i+W],v[i+W+1],fx),fz);
@@ -143,7 +166,8 @@ int main(int argc,char **argv){
     #pragma omp parallel for schedule(static)
     for(int z=2;z<D-2;z++)for(int x=2;x<W-2;x++){
       int i=x+z*W;
-      float r=sampleCloud((x-W/2)*step,height,(z-D/2)*step);
+      const auto &local=grid[(x>>5)+nx*((y>>5)+ny*(z>>5))];
+      float r=local.empty()?0:sampleCloud((x-W/2)*step,height,(z-D/2)*step,local);
       float optical=r*step*54.f;
       aa[i]=bilinear(a,i-2,.78f,.61f)+optical*1.69f;
       bb[i]=bilinear(b,i+1-W,.23f,.18f)+optical*1.78f;
@@ -176,6 +200,17 @@ int main(int argc,char **argv){
       proof[k+3]=255;
     }
     a.swap(aa);b.swap(bb);c.swap(cc);
+    if(y>0 && (y%64)==0){
+      std::string partial=file+".tmp";
+      FILE *f=fopen(partial.c_str(),"wb");
+      int cursor=y-1;
+      if(!f) return 3;
+      bool ok=fwrite(&cursor,sizeof(int),1,f)==1;
+      for(auto &field:{&a,&b,&c}) ok&=fwrite(field->data(),4,area,f)==size_t(area);
+      for(auto &img:{&out,&proof}) ok&=fwrite(img->data(),4,W*H,f)==size_t(W*H);
+      if(fclose(f)||!ok||rename(partial.c_str(),file.c_str())) return 4;
+      printf("%d: %d of %d layers remaining\n",seed,y,H);fflush(stdout);
+    }
   }
   int border=0;
   for(int i=0;i<W*H;i++)
@@ -184,4 +219,5 @@ int main(int argc,char **argv){
   printf("border coverage max %d\n",border);
   save(out,W,H,argv[3],93);
   if(argc>4)save(proof,W,H,argv[4],90);
+  remove(file.c_str());
 }

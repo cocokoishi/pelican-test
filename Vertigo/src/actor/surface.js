@@ -43,7 +43,7 @@ uniform vec3 keyTint;
 uniform vec3 fillTint;
 uniform vec3 bounceTint;
 uniform vec3 zenithTint;
-uniform float lamp;
+uniform float lamp,blink;
 float sat(float t){return clamp(t,0.,1.);}
 float sq(float a){return a*a;}
 float noise(vec3 p){
@@ -79,6 +79,20 @@ void main(){
   float facing=sat(dot(V,L)*-.5+.5);
   float rim=pow(1.-nv,2.8)*(.22+.93*facing);
   vec3 fluff=vec3(0.);
+  bool eye=m==10||m==13||(m==12 && rest.y>2.);
+  if(eye){
+    vec2 e=vec2(dot(vec2(rest.x-.239,abs(rest.z)-.215),vec2(.777,-.629)),rest.y-2.36);
+    float line=e.y+.012-.027*sq(e.x/.108);
+    float fold=mix(.108,.0,blink);
+    float edge=abs(line)-fold;
+    if(edge>-.006){
+      vec3 eyelid=mix(vec3(.29,.115,.099),vec3(1.,.925,.746),smoothstep(.001,.009,edge));
+      vec3 tone=mix(eyelid*mix(fill,keyTint,.41),eyelid*irradiance,.32);
+      gl_FragColor=vec4(tone,1.);
+      return;
+    }
+    ao=max(ao,.88);
+  }
   if(m==1||m==2){
     float fiber=noise(floor(rest*1506.))-.5;
     if(m==2){
@@ -127,6 +141,11 @@ void main(){
     else fluff=.087*env*base;
   }
   vec3 rgb=base*irradiance*ao+(fluff+spec*gloss)*sq(ao);
+  float edge=pow(1.-nv,2.39);
+  float key=max(dot(N,L),0.);
+  rgb+=ao*base*(.058+.088*sq(nv))*max(.0,1.-key)*smoothstep(.45,1.,keyTint.r);
+  rgb+=.17*edge*keyTint*(.35+.65*key)*ao;
+
   gl_FragColor=vec4(rgb,1.);
 }
 `
@@ -138,7 +157,7 @@ export function studioLight(){
     fillTint:{value:new Vector3(.72,.8,.93)},
     bounceTint:{value:new Vector3(.53,.448,.531)},
     zenithTint:{value:new Vector3(.23,.57,.77)},
-    lamp:{value:0}
+    lamp:{value:0},blink:{value:0}
   }
 }
 export async function actor(light=studioLight()){
