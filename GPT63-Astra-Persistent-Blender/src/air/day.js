@@ -1,83 +1,62 @@
-import {firstLight} from './sunrise.js'
 import {distantWaves} from './glitter.js'
-import {moonCentre} from './luna.js'
 import {aimSky} from './domes.js'
 import {Vector3} from 'three'
-import {smooth,clamp,wrap,ease} from '../ride/rail.js'
+import {smooth,clamp,wrap} from '../ride/rail.js'
 
 function rgb(v){return new Vector3((v>>16)/255,((v>>8)&255)/255,(v&255)/255)}
-// Values here and in the shaders are in display-referred colour space.
-const climate=[
-  // solar direction, high sky, low sky, horizon, sunlight, shadow cloud, lit cloud,
-  // open water, shallow water, haze, stars, mist range
-  [[.68,.84,-.49],0x123e79,0x337eb6,0xe9edf4,0xffdfbb,0x708da8,0xfff3df,0x0d3452,0x43a2ab,0x9bbaca,0,730],
-  [[.78,.79,.19],0x104498,0x3a9bcc,0xf6ead6,0xffefc7,0x6f83a1,0xfff5df,0x072f4a,0x25a4a3,0x9bbad5,0,810],
-  [[-.31,.29,.79],0x125899,0x78b6cb,0xffbf78,0xffb454,0x736e9c,0xffecd0,0x123d65,0x26919d,0xfde4c9,0,940],
-  [[.75,.115,.56],0x39236d,0x985899,0xff996a,0xff8260,0x5a498d,0xffc992,0x231e54,0x9c5f96,0xf6b394,.076,820],
-  [moonCentre,0x030b2c,0x0e2860,0x6c80a6,0x91efff,0x192252,0x6fa6c4,0x061535,0x087f94,0x46558b,1,985],
-  [[-.52,.27,-.64],0x142150,0x444c8d,0xf99282,0xffb682,0x4b4980,0xffc491,0x0e2541,0x046e83,0xbb8da0,.54,920]
-].map(v=>[new Vector3(...v[0]).normalize(),...v.slice(1,10).map(rgb),...v.slice(10)])
+// Light for a single overcast coast, moving from a clear interval through
+// low sun and a cold bank of fog. All distances are metres along the road.
+// The first and last entries are identical so the circuit has no light cut.
 const names=['sun','high','low','horizon','sunColor','cloudShade','cloudLight',
-  'deep','lagoon','haze','stars','rangeFog']
+  'deep','lagoon','haze','keyTint','fillTint','bounceTint','skyWeights','rangeFog','lamp','eyeCloud','solarDisc']
+const ink=[
+  // high sky, low sky, horizon, sun, mist shadow, mist light, deep, near shore,
+  // aerial perspective, key, skylight, ground return
+  [0x879ba8,0xabc1cc,0xd8dedc,0xffedde,0x919ea9,0xfff7e8,0x1c353d,0x507071,0xacc0c6,0xb9a78e,0xbccad2,0x69655d],
+  [0x788e9b,0x9cbbcd,0xd6dedf,0xfff1da,0x8d9da4,0xfff7ea,0x162e36,0x467276,0x9ab0bc,0xc2b8ac,0xc3cdd1,0x726959],
+  [0x788ea4,0xb2bfce,0xe2d6c8,0xffe4bb,0x918e8d,0xfce3c6,0x243a45,0x506869,0xb7bdba,0xe3c598,0xb5becb,0x766058],
+  [0x657e98,0xb0b7c1,0xe7c4a5,0xffcb86,0x7c8190,0xf0c596,0x23303f,0x506977,0xbbaca7,0xfabc83,0x9dabbc,0x705f5b],
+  [0x687781,0x91a2ad,0xb6c4ca,0xffe8d3,0x697684,0xc5d3dc,0x1f313c,0x405a66,0xa3b3be,0x79726b,0xacbbc7,0x525559],
+  [0x6f8496,0xadb7c8,0xe8cdb3,0xffd499,0x818595,0xffdeb6,0x243c46,0x5e7375,0xc6beba,0xe8b58b,0xb2c2ce,0x726256]
+].map(a=>a.map(rgb))
+const keys=[
+  // s, palette, azimuth vector, weights for the three light probes,
+  // visibility range, lamp, local haze, direct sun visibility and warmth
+  [0,0,[-.086,.66,-.755],[.955,0,.045],1173,.01,.0,0,.0],
+  [167,0,[-.086,.66,-.755],[.955,0,.045],1173,.01,.0,0,.0],
+  [489,1,[.223,.553,-.771],[.771,0,.229],1332,.02,.054,.08,.17],
+  [849,1,[.382,.492,-.623],[.761,.02,.219],1241,.02,.01,.05,.12],
+  [1267,1,[.648,.502,-.163],[.881,.011,.108],1388,.02,.008,.07,.12],
+  [1591,2,[.608,.221,.546],[.381,.468,.151],1410,.04,.029,.28,.327],
+  [2074,2,[.288,.224,.756],[.276,.561,.163],1410,.04,.006,.513,.469],
+  [2491,3,[-.51,.116,.742],[.068,.853,.079],1690,.123,.007,.911,.827],
+  [3098,3,[-.741,.108,.493],[.069,.893,.038],1374,.178,.09,.885,.771],
+  [3408,4,[-.905,.169,.076],[.522,.227,.251],738,.499,.32,.157,.248],
+  [3838,4,[-.735,.396,-.442],[.657,.026,.317],615,.824,.41,0,.047],
+  [4219,4,[-.451,.307,-.761],[.671,.146,.183],726,.576,.271,.052,.096],
+  [4588,5,[-.105,.126,-.943],[.377,.494,.129],989,.194,.14,.338,.437],
+  [4859,5,[.049,.119,-.986],[.173,.727,.1],1439,.076,.052,.877,.77],
+  [5034,5,[.117,.187,-.967],[.168,.731,.101],1477,.043,.026,.883,.803],
+  [5368,2,[.43,.273,-.796],[.501,.39,.109],1284,.035,.019,.413,.54],
+  [5678,0,[-.086,.66,-.755],[.955,0,.045],1173,.01,.0,0,.0]
+].map(([s,index,d,w,dist,lamp,fog,visibility,warm])=>[s,new Vector3(...d).normalize(),...ink[index],
+  new Vector3(...w),dist,lamp,fog,new Vector3(.00468,visibility,warm)])
 export function climateClock(rail,light,texture){
-  const u={...light,solarDisc:{value:new Vector3()},windSea:{value:distantWaves()},seconds:{value:0},weather:{value:texture},eyeCloud:{value:0}}
-  names.forEach((key,i)=>{if(!u[key])u[key]={value:i<10?new Vector3():0}})
-  const warm=rgb(0xffae54),rim=rgb(0xffddab),indigo=rgb(0x565386)
-  const C=climate
-  const keys=[[0,0],[.77,0],[1.08,1],[1.72,1],[2.14,2],[2.76,2],[3.15,3],[3.67,3],[4,4],[4.84,4],[5.19,5],[5.51,5],[5.90,0],[6,0]]
+  const u={...light,stars:{value:0},windSea:{value:distantWaves()},seconds:{value:0},weather:{value:texture}}
+  names.forEach((key,i)=>{if(!u[key])u[key]={value:keys[0][1+i].isVector3?new Vector3():0}})
   function update(s,t){
     s=wrap(s,rail.length)
-    const i=rail.actAt(s),act=rail.acts[i],f=(s-act.start)/(act.end-act.start)
-    const d=i+f
-    const k=keys.findIndex(key=>key[0]>d)
-    const a=keys[k-1],b=keys[k],w=smooth(clamp((d-a[0])/(b[0]-a[0])))
+    let index=1
+    while(index<keys.length-1&&s>keys[index][0])index++
+    const a=keys[index-1],b=keys[index],f=smooth(clamp((s-a[0])/(b[0]-a[0])))
     for(let j=0;j<names.length;j++){
-      const A=C[a[1]][j],B=C[b[1]][j],uniform=u[names[j]]
-      if(j<10)uniform.value.lerpVectors(A,B,w)
-      else uniform.value=A+(B-A)*w
+      const A=a[j+1],B=b[j+1],uniform=u[names[j]]
+      if(A.isVector3)uniform.value.lerpVectors(A,B,f)
+      else uniform.value=A+(B-A)*f
     }
     u.sun.value.normalize()
-    firstLight(s,u.sun.value,u.solarDisc.value,u.stars.value)
-    const dawn=u.solarDisc.value.z
-    u.stars.value*=1-.598*dawn
-    if(dawn>0){
-      u.sunColor.value.lerp(warm,dawn*.671)
-      u.cloudLight.value.lerp(rim,dawn*.463)
-      u.cloudShade.value.lerp(indigo,dawn*.327)
-    }
     u.seconds.value=t
-    const golden=clamp((d-1.48)/1.08)*(1-clamp((d-5.41)/.438))
-    const blue=u.stars.value
-    light.skyWeights.value.set((1.-blue)*(1.-golden),(1.-blue)*golden,blue)
     aimSky(light)
-    const night=u.stars.value,rise=u.sun.value.y
-    light.keyTint.value.copy(u.cloudLight.value).multiplyScalar(1.09+.09*night).addScalar(.045)
-    light.zenithTint.value.copy(u.low.value)
-    light.fillTint.value.copy(u.cloudShade.value).multiplyScalar(.67).addScalar(.32)
-    light.bounceTint.value.set(.49,.455,.55).lerp(u.deep.value,.56*night)
-    light.lamp.value=clamp(night*1.45+.52-rise)
-    // Two local sources cast light on the rider, the clouds and the
-    // underside of the bridge independently of the sun.
-    const mechanical=ease(1340,1619,s)*(1.-ease(2111,2387,s))
-    const bioluminescence=ease(3283,3506,s)*(1.-ease(3758,3978,s))
-    if(mechanical>0){
-      u.secondaryLight.value.set(62,135,-982)
-      u.secondaryColor.value.set(1.311,.506,.068).multiplyScalar(mechanical)
-    }else if(s>4077&&s<4671){
-      const warmth=ease(4077,4255,s)*ease(4671,4464,s)
-      const strand=rail.at(s+9.4)
-      u.secondaryLight.value.copy(strand.p).addScaledVector(strand.z,-26.86)
-      u.secondaryLight.value.y-=8.31
-      const pulse=.372+.073*Math.sin(.64*t)+.026*Math.sin(2.411*t)
-      u.secondaryColor.value.set(.957,.342,.074).multiplyScalar(warmth*pulse)
-    }else{
-      const flash=1.064+.11*Math.sin(.89*t)+.046*Math.sin(3.651*t)
-      u.secondaryLight.value.set(-797,218,-658)
-      u.secondaryColor.value.set(.069,1.879,3.873).multiplyScalar(bioluminescence*flash)
-    }
-    const y=rail.at(s).p.y
-    u.eyeCloud.value=Math.exp(-Math.pow((y-173)/33,2))*(i===0?.72:.12)
-    return {i,f}
   }
   return {u,update}
 }

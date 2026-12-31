@@ -19,12 +19,12 @@ export function makeSound(onChange,rail){
     [297,'pass',.44,.88,.72],[587,'pass2',.65,1.2,-.4],[761,'gull',.69,1.09,.47],
     [929,'pass',.54,1.1,-.61],[1195,'gull',.62,.97,-.59],[1429,'pass2',.61,.85,.59],
     [1702,'pass',.52,.91,.51],[1800,'pass2',.39,1.12,-.24],[1985,'pass',.61,.86,.31],
-    [2061,'pass2',.67,.96,-.37],[2536,'whale',.47,.83,-.68],[2885,'whale',.52,1.06,.53],
-    [3122,'whale',.312,.89,-.515],[3335,'whale',.543,.77,.624],
+    [2061,'pass2',.67,.96,-.37],[2536,'gull',.277,.833,-.68],[2885,'pass',.193,1.06,.53],
+    [3122,'pass2',.169,.89,-.515],[3335,'gull',.214,.98,.624],
     [3462,'pass',.43,.7,-.22],[3750,'pass',.58,.9,-.7],[3870,'pass2',.6,1,.72],
     [4341,'pass',.52,.8,.31],[4567,'pass2',.52,1.1,-.26],[4625,'pass',.61,1.23,.36],
     [4922,'gull',.63,.86,.49],[5394,'pass2',.52,1.2,.34],[5620,'gull',.59,1.13,-.61],
-    [5375.5,'belfry',.536,.916,.04],[5452,'snap',.284,.93,-.424],
+    [5452,'snap',.284,.93,-.424],
     [249,'snap',.325,1.187,.371],[1741,'snap',.268,.894,-.316],
     [2576,'snap',.232,1.214,.241],[3779,'snap',.286,.92,-.247],[4967,'snap',.242,.828,.161]
   ]
@@ -76,7 +76,7 @@ export function makeSound(onChange,rail){
   }
   function space(){
     // Four early reflections with no feedback. Their different paths
-    // give the station a short, wide decay without smearing the bell.
+    // give the headland a short, wide decay without smearing the bell.
     returnGain=context.createGain()
     returnGain.gain.value=0
     const lowPass=context.createBiquadFilter()

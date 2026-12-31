@@ -18,8 +18,14 @@ import base8 from '../../assets/material/8-base.webp'
 import relief8 from '../../assets/material/8-relief.webp'
 import base9 from '../../assets/material/9-base.webp'
 import relief9 from '../../assets/material/9-relief.webp'
-const baseMaps=[base0,base1,base2,base3,base4,base5,base6,base7,base8,base9]
-const reliefMaps=[relief0,relief1,relief2,relief3,relief4,relief5,relief6,relief7,relief8,relief9]
+import base10 from '../../assets/material/10-base.webp'
+import relief10 from '../../assets/material/10-relief.webp'
+import base11 from '../../assets/natural/reef1.webp'
+import relief11 from '../../assets/natural/reef1-relief.webp'
+import base12 from '../../assets/natural/reef2.webp'
+import relief12 from '../../assets/natural/reef2-relief.webp'
+const baseMaps=[base0,base1,base2,base3,base4,base5,base6,base7,base8,base9,base10,base11,base12]
+const reliefMaps=[relief0,relief1,relief2,relief3,relief4,relief5,relief6,relief7,relief8,relief9,relief10,relief11,relief12]
 import {DataArrayTexture,RepeatWrapping,LinearMipmapLinearFilter,LinearFilter} from 'three'
 
 let cache

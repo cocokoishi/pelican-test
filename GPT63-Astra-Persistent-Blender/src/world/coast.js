@@ -1,81 +1,49 @@
 import {sloop,channelMark} from './yachts.js'
 import {floatingBody} from './swell.js'
-import {plaza} from './hamlet.js'
 import {Matrix4} from 'three'
-import {TAU,cos,sin,v,Y,mount} from './workshop.js'
+import {TAU,cos,sin,v,mount} from './workshop.js'
 import {random} from '../air/noise.js'
-import {lighthouse} from './port.js'
 
 // High points of a chain of chalk headlands. Base radius and height are
 // authored in world metres so the same data can feed the littoral mask.
 export const stacks=[
-  [188,-252,54,102,1],[226,-277,32,52],[265,-250,8,26],[286,-272,14,42],
-  [339,-259,31,59,2],[378,-249,13,29],[367,-219,7,13],
-  [445,-115,41,54],[494,-134,49,75,1],[494,-232,25,35],[473,-213,9,17],
-  [465,-298,11,23],[493,-353,29,49],[529,-352,41,67,2],
-  [361,-170,15,15],[341,-315,16,25],[292,-315,27,39,1],[250,-341,37,57],
-  [218,-394,54,61,2],[218,-454,32,48],[229,-487,23,63],
-  [261,-499,7.5,21],[232,-530,33,87,1],[258,-572,23,57],[281,-608,22,33],
-  [319,-602,17,64],[331,-638,9,28],[357,-627,6,13],[388,-557,13,46],
-  [425,-530,33,88,2],[485,-609,54,101],[465,-691,29,45],[482,-745,31,54,1],
-  [289,-730,23,61],[291,-685,21,31,2],[238,-738,49,92],[201,-779,45,73],
-  [398,-817,38,45],[456,-847,39,87],[399,-752,8,28],
-  [640,-390,105,152],[630,-570,120,178],[764,-611,128,216],
-  [84,-424,93,119],[116,-586,74,132,1],[62,-649,85,149],
-  [-30,-496,86,177],[377,69,87,124],[180,77,46,49],[611,-129,72,80],
-  [19,-738,68,135],[-84,-687,62,108]
+  [292,-161,18,16],[311,-126,11,15],[279,-227,24,18],[310,-241,15,11],
+  [357,-170,9,7],[438,-124,25,29],[467,-138,27,17],[487,-246,25,21],
+  [465,-300,9,6],[500,-348,18,15],[360,-167,4,5],[331,-279,28,18],
+  [256,-335,17,8],[264,-501,11,11],[239,-532,9,7],[271,-575,19,16],
+  [291,-612,20,17],[322,-598,16,19],[328,-571,9,11],[459,-691,21,14],
+  [305,-722,13,15],[281,-745,22,12],[397,-847,26,7],[449,-852,11,12]
 ]
 export const fleet=[
-  [413,-253,1.05],[378,-304,1.48],[384,-278,.636],[397,-321,.76],
-  [413,-369,.96],[385,-349,.63],[336,-370,.95],[299,-387,.762],
-  [301,-411,1.059],[293,-431,.8],[281,-450,1.024],[378,-631,.897],
-  [365,-685,.82],[388,-724,.702],[335,-699,.648],[424,-740,1.391],
-  [303,-781,1.15],[374,-755,1.23]
+  [412,-249,1.011],[397,-321,.82],[293,-431,.8],[379,-465,.897],
+  [440,-743,1.07],[305,-783,1.013],[374,-755,.841]
 ]
 
 export function coast(work,rail){
   const shoals=[]
-  function stack(x,z,r,h,key=0,variant=0){
-    const name=key?'table'+variant%2:'stack'+variant%4
-    const anchor=mount([x,0,z],x*.158).scale(v(r,h,r))
-    work.rock?.(name,anchor,r)
-    work.plant?.(name,anchor,r,!!key)
-    if(work.rock){
-      const rng=random(variant*12311+717)
-      for(let i=0;i<21;i++){
-        const t=TAU*(i+.759*rng())/21
-        const l=(.949+.207*rng())*r,w=.032+.141*rng()**1.71
-        const scale=w*r
-        const base=mount([x+l*cos(t),-.075*scale,z+l*sin(t)],t*13)
-        base.scale(v(scale,scale*(.426+1.61*rng()),scale*(.73+.341*rng())))
-        work.rock('boulder'+i%3,base,scale,201+2.6*r)
-      }
+  // Flat benches, exposed limestone and scattered spalls. A cluster
+  // shares the broad geological strike, but not a uniform silhouette.
+  for(const [index,[x,z,r,h]] of stacks.entries()){
+    const randomAt=random(1734+61713*index)
+    const heading=1.137+.419*Math.sin(x*.031+z*.017)
+    function shelf(type,ox,oz,radius,depth,height,yaw){
+      const m=mount([x+ox,-Math.min(.231,.091*height),z+oz],yaw)
+        .scale(v(radius,height,depth))
+      work.reef?.(type,m,Math.max(radius,depth))
     }
-    if(key===1){
-      const tower=mount([x,h-.23,z],-.3,Math.min(.804,r*.025))
-      work.place('daymark',b=>lighthouse(b,true),tower,671)
+    shelf(0,0,0,r*.831,.998*r,h*.331,heading+index%2*Math.PI)
+    const count=5+Math.floor(r*.29)
+    for(let j=0;j<count;j++){
+      const a=TAU*randomAt()
+      const dist=r*(.88*randomAt()**.667)
+      const rx=Math.min(r-dist+.128*r,r*(.17+.496*randomAt()**1.71))
+      const size=(.516+.61*randomAt())*rx
+      shelf(1,dist*cos(a),dist*sin(a),size*.859,size,
+        size*(.331+.482*randomAt()),heading+Math.PI*j+.465*(randomAt()-.5))
     }
-    if(key===2){
-      const villageAnchor=mount([x,h,z],z,Math.min(1,r*.027))
-      work.place('village',b=>plaza(b,18,true,'coast'),villageAnchor,234)
-      work.place('smallVillage',b=>plaza(b,18,false,'coast'),villageAnchor,694,234)
-    }
-    shoals.push([x,z,r*.966])
+    shoals.push([x,z,r*.917])
   }
-  for(let i=0;i<stacks.length;i++)stack(...stacks[i].slice(0,4),stacks[i][4],i%7)
   const rot=new Matrix4()
-  for(const [s,R,k] of [[723,15,1.28],[1182,18.13,1.02]]){
-    const {p,x}=rail.at(s)
-    const z=x.clone().cross(Y).normalize()
-    const angle=Math.atan2(-z.z,z.x)
-    const arch=mount([p.x,.71,p.z],angle).scale(v(R,R*k,R))
-    work.rock?.('arch',arch,R*1.7,920)
-    work.plant?.('arch',arch,R)
-    for(const side of [-1,1]){
-      const q=p.clone().addScaledVector(z,side*R*1.33)
-      stack(q.x,q.z,.56*R,R*(side===1?.94:1.194),0,s+side)
-    }
-  }
   const r=random(21214)
   work.fleet=[]
   for(let i=0;i<fleet.length;i++){
@@ -95,10 +63,10 @@ export function coast(work,rail){
     work.place('distant hull'+i%4,b=>sloop(b,i%4,false),base,460,89,sway)
   }
   work.marks=[]
-  for(const [s1,s2] of [[733,873],[1164,1263]])for(let s=s1;s<s2;s+=15){
+  for(const [s1,s2] of [[733,873],[1164,1263]])for(let s=s1;s<s2;s+=48){
     const f=rail.at(s)
     for(const sign of [-1,1]){
-      const q=f.p.clone().addScaledVector(f.z,(5.91+r()*2.91)*sign)
+      const q=f.p.clone().addScaledVector(f.z,(9.5+r()*4.07)*sign)
       const float=floatingBody(s,.63,.63)
       work.marks.push({x:q.x,z:q.z})
       work.place('buoy',channelMark,mount([q.x,0,q.z],s,1),196,0,(m,t)=>{

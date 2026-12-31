@@ -1,4 +1,5 @@
 import {Matrix4} from 'three'
+import {passages,castaway,passage} from './migration.js'
 import {random} from '../air/noise.js'
 import {mount,TAU,PI,cos,sin,v,Y,colors as C} from './workshop.js'
 
@@ -54,13 +55,29 @@ export function ternFlocks(work,rail){
     for(let j=0;j<n;j++){
       const shift=TAU*rand()
       const p=v(-j*1.21,width*(rand()-.5)*.631,j*(j%2?1:-1)*1.668)
-      const S=1.+.539*rand()
+      const S=.477+.235*rand()
       work.place('tern',b=>tern(b,false),anchor,318,0,(m,t)=>{
         const phi=t*.239+.156*shift
         return m.multiply(aux.makeTranslation(24*sin(phi)+p.x,
           p.y+1.033*sin(2.116*t+shift)+.389*cos(t*.29),p.z+10*cos(phi)))
           .multiply(rot.makeRotationY(Math.atan2(10*sin(phi),24*cos(phi))))
           .multiply(aux.makeRotationX(.254+.214*cos(t*.96+shift))).scale(v(S,S,S))
+      })
+    }
+  }
+  // The five gliding flocks are measured against the rider's progress.
+  // The same leading bird gives the pelican a target on the far wall.
+  const seeker=castaway()
+  for(const [index,route] of passages.entries()){
+    for(let i=0;i<7+index;i++){
+      const dy=i?.397*i+.62*rand():0,side=(i%2?-1:1)*(i*.721+rand()*i*.347)
+      const d=route.size*1.27-1.419*i
+      const scale=.461+rand()*.177
+      work.place('slope terns',b=>tern(b,true),new Matrix4(),234,0,(m,t,s)=>{
+        if(s<=route.keys[0][0]||s>=route.keys.at(-1)[0])return null
+        passage(route,s,seeker)
+        return m.makeRotationFromQuaternion(seeker.q).setPosition(seeker.p)
+          .multiply(aux.makeTranslation(d,dy+.213*sin(t*1.81+i),side)).scale(v(scale,scale,scale))
       })
     }
   }
@@ -76,7 +93,7 @@ export function ternFlocks(work,rail){
         const b=v().copy(c.p).addScaledVector(c.z,side*r).addScaledVector(c.y,height+.62*i+.5*sin(t*1.729+i))
         return m.makeRotationFromQuaternion(c.q).setPosition(b)
           .multiply(rot.makeRotationY(side*.799*cos(PI*w)))
-          .multiply(aux.makeRotationX(-side*.434*sin(PI*w)))
+          .multiply(aux.makeRotationX(-side*.434*sin(PI*w))).scale(v(.644,.644,.644))
       })
     }
   }

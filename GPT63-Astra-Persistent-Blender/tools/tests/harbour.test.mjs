@@ -33,7 +33,7 @@ test('both scales of the sloop and bell buoy have valid material and face ranges
     }
   }
   assert.ok(far.indices.length<.32*near.indices.length)
-  assert.equal(world.marks.length,34)
+  assert.equal(world.marks.length,12)
   assert.equal(boats.length,fleet.length)
 })
 

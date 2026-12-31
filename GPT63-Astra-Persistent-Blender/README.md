@@ -1,12 +1,12 @@
 # VERTIGO · 逆空
 
-一只鹈鹕，一辆红色公路自行车，一条从云端俯冲到海面再回到天空的高架轨道。
+一只白鹈鹕骑着暗红色公路车，从海崖一路俯冲到浪尖。路上有两个断桥、一次垂直回环和一段完整的轴向翻滚。
 
 下载 [index.html](index.html) 后用支持 WebGL 2 的浏览器打开。模型、云层、声音和字体都在文件里。请开启硬件加速。GitHub 的文件预览页无法直接运行作品。
 
 ## 骑行
 
-自动出发，按住空格或画面加速。底部进度条可以拖动，点击左下角地名可以选段。轨道全长约 5.74 公里，首尾相连。含俯冲、垂直回环和翻滚，按 **M** 可固定地平线并减速。
+自动出发，按住空格或画面加速。底部进度条可以拖动，点击左下角地名可以选段。路线全长约 5.74 公里，首尾相连。含俯冲、垂直回环和翻滚，按 **M** 可固定地平线并减速。
 
 | 操作 | 键盘 | 鼠标或触屏 |
 | --- | --- | --- |
@@ -28,22 +28,24 @@
 
 声音默认关闭。首次点击声波图标即可听到配乐、风声和机械声，在设置中可以单独关闭配乐。
 
-按 **Z** 暂停并进入特写。可依次查看鹈鹕、飞行镜、眼睛、围巾、车铃、车灯、脚蹼、传动和机械表。特写中也能环视、缩放和拖动进度条。按 **K** 导出不带界面的 PNG，最长边可达 3840 像素。按 **P** 继续骑行。
+按 **Z** 暂停并进入特写。可依次查看鹈鹕、长喙与喉囊、眼睛、覆羽、翼尖与车铃、车灯、脚蹼、传动和机械表。特写中也能环视、缩放和拖动进度条。按 **K** 导出不带界面的 PNG，最长边可达 3840 像素。按 **P** 继续骑行。
 
 ## 制作
 
-在本目录运行 `npm ci`、`npm run build` 生成离线 HTML。运行 `npm test` 检查轨道、人物关节、取景边界和网格。开发环境为 Node.js 22。用 `node tools/control-check.mjs` 在桌面与触控模式下做离线浏览器测试。通过环境变量 `CHROME_BIN` 指定 Chromium 的位置。
+在本目录运行 `npm ci`、`npm run build` 生成离线 HTML。运行 `npm test` 检查轨道、鸟类骨骼、取景边界和网格。开发环境为 Node.js 22。用 `node tools/control-check.mjs` 在桌面与触控模式下做离线浏览器测试。通过环境变量 `CHROME_BIN` 指定 Chromium 的位置。
 
 - `npm run sculpt -- --samples 16` 用 Blender 4.0.2 生成网格和环境遮蔽，然后用 meshoptimizer 打包。已包含导出的模型，前端开发无需安装 Blender。
 - `node tools/stage.mjs` 在工作台背景下检查角色。从 `node tools/shots.mjs '[0,182,936]'` 可以得到沿轨道指定米数处的实景截图。
-- `npm run clouds` 离线烘焙八组体积云的散射、透光和天空光。编译需要 g++、OpenMP 和 libwebp 开发库。
+- `FIELD=1 node tools/stage.mjs` 在海岸光照下测试鹈鹕的姿态和材质。
+- `tools/geology/fjord.sh` 生成海岛地形，`node tools/geology/ledges.mjs` 为扫描岩面选择适合的坡度。需要 g++、OpenMP、FFmpeg、curl 和 libwebp 开发库。
+- `node tools/geology/survey.mjs` 和 `node tools/geology/survey.mjs --reef` 压缩近岸崖壁与礁石。重建会按需下载原始 CC0 数据。
 - `tools/subset.sh` 用本机 Noto Sans CJK SC 粗体生成用到的中文字形，需要 uv、fonttools 和 brotli。
 
 ## 素材
 
 高动态范围全景由 Poly Haven 提供，用于光照和反射。详见[画面与声音素材清单](ASSETS.md)。
 
-鹈鹕、车、云、场景与动画均为本项目创作。配乐《The Last Thermal》、风声和拟音由 Sound 为本片生成。`tools/foley.py` 从原始录音剪出铃声、飞轮、掠过声、鸟鸣和鲸声，调整增益并交叉淡化循环接点。内置播放用的 MP3 和时间表。
+鹈鹕和自行车由本目录的 Blender 脚本建模。眼周、喉囊和覆羽的色彩图由内置 ImageGen 制作，[完整生成提示与素材文件见此](MATERIALS.md)。岩岸、天空和部分表面来自 Poly Haven，地形使用公开高程数据。声轨《The Last Thermal》与拟音由 Sound 生成。
 
 Three.js 和 meshoptimizer 采用 MIT 许可，见 [THREE-LICENSE.txt](THREE-LICENSE.txt) 和 [MESH-LICENSE.md](MESH-LICENSE.md)。Barlow Condensed 和 Noto Sans CJK 的子集使用 SIL Open Font License，见 [BARLOW-LICENSE.txt](BARLOW-LICENSE.txt) 和 [NOTO-LICENSE.txt](NOTO-LICENSE.txt)。
 

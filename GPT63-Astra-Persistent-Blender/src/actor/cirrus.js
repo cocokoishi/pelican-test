@@ -46,10 +46,10 @@ void main(){
   float c=1.-smoothstep(.007,.034,aa);
   float ao=.096+.904*dye.a;
   vec3 base=dye.rgb;
-  vec3 red=mix(vec3(.773,.154,.097),vec3(.977,.684,.109),livery);
+  vec3 red=mix(vec3(.553,.212,.148),vec3(.816,.804,.758),livery);
   vec3 ink=mix(vec3(.133,.094,.121),vec3(.045,.145,.221),livery);
-  vec3 cream=mix(vec3(1.,.912,.751),vec3(.065,.223,.324),livery);
-  vec3 gold=mix(vec3(1.,.728,.297),vec3(.949,.943,.824),livery);
+  vec3 cream=mix(vec3(.921,.894,.813),vec3(.113,.21,.264),livery);
+  vec3 gold=mix(vec3(.712,.549,.292),vec3(.839,.835,.784),livery);
   if(part==0||part==1||part==2||part==11||part==12){
     float burgundy=smoothstep(.092,.461,base.r-base.g);
     float eggshell=smoothstep(.633,.855,base.g)*(1.-burgundy);

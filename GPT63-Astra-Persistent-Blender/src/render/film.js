@@ -256,8 +256,8 @@ export function film(renderer,uniforms,pip,atmosphere,effects,{samples=4,hdr=tru
     params.shutter.value=freeze||state.mild?0:.0039+.0032*wind+.0017*state.effort
     params.roll.value=wind*state.turn*.006
     params.disableBlur.value=freeze?1:0
-    params.portrait.value=cam.userData.detailDistance||0
-    params.aperture.value=cam.userData.aperture||0
+    params.portrait.value=cam.userData.detailDistance||(cam.userData.onboard?0:cam.userData.cinematicDistance||0)
+    params.aperture.value=cam.userData.aperture||cam.userData.cinematicIris||0
     params.travel.value.copy(f.x).transformDirection(cam.matrixWorldInverse).multiplyScalar(state.speed)
     params.travel.value.z*=-1
     const alignment=cam.getWorldDirection(direction).dot(uniforms.sun.value)

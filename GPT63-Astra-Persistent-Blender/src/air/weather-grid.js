@@ -36,77 +36,28 @@ export function weatherGrid(list,rail,places){
       }
     }
   }
-  for(const {center,width:w,height:h,opacity} of list){
-    const {x,y,z}=center
-    const weight=.895+.15*opacity
-    // A flat bottom and several overlapping convective lobes.
-    lobe(x,y-h*.127,z,w*.367,h*.278,w*.271,weight)
-    for(let i=0;i<9;i++){
-      const a=6.283*r(),k=.13+.87*r(),f=.7+.36*r()
-      const u=x+w*.314*Math.cos(a)*k
-      const v=y+h*(.221-.423*k+.079*r())
-      const t=z+w*.274*Math.sin(a)*k
-      const rad=w*(.248-.089*k)*f
-      lobe(u,v,t,rad,h*(.284-.104*k)*f,rad*(.744+.403*r()),weight*.956)
+  // A marine layer along the lee shore. The visible density is sampled
+  // in world coordinates, so a camera high on the road sees the same
+  // bank from above that the diver crossed several seconds earlier.
+  for(const [cx,base,cz,range,spread,depth,count] of [
+    [310,111,146,216,128,21,6],[-266,106,-278,312,162,21,7],
+    [-421,146,-983,327,271,56,22],[-852,234,-618,382,241,41,24],
+    [-611,209,-474,354,198,31,18],[-835,102,-221,296,168,31,17],
+    [-531,126,18,455,183,31,21],[-324,175,228,206,116,24,9]
+  ]){
+    for(let i=0;i<count;i++){
+      const x=cx+range*(2*r()-1),z=cz+spread*(2*r()-1)
+      const y=base+depth*(r()-.56),w=63+153*r()
+      const density=.213+.274*r()
+      lobe(x,y,z,w,depth*(.57+.72*r()),w*(.42+.77*r()),density)
+      lobe(x-w*.27,y,z-w*.11,w*.718,depth*(.49+.6*r()),w*.596,density*.91)
     }
   }
-  // Roll the upper sea of clouds beneath the sunset and night crossings.
-  for(let j=0;j<41;j++){
-    const x=-1210+1077*r(),z=-1410+1301*r()
-    const size=57+r()*108
-    lobe(x,177+r()*93,z,size,22+r()*61,size*.79,.946)
-  }
-  // Leave natural openings around the beacons and the first camera move.
-  for(const [x,y,z,scale] of places){
-    const w=26+23*scale
-    lobe(x,y+12,z,w,w,w,-.559)
-  }
   const f=frame()
-  for(let s=0;s<rail.length;s+=9){
+  for(let s=0;s<rail.length;s+=10){
     const p=rail.at(s,f).p
-    const w=34+19*ease(1660,1820,s)*(1-ease(1870,2110,s))
-    lobe(p.x,p.y,p.z,w,w*.87,w,-.565)
+    lobe(p.x,p.y,p.z,40,31,45,-.697)
   }
-  // The evening updraught. Keep the inner walls dense below the rider,
-  // with clear sightlines across the two channels used by the pod.
-  lobe(-258,344,-957,143,74,96,-.676)
-  lobe(-389,372,-872,145,79,104,-.744)
-  lobe(-416,341,-825,94,59,99,-.709)
-  lobe(-493,293,-797,81,68,89,-.659)
-  lobe(-524,306,-866,69,74,82,-.678)
-  lobe(-555,348,-882,85,101,98,-.661)
-  lobe(-634,409,-820,132,82,141,-.731)
-  lobe(-413,309,-898,67,85,72,-.735)
-  lobe(-378,303,-743,59,78,88,-.734)
-  lobe(-637,307,-890,106,79,126,-.691)
-  // A depression in the cloud deck opens onto the luminous current.
-  lobe(-797,245,-658,121,133,119,-.864)
-  lobe(-837,271,-612,91,109,113,-.688)
-  for(let i=0;i<37;i++){
-    const angle=i*6.2831853/37
-    const radius=129+15*Math.sin(angle*3.02)+20*r()
-    const x=-797+radius*Math.cos(angle),z=-658+radius*Math.sin(angle)
-    const size=24+r()*34
-    lobe(x,233+r()*36,z,size,28+r()*20,size*.923,1.089)
-  }
-  for(let s=3565;s<3987;s+=8){
-    const p=rail.at(s,f).p
-    const w=31+18*ease(3647,3782,s)*(1-ease(3911,3988,s))
-    lobe(p.x,p.y,p.z,w,w*.866,w,-.703)
-  }
-  lobe(-686,326,-278,101,91,113,-.682)
-  lobe(-727,277,-239,73,86,107,-.694)
-  lobe(-747,201,-211,74,87,102,-.61)
-  // Banks of dawn mist retained on the flanks of the pass. The
-  // inlet itself stays clear all the way to the exposed north ridge.
-  lobe(-727,177,-103,149,106,114,-.739)
-  lobe(-652,149,-59,165,119,125,-.853)
-  lobe(-510,197,-133,196,144,151,-.817)
-  lobe(-484,289,-93,154,127,131,-.861)
-  lobe(-393,259,69,127,81,137,-.636)
-  // Leave the tower windows and the gallery clear above the fog.
-  lobe(-305,260,113,71,63,68,-.791)
-  lobe(-265,254,73,69,71,76,-.772)
   // Low sea fog does not cover the waterline.
   for(let k=0;k<nz;k++)for(let j=0;j<13;j++){
     const factor=ease(9,55,fieldOrigin.y+(j+.5)*dy)

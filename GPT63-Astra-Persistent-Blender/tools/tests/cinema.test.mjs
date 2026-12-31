@@ -17,7 +17,7 @@ test('the short covers the whole route in order, with no discontinuity at the re
     const {a,eye,rotation,fov}=sample
     assert.equal(rail.actAt(a.s),sample.chapter)
     assert.ok(eye.every(Number.isFinite)&&rotation.every(Number.isFinite))
-    assert.ok(fov>30&&fov<98&&a.speed>7&&a.speed<67)
+    assert.ok(fov>17&&fov<98&&a.speed>7&&a.speed<67)
     if(i>0)assert.ok(a.s>prev.a.s)
     if(cuts.includes(i))continue
     assert.ok(Math.abs(a.time-prev.a.time-1/fps)<1e-6)

@@ -1,65 +1,60 @@
-import {conservatory} from '../../src/world/wintergarden.js'
-import {glazing} from '../../src/world/glasshouse.js'
-import {tidalBridge} from '../../src/world/arcade.js'
-import {caldera} from '../../src/world/caldera.js'
-import {Craft} from '../../src/world/workshop.js'
-import {cataracts} from '../../src/world/cataracts.js'
+import {decodeSurveys,installReefs,littoral} from '../../src/world/scans.js'
+import {heightField} from '../../src/world/fjord.js'
+import {execFileSync,spawnSync} from 'node:child_process'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {Box3,Vector3,Triangle} from 'three'
 import {coast} from '../../src/world/coast.js'
-import {port} from '../../src/world/port.js'
-import {quarry,landforms} from '../../src/world/geology.js'
 import {makeRail} from '../../src/ride/rail.js'
 import {motor} from '../../src/ride/motor.js'
 import {director} from '../../src/ride/director.js'
+const shore=await decodeSurveys(readFileSync('assets/natural/headland.wing'))
+const reef=await decodeSurveys(readFileSync('assets/natural/reefs.wing'))
+const hasDecoder=spawnSync('ffmpeg',['-version']).status===0
+const gridHeights=hasDecoder&&heightField(execFileSync('ffmpeg',['-v','error','-i','assets/terrain/fjord.webp','-pix_fmt','rgba','-f','rawvideo','-'],{maxBuffer:18000000}))
 
-const catalog=await quarry(readFileSync('assets/landforms.wing'))
-test('each outcrop has three valid levels sharing one set of normals',()=>{
-  assert.equal(catalog.size,14)
-  for(const [name,levels] of catalog){
-    const count=levels[0].attributes.position.count
-    assert.equal(levels.length,3)
-    for(const {attributes:attrs,index} of levels){
-      assert.ok(index.array.every(i=>i<count),name)
-      assert.equal(attrs.normal.count,count)
-      assert.ok(attrs.position.array.every(Number.isFinite))
+test('the four coastal scans share measured normals and UVs across four levels',()=>{
+  assert.equal(shore.length,2)
+  assert.equal(reef.length,2)
+  for(const {size,uv,index,p,n} of [...shore,...reef]){
+    assert.equal(index.length,4)
+    assert.equal(uv.count,size)
+    assert.equal(p.length,size*3)
+    assert.equal(n.length,size*3)
+    for(let k=0;k<index.length;k++){
+      assert.ok(index[k].array.every(i=>i<size))
+      if(k)assert.ok(index[k].count<index[k-1].count*.42)
     }
-    assert.ok(levels[0].index.count>levels[1].index.count&&levels[1].index.count>levels[2].index.count)
+    for(let i=0;i<size;i+=113)assert.ok(Math.abs(Math.hypot(...n.subarray(i*3,i*3+3))-1)<1e-5)
+  }
+})
+
+test('the section used for breaking waves includes both decks of the reefs and cliff bases',{skip:!hasDecoder},()=>{
+  const sea={place(){}}
+  installReefs(sea,reef)
+  littoral(sea,gridHeights,shore)
+  const cliffs=sea.tidelands.length
+  assert.ok(cliffs>2)
+  coast(sea,makeRail())
+  assert.ok(sea.tidelands.length>140+cliffs)
+  for(const {g,anchor} of sea.tidelands){
+    const box=g.boundingBox.clone().applyMatrix4(anchor)
+    assert.ok(box.min.y<=.03&&box.max.y>0)
   }
 })
 
 // Test the exported triangles. Each cell contains all camera or rider samples
-// whose safety sphere overlaps it. The extra ring around a half-metre sample
-// closes the gap between successive positions.
-test('rock faces clear the swept rider and the cameras in either orientation',()=>{
+// whose clearance sphere overlaps it.
+test('rock faces clear the swept rider and the cameras in either orientation',{skip:!hasDecoder},()=>{
   const rail=makeRail(),ride=motor(rail),lens=director(rail)
   const rocks=[]
-  const world={plant(){},tree(){},place(key,g,anchor,far,near){
-    if(!near&&key.startsWith('quarry-'))rocks.push({key,g,anchor})
-    if(key.startsWith('arcade ')||key.startsWith('arrival clock')||key.startsWith('needle ')||key.startsWith('prisms')||key==='pilot lamp'||key==='fretwork'||key==='tide nave'||key.startsWith('lattice ')){
-      const b=new Craft()
-      g(b)
-      const solid=b.geo()
-      solid.computeBoundingBox()
-      rocks.push({key,g:solid,anchor})
-    }
+  const world={place(key,g,anchor,far,near){
+    if(!near&&g.isBufferGeometry)rocks.push({key,g,anchor})
   }}
-  landforms(world,catalog)
-  port(world)
+  installReefs(world,reef)
+  littoral(world,gridHeights,shore)
   coast(world,rail)
-  caldera(world,{})
-  tidalBridge(world,rail,{})
-  const window=glazing({},conservatory(world,rail))
-  window.geometry.computeBoundingBox()
-  window.updateMatrix()
-  rocks.push({key:'roof panes',g:window.geometry,anchor:window.matrix})
-  const falls=cataracts(world,{})
-  for(const mesh of falls.children){
-    mesh.updateMatrix()
-    rocks.push({key:'waterfall',anchor:mesh.matrix,g:mesh.geometry})
-  }
   const grid=new Map()
   const cell=x=>Math.floor(x/9)
   const id=(x,y,z)=>x+4096*(y+1024*z)
@@ -99,9 +94,10 @@ test('rock faces clear the swept rider and the cameras in either orientation',()
         }
     return false
   }
+  assert.ok(rocks.length>164)
   let checked=0
   for(const {key,g,anchor} of rocks){
-    if(!visit(area.copy(g.boundingBox).applyMatrix4(anchor),()=>true))continue
+    if(!visit(area.copy(g.boundingBox).applyMatrix4(anchor).expandByScalar(31),()=>true))continue
     checked++
     const pos=g.attributes.position,idx=g.index.array
     const label=key+' '+new Vector3().setFromMatrixPosition(anchor).toArray().map(Math.round).join('/')

@@ -92,8 +92,8 @@ void main(){
   float distanceEye=length(r);
   vec3 ray=r/distanceEye;
   float l=distanceEye;
-  float extent=(1.-smoothstep(219.,687.,l))*(1.-smoothstep(174.,237.,cameraPosition.y));
-  if(l>=691.)discard;
+  float extent=(1.-smoothstep(393.,941.,l))*(1.-smoothstep(451.,574.,cameraPosition.y));
+  if(l>=948.)discard;
   vec2 p=materialPoint;
   vec2 wind=vec2(.839,.399)*seconds;
   vec2 flow=(p+wind*.491);
@@ -231,7 +231,7 @@ void main(){
     }
   }
   float bowFade=1.-smoothstep(73.,123.,l);
-  float foam=sat(shoal*1.18+ribbon+.021*froth*lace+(crown+bow)*bowFade)*(1.-smoothstep(182.,519.,l));
+  float foam=sat(shoal*1.18+ribbon+.021*froth*lace+(crown+bow)*bowFade)*(1.-smoothstep(261.,701.,l));
 
   vec3 white=linearSea(mix(cloudShade,cloudLight,.106+.771*sunVis))*(.789+.291*bubble);
   c=mix(c,white,foam);
@@ -302,10 +302,10 @@ export function oceanSurface(uniforms,shoals,tidelands){
   const look=new Vector3(),pixels=new Vector2()
   function update(renderer,cam,scene,world,cloud,state,quality,pip){
     const h=cam.position.y
-    sea.visible=h>0&&h<237
+    sea.visible=h>0&&h<578
     reflected.value=0
     if(sea.visible)wake(world,cam,state)
-    simulation.update(renderer,state.time,quality&&h<237&&sea.visible)
+    simulation.update(renderer,state.time,quality&&h<166&&sea.visible)
     const upper=cam.position.x< -332?184:88
     if(!quality||!sea.visible||h>upper)return
     renderer.getDrawingBufferSize(pixels)
@@ -323,7 +323,7 @@ export function oceanSurface(uniforms,shoals,tidelands){
     const target=renderer.getRenderTarget()
     sea.visible=false
     world.update(mirror,state.s,state.time,mirror.position,1.28)
-    cloud.update(mirror)
+    cloud?.update(mirror)
     pip.mesh.visible=h<8.4
     const base=pip.geometry.index
     pip.geometry.setIndex(pip.shadowGeometry.index)

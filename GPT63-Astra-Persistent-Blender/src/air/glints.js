@@ -113,7 +113,7 @@ export function traces(rail,u){
       group.children[k].visible=Math.min(d,count-d)<1.394
     }
     uniforms.pixels.value.set(w,h)
-    uniforms.flux.value=power
+    uniforms.flux.value=power*.372
     uniforms.advance.value.copy(f.x).multiplyScalar(a.speed*.0126)
   }
   return {group,update}

@@ -8,7 +8,7 @@ import {routes,fly} from '../../src/world/airmail.js'
 const ffmpeg=spawnSync('ffmpeg',['-version']).status===0
 const decode=ffmpeg&&heightField(execFileSync('ffmpeg',[
   '-loglevel','error','-i','assets/terrain/fjord.webp','-pix_fmt','rgba','-f','rawvideo','-'
-],{maxBuffer:9000000}))
+],{maxBuffer:18000000}))
 const options={skip:ffmpeg?false:'FFmpeg required to verify lossless height tiles'}
 
 test('the coast, sea foam, heightfield and normal atlas share a common grid',options,()=>{
@@ -31,7 +31,7 @@ test('the coast, sea foam, heightfield and normal atlas share a common grid',opt
       coast++
     }
   }
-  assert.ok(coast>100 && land>52000 && peak>182 && peak<290,JSON.stringify({coast,land,peak}))
+  assert.ok(coast>100 && land>52000 && peak>344 && peak<381,JSON.stringify({coast,land,peak}))
   assert.equal(at(x-1,z-1),-24)
   assert.equal(at(x+n*step,z),-24)
 })
@@ -52,11 +52,11 @@ test('simplified glacial ridges keep indices in range and the pass remains open'
       trees++
     }
   },decode)
-  assert.ok(trees>500&&levels[0]>200000&&levels[1]<levels[0]*.35&&levels[2]<levels[1]*.35)
+  assert.ok(trees>500&&levels[0]>200000&&levels[1]<levels[0]*.35&&levels[2]<levels[1]*.35,JSON.stringify({levels,trees}))
   const route=makeRail()
   for(let s=0;s<route.length;s+=.5){
     const {p}=route.at(s)
-    if(p.x> -280)continue
+    if(p.y<16)continue
     for(const x of [-14,0,14])for(const z of [-14,0,14]){
       const h=decode.at(p.x+x,p.z+z)
       assert.ok(p.y-h>33,'ridge too close at '+s)

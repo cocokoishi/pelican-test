@@ -21,7 +21,7 @@ vec3 hazeAt(vec3 d){
 }
 float fogAt(float l){
   float a=l/rangeFog;
-  return 1.-exp2(-1.59*(a+.23*a*a)-eyeCloud*min(l*.018,1.));
+  return 1.-exp2(-1.167*(a+.21*a*a)-eyeCloud*(1.-exp(-l*.00437)));
 }
 vec3 aerial(vec3 color,vec3 p){
   vec3 ray=p-cameraPosition;

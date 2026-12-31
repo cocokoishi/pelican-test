@@ -131,7 +131,7 @@ void main(){
       c+=secondaryColor*(.56+.44*extinction)*.219/(1.+dot(local,local)*.000241);
       float fog=1.-exp2(-1.18*t/rangeFog);
       c=mix(c,hazeColor,.625*fog);
-      float coverage=1.-exp(-.0781*extinction*min(dt,end-t));
+      float coverage=1.-exp(-.0243*extinction*min(dt,end-t));
       radiance+=trans*c*coverage;
       trans*=1.-coverage;
       if(trans<.436)stopAt=min(stopAt,t);

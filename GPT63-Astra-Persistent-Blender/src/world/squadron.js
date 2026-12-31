@@ -37,7 +37,7 @@ void main(){
   float turbulence=texture2D(weather,point.xz*.038+point.y*.016+seconds*.019).g;
   float spray=texture2D(weather,point.xy*.319+point.z*.338).g;
   float steam=.63*turbulence+.37*spray;
-  float alpha=thin*mix(.341,.162,t)*mix(1.,steam*1.91,.35+.65*t);
+  float alpha=thin*mix(.166,.072,t)*mix(1.,steam*1.91,.35+.65*t);
   alpha*=visibleThrough(.15)*density;
   vec3 mist=mix(cloudLight,vec3(1.,.953,.865),.58);
   gl_FragColor=vec4(aerial(mist,point),alpha);

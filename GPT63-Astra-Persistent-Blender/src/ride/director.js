@@ -1,5 +1,4 @@
 import {onboard} from './onboard.js'
-import {insideHall} from './arrival.js'
 import {Vector3,PerspectiveCamera} from 'three'
 import {rad,clamp,smooth,ease} from './rail.js'
 import {damp} from './motor.js'
@@ -7,9 +6,9 @@ import {damp} from './motor.js'
 // A continuous dolly along the rail. Each line is a keyframe
 // in metres, yaw, elevation, frustum height, roll, lens and lead.
 const reel=[
-  [0,22,3.01,3.79,5,40,.085],
-  [63,31,5.2,3.66,7,38,.093],
-  [118,-13,11,4.06,3,45,.22],
+  [0,17.94,3.73,3.524,-1.6,19.671,.114],
+  [61,24,7.1,3.446,.61,21,.112],
+  [118,-13,8.7,3.613,1,24,.19],
   [182,-66,12,4.89,-4,53,.6],
   [263,-86,8,5.67,2,66,1.03],
   [387,-53,19,5.32,-12,57,.72],
@@ -67,9 +66,9 @@ const reel=[
   [5431,-46,9.261,5.029,3,52,.73],
   [5482,-68,10,5.22,0,49,.78],
   [5632,-8,11,4.06,5,42,.21],
-  [5738.706232,22,3.01,3.79,5,40,.085]
+  [5738.706232,17.94,3.73,3.524,-1.6,19.671,.114]
 ]
-const side=[0,19,7,3.79,4,39,.065], chase=[0,-81,12,4.68,0,62,1.01]
+const side=[0,19,8,3.53,1,20.81,.078], chase=[0,-81,12,4.68,0,62,1.01]
 const worldUp=new Vector3(0,1,0)
 function sample(s,out){
   let i=1
@@ -80,7 +79,6 @@ function sample(s,out){
   for(let n=1;n<7;n++)out[n]=a[n]+(b[n]-a[n])*w
 }
 export function director(rail){
-  const arrival=rail?insideHall(rail):null
   const cam=new PerspectiveCamera(45,1.4,.055,3200)
   const params=side.slice(),target=side.slice()
   const focus=new Vector3(),up=new Vector3(),dir=new Vector3(),offset=new Vector3()
@@ -106,7 +104,7 @@ export function director(rail){
     for(const [x,y,z] of poles){
       delta.subVectors(f.p,focus).addScaledVector(f.x,x).addScaledVector(f.y,y).addScaledVector(f.z,z)
       const h=delta.dot(vertical)
-      const extent=Math.max(h/(h>0?.836:-.637),Math.abs(delta.dot(right))/.88/cam.aspect)
+      const extent=Math.max(h/(h>0?.851:-.729),Math.abs(delta.dot(right))/.88/cam.aspect)
       result=Math.max(result,extent/tan+delta.dot(back))
     }
     return result
@@ -141,14 +139,14 @@ export function director(rail){
     const az=params[1]*rad+input.yaw+.013*Math.sin(t*1.39)*motion
     const el=clamp(params[2]*rad+input.elevation+(a.mild?0:.011*Math.sin(t*1.71)),input.hold||input.orbit>0?.022:-.096,1.36)
     const viewHeight=params[3]*(1+.052*fast+.206*a.open)
-    const fov=params[5]+fast*10
+    const fov=params[5]+fast*7
     const roll=motion*(params[4]*rad+.022*Math.sin(t*1.08)+a.turn*.053)
     const lead=params[6]*Math.max(0,1-Math.abs(input.yaw))*clamp(cam.aspect,.39,1)
     cam.fov=fov
     cam.updateProjectionMatrix()
     const size=Math.max(viewHeight,(3.38+3.65*a.open)/Math.max(.34,cam.aspect))
     const tan=Math.tan(fov*rad*.5),distance=size/(2*tan)
-    focus.copy(f.p).addScaledVector(f.y,1.216+.026*motion*Math.sin(.99*t)+.118*a.open).addScaledVector(f.x,lead)
+    focus.copy(f.p).addScaledVector(f.y,1.289+.026*motion*Math.sin(.99*t)+.118*a.open).addScaledVector(f.x,lead)
     up.copy(f.y)
     front.copy(f.x)
     cross.copy(f.z)
@@ -181,13 +179,36 @@ export function director(rail){
     }
     travel=safe+(travel-safe)*ease(0,.873,a.open)
     const wanted=travel*input.zoom
-    const distanceToEye=arrival?arrival(a.s,focus,offset,wanted):wanted
-    if(distanceToEye<Math.min(travel,wanted)){
-      cam.fov=Math.min(97,2*Math.atan(tan*Math.min(travel,wanted)/distanceToEye)/rad)
+    // On portrait displays maintain framing by shortening the lens
+    // as it enters a raked support, a sharp bend or the water channel.
+    const pillars=ease(1627,1703,a.s)*(1-ease(2122,2226,a.s))
+    const spiral=ease(3664,3750,a.s)*(1-ease(3930,4011,a.s))
+    const inlet=ease(609,681,a.s)*(1-ease(1302,1373,a.s))
+    const radius=14.82-7.31*Math.max(pillars,spiral)-3.041*inlet
+    const padding=2.4
+    const k=clamp((wanted-radius+padding)/(2*padding))
+    const distanceToEye=wanted-padding*k*k-Math.max(0,wanted-radius-padding)
+    if(distanceToEye<wanted){
+      let cone=tan*wanted/distanceToEye
+      // Re-solve for points away from the focal plane. A simple dolly
+      // zoom preserves subject size only on that plane.
+      if(input.zoom>=1){
+        for(const [x,y,z] of poles){
+          delta.subVectors(f.p,focus).addScaledVector(f.x,x).addScaledVector(f.y,y).addScaledVector(f.z,z)
+          const v=delta.dot(vertical),h=delta.dot(right)
+          const extent=Math.max(v/(v>0?.851:-.729),Math.abs(h)/.88/cam.aspect)
+          cone=Math.max(cone,extent/Math.max(.41,distanceToEye-delta.dot(back)))
+        }
+      }
+      cam.fov=Math.min(97,2*Math.atan(cone)/rad)
       cam.updateProjectionMatrix()
     }
     cam.position.copy(focus).addScaledVector(offset,distanceToEye)
     cam.updateMatrixWorld()
+    // CoC in image heights. The virtual lens opens for the longer
+    // tracking shots and closes through the two very wide descents.
+    cam.userData.cinematicDistance=distanceToEye-.095
+    cam.userData.cinematicIris= .00081+.00457*ease(56,18,fov)
     return cam
   }
   return {cam,input,update,reset}

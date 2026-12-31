@@ -23,5 +23,5 @@ export function asset(name,key='Diffuse',size='1k',type='jpg'){
  if(!entry)return null
  return request(entry.url,directory+'/'+name+'_'+key+'_'+size+'.'+type,entry.size)
 }
-export const palette=['rock_face_03','cliff_side','aerial_grass_rock','aerial_ground_rock',
-  'rough_wood','rusty_metal_02','asphalt_02','precast_concrete_wall','denim_fabric_03','brown_leather']
+export const palette=['rock_face_03','marble_cliff_05','aerial_rocks_04','aerial_rocks_02',
+  'rough_wood','rusty_metal_02','asphalt_02','precast_concrete_wall','denim_fabric_03','brown_leather','coast_sand_rocks_02']

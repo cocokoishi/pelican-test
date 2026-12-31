@@ -4,7 +4,7 @@ import {
 } from 'three'
 import {random} from '../air/noise.js'
 
-export const reliefFrame={x:-1240,z:-572,step:.9,n:1281}
+export const reliefFrame={x:-1456,z:-1632,step:1.3,n:1793}
 const {x:x0,z:z0,n,step:unit}=reliefFrame
 const length=n-1
 
@@ -27,7 +27,7 @@ export function heightField(data){
   const total=n*n
   const normals=new Uint8Array(total*4),water=new Uint8Array(total*2)
   const y=new Float32Array(total)
-  for(let i=0;i<total;i++)y[i]=(256*data[i*4]+data[i*4+1])/144-24
+  for(let i=0;i<total;i++)y[i]=(256*data[i*4]+data[i*4+1])/96-24
   const margin=new Float32Array(total).fill(57)
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){
     const k=j*n+i
@@ -84,26 +84,19 @@ function tile(grid,i0,j0){
   }
   if(peak<-.19)return []
   const pos=[],norm=[],dye=[],uv=[],rows=cells/step+1
-  function point(i,j,skirt){
+  function point(i,j){
     const k=(j+j0)*n+i+i0
-    pos.push((i+i0)*unit+x0,y[k]-(skirt?13:0),(j+j0)*unit+z0)
+    pos.push((i+i0)*unit+x0,y[k],(j+j0)*unit+z0)
     const x=normals[4*k]-128,z=normals[4*k+1]-128
     norm.push(x,Math.round(Math.sqrt(Math.max(1,127*127-x*x-z*z))),z)
     dye.push(255,255,255,30)
     uv.push((i+i0+.5)/n,(j+j0+.5)/n)
     return pos.length/3-1
   }
-  for(let j=0;j<=cells;j+=step)for(let i=0;i<=cells;i+=step)point(i,j,false)
-  // Common boundary vertices and skirts keep dissimilar levels watertight.
-  const border=[]
-  for(let j=0;j<4;j++){
-    const strip=[]
-    for(let i=0;i<rows;i++){
-      const a=j<2?i:j===2?0:rows-1,b=j>=2?i:j===0?0:rows-1
-      strip.push([a+rows*b,point(a*step,b*step,true)])
-    }
-    border.push(strip)
-  }
+  for(let j=0;j<=cells;j+=step)for(let i=0;i<=cells;i+=step)point(i,j)
+  // Every LOD keeps the full edge polyline, sharing the same samples
+  // with its neighbours. Fan only the coarser boundary cells. This also
+  // avoids downward skirts being visible as sheets along cliff faces.
   const attributes={
     position:new BufferAttribute(Float32Array.from(pos),3),
     normal:new BufferAttribute(Int8Array.from(norm),3,true),
@@ -114,15 +107,28 @@ function tile(grid,i0,j0){
     const idx=[]
     for(let j=0;j<rows-1;j+=d)for(let i=0;i<rows-1;i+=d){
       const a=i+rows*j,b=a+d,c=a+rows*d,e=c+d
-      if(Math.max(pos[3*a+1],pos[3*b+1],pos[3*c+1],pos[3*e+1])<-.42)continue
-      const s=Math.abs(pos[3*b+1]-pos[3*c+1]),t=Math.abs(pos[3*a+1]-pos[3*e+1])
-      if(s<t)idx.push(a,c,b,b,c,e)
-      else idx.push(a,c,e,a,e,b)
-    }
-    for(const strip of border)for(let i=d;i<rows;i+=d){
-      const [a,b]=strip[i-d],[c,e]=strip[i]
-      if(pos[a*3+1]<-.42&&pos[c*3+1]<-.42)continue
-      idx.push(a,b,c,c,b,e)
+      const top=j===0,right=i+d===rows-1,bottom=j+d===rows-1,left=i===0
+      if(d!==1&&(top||right||bottom||left)){
+        const m=a+(rows+1)*(d/2)
+        // A submerged perimeter can be omitted only when every sample,
+        // including the shared detail edge, is below the waterline.
+        let peak=pos[m*3+1]
+        for(let t=0;t<d;t++){
+          peak=Math.max(peak,pos[(a+t)*3+1],pos[(a+t*rows)*3+1],
+            pos[(e-t)*3+1],pos[(e-t*rows)*3+1])
+        }
+        if(peak<-.42)continue
+        const fan=(l,stride,border)=>{
+          const step=border?1:d
+          for(let t=0;t<d;t+=step)idx.push(m,l+stride*t,l+stride*(t+step))
+        }
+        fan(a,rows,left);fan(c,1,bottom);fan(e,-rows,right);fan(b,-1,top)
+      }else{
+        if(Math.max(pos[3*a+1],pos[3*b+1],pos[3*c+1],pos[3*e+1])<-.42)continue
+        const s=Math.abs(pos[3*b+1]-pos[3*c+1]),t=Math.abs(pos[3*a+1]-pos[3*e+1])
+        if(s<t)idx.push(a,c,b,b,c,e)
+        else idx.push(a,c,e,a,e,b)
+      }
     }
     const g=new BufferGeometry()
     g.attributes={...attributes}
@@ -137,7 +143,7 @@ export function glacialShore(world,grid){
   const anchor=new Matrix4()
   for(let j=0;j<length;j+=cells)for(let i=0;i<length;i+=cells){
     const levels=tile(grid,i,j)
-    const limits=[0,126,389,1410]
+    const limits=[0,134,487,2070]
     for(let k=0;k<levels.length;k++){
       if(levels[k].index.count)world.place('summit '+i+' '+j+' '+k,levels[k],anchor,limits[k+1],limits[k])
     }
@@ -145,15 +151,24 @@ export function glacialShore(world,grid){
   if(!world.tree)return
   const r=random(821729)
   const p=new Vector3()
-  for(let i=0;i<9800;i++){
-    const x=-1130+748*r(),z=-374+701*r()
+  for(let i=0;i<38121;i++){
+    const x=-1325+2038*r(),z=-1350+1851*r()
     const h=grid.at(x,z)
-    if(h<2.7||h>87)continue
+    if(h<2.8||h>338)continue
     const k=Math.floor((x-x0)/unit)+n*Math.floor((z-z0)/unit)
     const nx=grid.normals[4*k]-128,nz=grid.normals[4*k+1]-128
-    if(nx*nx+nz*nz>110*110)continue
-    const height=2.32+5.13*r()
-    p.set(x,h-.83,z)
-    world.tree(r()<.746?0:1,p,height,6.283*r(),.106*(r()-.5))
+    if(nx*nx+nz*nz>102*102)continue
+    const belt=.48+.23*Math.sin(.021*x+.075*z)+.31*Math.sin(.0731*x-.017*z)
+    if(belt<.13||r()>.61+nx*.0021-.001*h)continue
+    const height=1.847+5.933*r()
+    p.set(x,h-.68,z)
+    world.tree(r()<.485?1:0,p,height,6.283*r(),.116*(r()-.5))
+    if(belt>.718&&height>3.3){
+      const w=1.556+.91*r()
+      p.x+=w
+      p.z-=w
+      p.y=grid.at(p.x,p.z)-.44
+      if(p.y>.2)world.tree(3,p,w,w*1.787,.079)
+    }
   }
 }

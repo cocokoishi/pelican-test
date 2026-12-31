@@ -111,12 +111,7 @@ vec3 extra(vec3 P,vec3 n,vec3 albedo){
     float pool=sat(dot(n,normalize(q))*.77+.256)/(.36+dot(q,q));
     float spillage=1.-.7*sat(dot(normalize(q),beam));
     accent+=vec3(1.,.499,.177)*albedo*(.36*bounce+.219*pool*spillage)*lamp*lamp;
-    vec3 V=normalize(cameraPosition-P);
-    float rim=sq(1.-sat(dot(n,V)));
-    float ray=sat(dot(n,vec3(-.576,.426,.694))*.691+.348);
-    vec3 pole=vec3(.026,.246,.197)*(.478+.522*ray);
-    accent+=pole*(.171*albedo+.47*rim*ray)*skyWeights.z;
-    accent+=vec3(.696,.421,.217)*.119*(.27+rim)*albedo*lamp*lamp;
+    accent+=vec3(.653,.479,.321)*.051*albedo*lamp*lamp;
   }
   return accent;
 }

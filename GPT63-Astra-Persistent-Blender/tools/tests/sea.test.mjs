@@ -5,7 +5,7 @@ import {makeRail,frame} from '../../src/ride/rail.js'
 
 const rail=makeRail()
 const shoals=coast({place(){}},rail)
-test('all hulls clear the exposed shore, both arches and the low rail',()=>{
+test('all hulls clear the exposed shore and the low bridge',()=>{
   const f=frame()
   for(const [x,z,r] of fleet){
     for(const [j,k,h] of shoals){

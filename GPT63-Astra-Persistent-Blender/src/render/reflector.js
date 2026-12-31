@@ -66,7 +66,7 @@ export function reflector(renderer,pip,scene,work,cloud,sea){
     target.setSize(size,size)
     const saved=renderer.getRenderTarget(),water=planar.value
     work.update(camera,state.s,state.time,camera.position,2.23)
-    cloud.update(camera,false)
+    cloud?.update(camera,false)
     try{
       pip.mesh.visible=false
       planar.value=0
