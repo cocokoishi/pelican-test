@@ -45,3 +45,50 @@ test('the point-source sky catalog is complete with measured colours',()=>{
     previous=b[k+4]
   }
 })
+
+test('paper lamps retain a clear corridor throughout the rise and the crosswind',async()=>{
+  const {procession}=await import('../../src/world/procession.js')
+  const lights=procession(rail)
+  assert.ok(lights.length>620)
+  const v=new Vector3()
+  let gap=Infinity
+  for(let s=3951;s<4791;s+=.75){
+    const f=rail.at(s)
+    v.copy(f.p).addScaledVector(f.y,1.5)
+    for(const b of lights){
+      const dx=Math.max(0,Math.abs(b.x-v.x)-2.661)
+      const dy=Math.max(0,Math.abs(b.y-v.y)-b.travel*.5)
+      const dz=Math.max(0,Math.abs(b.z-v.z)-2.586)
+      const d=Math.sqrt(dx*dx+dy*dy+dz*dz)-.69*b.size
+      gap=Math.min(gap,d)
+    }
+  }
+  assert.ok(gap>8.8,'lamp margin '+gap)
+})
+
+test('night flight cameras stay clear of the lanterns on a coast or a sprint',async()=>{
+  const {procession,lift}=await import('../../src/world/procession.js')
+  const {director}=await import('../../src/ride/director.js')
+  const lights=procession(rail),d=director(),p=new Vector3()
+  for(const boost of [true,false]){
+    const run=motor(rail)
+    run.seek(3941)
+    run.state.boost=boost
+    let gap=Infinity
+    while(run.state.s<4710){
+      for(let j=0;j<6;j++)run.step(1/60)
+      const eyes=[]
+      for(const aspect of [16/9,.391])for(let mode=0;mode<=2;mode++){
+        d.reset()
+        d.cam.aspect=aspect
+        d.input.mode=mode
+        eyes.push(d.update(run.state,run.here,0).position.clone())
+      }
+      for(const lamp of lights){
+        if(lift(lamp,run.state.time,p)<.03)continue
+        for(const eye of eyes)gap=Math.min(gap,eye.distanceTo(p)-.69*lamp.size)
+      }
+    }
+    assert.ok(gap>1.5,'lens gap '+gap)
+  }
+})

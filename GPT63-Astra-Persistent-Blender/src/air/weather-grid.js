@@ -94,6 +94,9 @@ export function weatherGrid(list,rail,places){
     const w=31+18*ease(3647,3782,s)*(1-ease(3911,3988,s))
     lobe(p.x,p.y,p.z,w,w*.866,w,-.703)
   }
+  lobe(-686,326,-278,101,91,113,-.682)
+  lobe(-727,277,-239,73,86,107,-.694)
+  lobe(-747,201,-211,74,87,102,-.61)
   // Low sea fog does not cover the waterline.
   for(let k=0;k<nz;k++)for(let j=0;j<13;j++){
     const factor=ease(9,55,fieldOrigin.y+(j+.5)*dy)

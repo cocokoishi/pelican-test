@@ -1,3 +1,5 @@
+import {festival} from '../world/lanterns.js'
+import {tidalBridge} from '../world/arcade.js'
 import {meteors} from '../air/meteors.js'
 import {caldera} from '../world/caldera.js'
 import {starwell} from '../world/starwell.js'
@@ -53,12 +55,13 @@ export async function createScene(canvas,rail,renderOptions={}){
   leapers(work,rail)
   solar(work,rail)
   const falls=cataracts(work,u,effects)
-  effects.add(caldera(work,u))
+  effects.add(caldera(work,u),tidalBridge(work,rail,u))
   const signals=launchPoints(work,rail,u)
   work.build()
   const pod=await migration(u)
   const sunlight=terrainLight(u,work,pod.casters)
   const well=starwell(u)
+  const lanterns=festival(u,rail)
   const deck=viaduct(rail,u)
   const [cloud,stars]=await Promise.all([clouds(u),cosmos(u)])
   const curtains=polarLights(u)
@@ -67,7 +70,7 @@ export async function createScene(canvas,rail,renderOptions={}){
   const lamp=headlamp(u)
   effects.add(signals,pod.spray,lamp.group)
   const print=film(renderer,u,pip,vapour,effects,renderOptions)
-  scene.add(work.group,pod.group,falls,well.group,sea.mesh,pip.mesh,deck.mesh,cloud.mesh,stars,curtains,shower.mesh,sky(u))
+  scene.add(work.group,pod.group,falls,well.group,sea.mesh,pip.mesh,deck.mesh,cloud.mesh,stars,curtains,shower.mesh,lanterns.group,sky(u))
   renderer.info.autoReset=false
   function resize(w,h){
     renderer.setSize(Math.round(w),Math.round(h),false)
@@ -77,6 +80,7 @@ export async function createScene(canvas,rail,renderOptions={}){
     clock.update(a.s,a.time)
     stars.visible=u.stars.value>.046
     shower.update(a.s)
+    lanterns.update(cam,a)
     curtains.visible=u.stars.value>.442
     rig.animate(a)
     lamp.update(f,pip.bone.steer,graded)

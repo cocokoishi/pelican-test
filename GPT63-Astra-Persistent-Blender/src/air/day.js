@@ -53,6 +53,13 @@ export function climateClock(rail,light,texture){
     if(mechanical>0){
       u.secondaryLight.value.set(62,135,-982)
       u.secondaryColor.value.set(1.311,.506,.068).multiplyScalar(mechanical)
+    }else if(s>4077&&s<4671){
+      const warmth=ease(4077,4255,s)*ease(4671,4464,s)
+      const strand=rail.at(s+9.4)
+      u.secondaryLight.value.copy(strand.p).addScaledVector(strand.z,-26.86)
+      u.secondaryLight.value.y-=8.31
+      const pulse=.372+.073*Math.sin(.64*t)+.026*Math.sin(2.411*t)
+      u.secondaryColor.value.set(.957,.342,.074).multiplyScalar(warmth*pulse)
     }else{
       const flash=1.064+.11*Math.sin(.89*t)+.046*Math.sin(3.651*t)
       u.secondaryLight.value.set(-797,218,-658)

@@ -1,3 +1,4 @@
+import {tidalBridge} from '../../src/world/arcade.js'
 import {caldera} from '../../src/world/caldera.js'
 import {Craft} from '../../src/world/workshop.js'
 import {cataracts} from '../../src/world/cataracts.js'
@@ -35,7 +36,7 @@ test('rock faces clear the swept rider and the cameras in either orientation',()
   const rocks=[]
   const world={plant(){},tree(){},place(key,g,anchor,far,near){
     if(!near&&key.startsWith('quarry-'))rocks.push({key,g,anchor})
-    if(key.startsWith('prisms')||key==='pilot lamp'){
+    if(key.startsWith('prisms')||key==='pilot lamp'||key==='fretwork'||key==='tide nave'||key.startsWith('lattice ')){
       const b=new Craft()
       g(b)
       const solid=b.geo()
@@ -47,6 +48,7 @@ test('rock faces clear the swept rider and the cameras in either orientation',()
   port(world)
   coast(world,rail)
   caldera(world,{})
+  tidalBridge(world,rail,{})
   const falls=cataracts(world,{})
   for(const mesh of falls.children){
     mesh.updateMatrix()
@@ -70,10 +72,12 @@ test('rock faces clear the swept rider and the cameras in either orientation',()
     ride.seek(s)
     const f=ride.here
     add(v.copy(f.p).addScaledVector(f.y,1.34),2.17,'rider '+s)
-    for(const aspect of [16/9,390/844]){
+    const inversion=s>3705&&s<3975
+    for(const aspect of inversion?[16/9,390/844,.374]:[16/9,390/844]){
       lens.cam.aspect=aspect
-      for(let mode=0;mode<3;mode++){
-        lens.input.mode=mode
+      for(let mode=0;mode<(inversion?4:3);mode++){
+        ride.state.mild=mode===3
+        lens.input.mode=mode%3
         lens.reset()
         add(lens.update(ride.state,f,0).position,.851,'view '+mode+' at '+s+' ('+aspect.toFixed(2)+')')
       }
