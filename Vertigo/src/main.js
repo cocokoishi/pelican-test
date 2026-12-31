@@ -1,110 +1,122 @@
-import {film} from './render/film.js'
-import {shadowRig} from './render/shade.js'
-import {aviation} from './world/aeronauts.js'
-import {workshop} from './world/workshop.js'
-import {port} from './world/port.js'
-import {Scene,WebGLRenderer} from 'three'
-import {actor,articulate} from './actor/surface.js'
-import {makeRig} from './actor/rig.js'
 import {makeRail} from './ride/rail.js'
 import {motor} from './ride/motor.js'
 import {director} from './ride/director.js'
-import {sky} from './air/sky.js'
-import {climateClock} from './air/day.js'
-import {weatherMap} from './air/noise.js'
-import {clouds} from './air/clouds.js'
-import {viaduct} from './world/viaduct.js'
+import {createScene} from './render/scene.js'
+import {makeSound} from './ride/sound.js'
+import {hud,soundIcon,$} from './ui/hud.js'
+import {clamp} from './ride/rail.js'
+
+function download(canvas){
+  return new Promise((resolve,reject)=>{
+    canvas.toBlob(blob=>{
+      if(!blob)return reject(new Error('Empty image'))
+      const link=document.createElement('a')
+      const url=URL.createObjectURL(blob)
+      link.href=url
+      link.download='Vertigo-'+Date.now()+'.png'
+      document.body.append(link)
+      link.click()
+      link.remove()
+      setTimeout(()=>URL.revokeObjectURL(url),10000)
+      resolve()
+    },'image/png')
+  })
+}
 
 async function launch(){
-  const canvas=document.querySelector('canvas')
-  const renderer=new WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',alpha:false})
-  const scene=new Scene(), rail=makeRail(),ride=motor(rail),a=ride.state,lens=director()
-  const pip=await actor()
-  const cast=shadowRig(pip,articulate)
-  let quality=1
-  const rig=makeRig(pip.bone,pip.light)
-  const clock=climateClock(rail,pip.light,weatherMap())
-  const u=clock.u
-  const print=film(renderer,u,pip)
-  let graded=true
-  const work=workshop(u)
-  port(work)
-  aviation(work)
-  work.build()
-  scene.add(work.group)
-  const deck=viaduct(rail,u)
-  const cloud=await clouds(u)
-  scene.add(pip.mesh,deck.mesh,cloud.mesh,sky(u))
+  const canvas=$('world'),rail=makeRail(),ride=motor(rail),a=ride.state,lens=director()
+  const sound=makeSound(soundIcon)
+  const stage=__TEST__&&new URLSearchParams(location.search).has('stage')
+  const view=await createScene(canvas,rail)
+  const gl=view.renderer.getContext()
+  const debug=gl.getExtension('WEBGL_debug_renderer_info')
+  const software=!!debug&&/SwiftShader|llvmpipe|software raster/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))
+  let dirty=true,mode='auto',scale=1,lastScale=0
+  const options={}
+  function refresh(){dirty=true}
   function resize(){
-    renderer.setPixelRatio(Math.min(1.6,devicePixelRatio))
-    renderer.setSize(innerWidth,innerHeight,false)
-    print.resize(canvas.width,canvas.height)
+    const manual=mode==='high'||stage
+    const factor=manual?Math.min(2,devicePixelRatio):Math.min(1.6,devicePixelRatio)*scale
+    const ratio=Math.min(factor,Math.sqrt((manual?8.33e6:3.1e6)/(innerWidth*innerHeight)))
+    view.resize(innerWidth*ratio,innerHeight*ratio)
     lens.cam.aspect=innerWidth/innerHeight
     lens.cam.updateProjectionMatrix()
+    lastScale=scale
+    refresh()
   }
+  function quality(q){
+    mode=q
+    const lite=!stage&&(mode==='low'||(software&&mode==='auto'))
+    options.lod=lite?1:0
+    options.shadow=lite?0:mode==='high'?2:1
+    options.graded=!lite
+    scale=lite?.67:1
+    resize()
+  }
+  function photo(){
+    const ratio=Math.min(3840/Math.max(innerWidth,innerHeight),Math.sqrt(8.31e6/(innerWidth*innerHeight)))
+    view.resize(innerWidth*ratio,innerHeight*ratio)
+    try{
+      view.draw(ride.here,a,lens.cam,{lod:0,shadow:2,graded:true,frozen:true})
+      return download(canvas)
+    }finally{resize()}
+  }
+  const ui=hud({rail,ride,lens,sound,photo,quality,refresh})
   addEventListener('resize',resize)
-  resize()
   function draw(dt){
     const f=ride.step(dt)
-    const {i}=clock.update(a.s,a.time)
     const cam=lens.update(a,f,dt)
-    rig.animate(a)
-    pip.mesh.position.copy(f.p)
-    pip.mesh.quaternion.copy(f.q)
-    work.update(cam,a.s,a.time)
-    deck.update(cam,a.s)
-    cloud.update(cam)
-    renderer.info.reset()
-    renderer.info.autoReset=false
-    cast(renderer,f,quality)
-    print.draw(scene,cam,a,f,graded,a.paused)
-    document.querySelector('#speed').textContent=Math.round(3.6*a.speed)
-    document.querySelector('#place').textContent=rail.acts[i].title
+    const stats=view.draw(f,a,cam,options)
+    ui.display(rail.actAt(a.s))
+    sound.update(a)
+    dirty=false
+    return stats
   }
-  let previous=performance.now()
+  let previous=0,frames=0,budget=0
   function animate(t){
-    const dt=Math.min(.12,Math.max(0,(t-previous)/1000))
+    const dt=previous?(t-previous)*.001:0
     previous=t
-    draw(dt)
+    if(!document.hidden&&(dirty||!a.paused)){
+      draw(clamp(dt,0,.12))
+      if(mode==='auto'&&!software&&!a.paused&&dt>0&&dt<.21){
+        frames++
+        budget+=dt
+        if(frames>=25){
+          const avg=budget/frames
+          if(avg>.022)scale=Math.max(.63,scale-.091)
+          if(avg<.0178)scale=Math.min(1,scale+.036)
+          if(Math.abs(scale-lastScale)>.047)resize()
+          budget=frames=0
+        }
+      }
+    }
     requestAnimationFrame(animate)
   }
-  const stage=__TEST__&&new URLSearchParams(location.search).has('stage')
   if(stage){
     window.shot=(q={})=>{
       ride.seek(q.s||0)
       lens.reset()
-      Object.assign(lens.input,q.lens||{})
+      Object.assign(lens.input,{mode:0},q.lens||{})
       Object.assign(a,q.state||{})
-      quality=q.shadow??1
-      graded=q.graded??true
-      pip.detail(q.lod||0)
-      draw(0)
-      return {s:a.s,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles}
+      options.shadow=q.shadow??1;options.graded=q.graded??true;options.lod=q.lod||0
+      const stats=draw(0)
+      return {s:a.s,draws:stats.calls,triangles:stats.triangles}
     }
-  }else requestAnimationFrame(animate)
-  window.addEventListener('keydown',e=>{
-    if(e.code==='Space')a.boost=true
-    if(e.repeat)return
-    if(e.code==='KeyC')lens.input.mode=(lens.input.mode+1)%3
-    if(e.code==='KeyR')ride.seek(0)
-    if(e.code==='KeyP'||e.code==='Escape')a.paused=!a.paused
-    if(e.code==='KeyB')ride.soundBell()
-    if(e.code==='KeyM')a.mild=!a.mild
-    if(e.code.startsWith('Digit')){
-      const i=Number(e.key)-1
-      if(rail.acts[i]){ride.seek(rail.acts[i].start);lens.reset()}
-    }
+  }
+  if(__TEST__)window.testRig={a,rail,ride,lens,view,sound,ui,draw,options}
+  canvas.addEventListener('webglcontextlost',e=>{
+    e.preventDefault()
+    if(!a.paused)ui.pause()
+    ui.toast('图形上下文中断，正在恢复')
   })
-  addEventListener('keyup',e=>{if(e.code==='Space')a.boost=false})
-  canvas.addEventListener('pointerdown',()=>a.boost=true)
-  addEventListener('pointerup',()=>a.boost=false)
-  addEventListener('blur',()=>a.boost=false)
+  canvas.addEventListener('webglcontextrestored',()=>{resize();ui.toast('画面已恢复，可以继续骑行')})
   draw(0)
-  document.querySelector('#loading').hidden=true
+  $('loading').hidden=true
   document.body.dataset.ready='yes'
+  if(!stage)requestAnimationFrame(animate)
 }
 launch().catch(err=>{
  console.error(err)
- document.querySelector('#loading').textContent='请打开支持 WebGL 2 的浏览器并启用硬件加速'
+ $('loading-text').textContent='请使用支持 WebGL 2 的浏览器并启用硬件加速'
  document.body.dataset.ready='error'
 })

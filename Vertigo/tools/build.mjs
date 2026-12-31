@@ -19,7 +19,11 @@ const out=await build({
   define:{__TEST__:String(dev)}
 })
 const js=out.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')
-const html=readFileSync('src/page.html','utf8').replace('/*ENTRY*/',()=>js)
+const font=(name)=>readFileSync(name).toString('base64')
+const style=readFileSync('src/ui/style.css','utf8')
+ .replace('@LATIN@',()=>font('node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-800-italic.woff2'))
+ .replace('@CHINESE@',()=>font('assets/display.woff2'))
+const html=readFileSync('src/page.html','utf8').replace('/*STYLE*/',()=>style).replace('/*ENTRY*/',()=>js)
 mkdirSync('.work',{recursive:true})
 const file=dev?'.work/dev.html':'index.html'
 writeFileSync(file,html)

@@ -1,5 +1,5 @@
-import {Vector3,PerspectiveCamera,Quaternion} from 'three'
-import {rad,clamp,smooth,wrap} from './rail.js'
+import {Vector3,PerspectiveCamera} from 'three'
+import {rad,clamp,smooth,ease} from './rail.js'
 import {damp} from './motor.js'
 
 // A continuous dolly along the rail. Each line is a keyframe
@@ -64,12 +64,32 @@ export function director(){
   const cam=new PerspectiveCamera(45,1.4,.055,3200)
   const params=side.slice(),target=side.slice()
   const focus=new Vector3(),up=new Vector3(),dir=new Vector3(),offset=new Vector3()
+  const poles=[[-.23,2.767,0],[.346,2.683,0],[1.45,2.25,0],[-1.46,2.38,0],[-1.29,1.88,0]]
+  for(const axle of [-.775,.775]){
+    for(let i=0;i<12;i++)poles.push([axle+.46*Math.sin(Math.PI*i/6),.46-.46*Math.cos(Math.PI*i/6),0])
+  }
+  const right=new Vector3(),vertical=new Vector3(),back=new Vector3(),delta=new Vector3()
+  const front=new Vector3(),cross=new Vector3(),loopZ=new Vector3(0,0,-1)
   const input={mode:0,yaw:0,elevation:0,zoom:1,hold:false,orbit:0}
   let init=true
   function reset(){
     init=true
     input.orbit=input.elevation=input.yaw=0
     input.zoom=1
+  }
+  // Solve the perspective inequalities for a dolly distance which keeps
+  // the crest above the wheel and both tyres clear of the instrument strip.
+  function framing(f,lowerBound,tan){
+    cam.updateMatrixWorld()
+    cam.matrixWorld.extractBasis(right,vertical,back)
+    let result=lowerBound
+    for(const [x,y,z] of poles){
+      delta.subVectors(f.p,focus).addScaledVector(f.x,x).addScaledVector(f.y,y).addScaledVector(f.z,z)
+      const h=delta.dot(vertical)
+      const extent=Math.max(h/(h>0?.836:-.637),Math.abs(delta.dot(right))/.88/cam.aspect)
+      result=Math.max(result,extent/tan+delta.dot(back))
+    }
+    return result
   }
   function update(a,f,dt){
     sample(a.s,target)
@@ -93,21 +113,32 @@ export function director(){
     const viewHeight=params[3]*(1+.052*fast)
     const fov=params[5]+fast*10
     const roll=motion*(params[4]*rad+.022*Math.sin(t*1.08)+a.turn*.053)
-    const lead=params[6]*Math.max(0,1-Math.abs(input.yaw))
+    const lead=params[6]*Math.max(0,1-Math.abs(input.yaw))*clamp(cam.aspect,.39,1)
     cam.fov=fov
     cam.updateProjectionMatrix()
-    const size=Math.max(viewHeight,3.76/Math.max(.34,cam.aspect))
-    const distance=input.zoom*size/(2*Math.tan(fov*rad*.5))
-    focus.copy(f.p).addScaledVector(f.y,1.341+.048*motion*Math.sin(.99*t)).addScaledVector(f.x,lead)
-    dir.copy(f.z).multiplyScalar(Math.cos(az)).addScaledVector(f.x,Math.sin(az))
-    offset.copy(dir).multiplyScalar(Math.cos(el)).addScaledVector(f.y,Math.sin(el))
-    cam.position.copy(focus).addScaledVector(offset,distance)
+    const size=Math.max(viewHeight,3.38/Math.max(.34,cam.aspect))
+    const tan=Math.tan(fov*rad*.5),distance=size/(2*tan)
+    focus.copy(f.p).addScaledVector(f.y,1.216+.026*motion*Math.sin(.99*t)).addScaledVector(f.x,lead)
     up.copy(f.y)
-    if(a.mild)up.lerp(worldUp,.34)
-    else if(f.y.y>.5)up.lerp(worldUp,.31*Math.min(1,(f.y.y-.5)*2))
+    front.copy(f.x)
+    cross.copy(f.z)
+    if(a.mild){
+      // A level horizon through the entire inversion. Bridge the two
+      // vertical tangents using the horizontal axis of the loop.
+      const loop=ease(1668,1787,a.s)*(1-ease(2026,2134,a.s))
+      cross.crossVectors(f.x,worldUp).normalize().lerp(loopZ,loop).normalize()
+      front.crossVectors(worldUp,cross)
+      up.copy(worldUp)
+    }
+    dir.copy(cross).multiplyScalar(Math.cos(az)).addScaledVector(front,Math.sin(az))
+    offset.copy(dir).multiplyScalar(Math.cos(el)).addScaledVector(up,Math.sin(el))
+    cam.position.copy(focus).addScaledVector(offset,distance)
+    if(!a.mild&&f.y.y>.5)up.lerp(worldUp,.31*Math.min(1,(f.y.y-.5)*2))
     cam.up.copy(up).normalize()
     cam.lookAt(focus)
     cam.rotateZ(roll)
+    const safe=framing(f,distance,tan)
+    cam.position.copy(focus).addScaledVector(offset,safe*input.zoom)
     cam.updateMatrixWorld()
     return cam
   }
