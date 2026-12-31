@@ -6,7 +6,7 @@
 
 造型观察参考了 [Jiří Bohdal 的白鹈鹕侧面](https://www.naturephoto-cz.com/fullsize/birds/great-white-pelican-78746.jpg)、[慕尼黑海拉布伦动物园的喙部近照](https://www.hellabrunn.de/fileadmin/_processed_/2/1/csm_pelikan-hellabrunn-tierpark-welt-der-voegel_7656202a94.jpg)、[SA-Venues 的眼部近照](https://www.sa-venues.com/wildlife/birds_great_white_pelican.php)、[Animal Photos 的步态照片](https://www.animal.photos/bird9/pel-rosgw.htm) 和 [康奈尔鸟类学实验室的美洲白鹈鹕照片](https://cdn.download.ams.birds.cornell.edu/api/v2/asset/553537011/1200)。这些照片仅用于观察形态，未嵌入成品。
 
-`tools/weather/clouds.cpp` 按体积分布计算散射，输出用于近景和云瀑的八组透明云图。`src/world` 里的建筑、仪器、鸟群、海豚和飞行器以代码建模。
+`tools/weather/clouds.cpp` 按体积分布计算散射，输出用于近景和云瀑的八组透明云图。`src/world` 里的建筑、仪器和鸟群以代码建模。
 
 ## 天空与反射
 
@@ -54,6 +54,12 @@ Three.js 和 meshoptimizer 均使用 MIT 许可。数字和英文标志使用 Ba
 ## 海面
 
 近海使用三档尺度的风浪频谱。WebGL 2 以 14 道逆变换同时求解高度和两个方向的水平位移，再根据变形后的法线、压缩量和水线距离计算反射与泡沫。船和浮标按各自的船体尺寸对相同的低频波浪求平均。`node tools/ocean-check.mjs` 会把着色器的输出与直接求和结果比较，检查时间、空间和波段三个维度上的采样。
+
+## 瓶鼻海豚
+
+`tools/sculpt/tursiops.py` 在 Blender 里逐段构造身体、吻部、颌线、眼睑、呼吸孔和各鳍。`assets/surf.wing` 含 18 个关节。外形观察参考了[美国国家水族馆](https://aqua.org/stories/2024-07-02-mistaken-identities-dolphins-vs-porpoises)、[密歇根大学动物多样性数据库](https://animaldiversity.org/accounts/Tursiops_truncatus/)、[普吉特海湾百科](https://www.eopugetsound.org/article/common-bottlenose-dolphin)和[跃出水面的侧视照片](https://www.schoepfung.eu/leben-in-wasser-und-luft/im-wasser/grosser-tuemmler/grosser-tuemmler-springend/)。这些照片仅用于观察形态。
+
+八次跳跃分别计算起跳、重心、脊柱与鳍的姿态。海面、飞溅和空间音效共用入水与出水的位置和时间。身体下沿与鳍尖的滴水来自 15 个随骨骼运动的附着点。每次改变播放位置，浏览器都从同一组曲线回算约 0.9 秒的运动轨迹。
 
 ## 传动
 

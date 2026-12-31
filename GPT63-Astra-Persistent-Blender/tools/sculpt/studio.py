@@ -1,6 +1,7 @@
 """Small lofting workshop. Build in the bike's frame, then convert to Blender Z-up."""
 from math import pi, sin, cos, sqrt, atan2, exp, acos, floor
 from mathutils import Vector as V, Matrix
+from bisect import bisect_right
 import bpy, bmesh
 from collections import OrderedDict
 
@@ -55,6 +56,19 @@ def add(pts,faces,dye,mat,bone=None):
         data.append((c,mid,joint_id(skin[0]),joint_id(skin[1]),clamp(skin[2]),u,v))
         vertices.append((p.x,-p.z,p.y))
     polys.extend(tuple(i+base for i in face) for face in faces)
+
+def profile(rows):
+    xs=[r[0] for r in rows]
+    def sample(x):
+        j=clamp(bisect_right(xs,x)-1,0,len(rows)-2)
+        xa,xb=xs[j:j+2]
+        u=clamp((x-xa)/(xb-xa))
+        a,b,c,d=rows[max(0,j-1)],rows[j],rows[j+1],rows[min(len(rows)-1,j+2)]
+        l=u*(1-u)**2*(xb-xa)/(c[0]-a[0])
+        r=-u*u*(1-u)*(xb-xa)/(d[0]-b[0])
+        t=u*u*(3-2*u)
+        return tuple(mix(B,C,t)+l*(C-A)+r*(D-B) for A,B,C,D in zip(a[1:],b[1:],c[1:],d[1:]))
+    return sample
 
 def spline(pts,t):
     """Centrally differenced cubic Hermite, clamped endpoints."""

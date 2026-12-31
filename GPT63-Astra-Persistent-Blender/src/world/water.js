@@ -262,7 +262,7 @@ export function oceanSurface(uniforms,shoals,tidelands){
     }
     let j=0
     for(const event of world.whitewater){
-      const t=(state.s-event.s)*.049+.061
+      const t=(state.s-event.s)*event.step+.061
       if(t<0||t>1.73||j>=breakers.length)continue
       breakers[j++].set(event.x,event.z,t,event.size)
     }
@@ -312,5 +312,5 @@ export function oceanSurface(uniforms,shoals,tidelands){
     sea.visible=true
     reflected.value=1-ease(upper===88?47:131,upper,h)
   }
-  return {mesh:sea,update}
+  return {mesh:sea,update,waves:simulation.uniforms}
 }

@@ -3,7 +3,6 @@ Dimensions here are studio units. A fully stretched animal is about 3 units long
 The shader adds individual white markings and the fine texture of the skin.
 """
 from random import Random
-from bisect import bisect_right
 from studio import *
 
 # x / vertical centre / depth / half breadth. C1 interpolation in the forward
@@ -25,19 +24,6 @@ SPANS=[
 ]
 LIPS=[(.776,.056),(.813,.076),(.871,.132),(.92,.143),
       (1.013,.146),(1.156,.139),(1.274,.129),(1.38,.113),(1.435,.102),(1.451,.08)]
-
-def profile(rows):
-    xs=[r[0] for r in rows]
-    def sample(x):
-        j=clamp(bisect_right(xs,x)-1,0,len(rows)-2)
-        xa,xb=xs[j:j+2]
-        u=clamp((x-xa)/(xb-xa))
-        a,b,c,d=rows[max(0,j-1)],rows[j],rows[j+1],rows[min(len(rows)-1,j+2)]
-        l=u*(1-u)**2*(xb-xa)/(c[0]-a[0])
-        r=-u*u*(1-u)*(xb-xa)/(d[0]-b[0])
-        t=u*u*(3-2*u)
-        return tuple(mix(B,C,t)+l*(C-A)+r*(D-B) for A,B,C,D in zip(a[1:],b[1:],c[1:],d[1:]))
-    return sample
 
 span=profile(SPANS)
 mouth=profile(LIPS)

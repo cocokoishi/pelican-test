@@ -1,8 +1,6 @@
-import {dolphinPasses} from './leaps.js'
 import {Matrix4} from 'three'
 import {random} from '../air/noise.js'
-import {clamp,ease} from '../ride/rail.js'
-import {mount,TAU,PI,cos,sin,abs,v,X,Y,Z,colors as C,mixColor} from './workshop.js'
+import {mount,TAU,PI,cos,sin,v,Y,colors as C} from './workshop.js'
 
 // Black-capped terns. Positive X runs from the forked tail to the beak.
 function tern(b,close){
@@ -79,88 +77,6 @@ export function ternFlocks(work,rail){
         return m.makeRotationFromQuaternion(c.q).setPosition(b)
           .multiply(rot.makeRotationY(side*.799*cos(PI*w)))
           .multiply(aux.makeRotationX(-side*.434*sin(PI*w)))
-      })
-    }
-  }
-}
-
-function dolphin(b){
-  const body=[[-1.887,-.07,.024,.022],[-1.566,-.049,.131,.084],[-1.352,.012,.149,.104],
-    [-1.07,.086,.178,.146],[-.694,.135,.26,.215],[-.246,.158,.332,.274],
-    [.159,.153,.367,.308],[.47,.136,.364,.306],[.732,.098,.311,.281],
-    [.981,.047,.256,.233],[1.09,.026,.239,.205],[1.19,-.008,.164,.157],
-    [1.23,-.084,.088,.132],[1.45,-.119,.079,.11],[1.61,-.149,.047,.062],
-    [1.642,-.154,.011,.017]]
-  const n=24
-  for(let i=0;i<body.length;i++){
-    const [x,h,r,w]=body[i]
-    const a=body[Math.max(0,i-1)],c=body[Math.min(i+1,body.length-1)]
-    const base=b.points.length/3
-    for(let j=0;j<n;j++){
-      const u=j*TAU/n
-      const y=cos(u),z=sin(u)
-      const light=ease(-.3,.47,-y+.12*sin(3*x))
-      const col=mixColor(mixColor(0x104569,0x63a3b0,.5-.5*y),0xe2fbef,light)
-      const norm=v((a[2]-c[2]+(a[1]-c[1])*y)/(c[0]-a[0]),y,z).normalize()
-      b.vert(v(x,h+y*r,z*w),norm,col,17,i/body.length,j/n)
-    }
-    if(i)b.link(base-n,base,n)
-  }
-  function fin(centers,width,normal,c){
-    let prev
-    for(let i=0;i<centers.length;i++){
-      const p=v(...centers[i])
-      const h=width[i]
-      const base=b.points.length/3
-      for(let j=0;j<10;j++){
-        const a=j*TAU/10
-        const n=X.clone().multiplyScalar(cos(a)).addScaledVector(normal,2.5*sin(a)).normalize()
-        b.vert(p.clone().addScaledVector(X,h*cos(a)).addScaledVector(normal,h*.24*sin(a)),n,c,17,i/centers.length,j/10)
-      }
-      if(i)b.link(prev,base,10)
-      prev=base
-    }
-  }
-  fin([[-.137,.406,0],[-.192,.528,0],[-.217,.622,0],[-.312,.806,0],[-.46,.922,0]],
-    [.311,.217,.137,.081,.01],Z,0x215172)
-  for(let s of [-1,1]){
-    fin([[-1.452,-.057,0],[-1.5,-.068,s*.231],[-1.584,-.064,s*.463],
-       [-1.714,-.097,s*.662],[-1.806,-.136,s*.726]],[.181,.265,.211,.083,.005],Y,0x265a7b)
-    fin([[.52,.011,.183*s],[.33,-.107,.331*s],[.101,-.334,.51*s],
-      [-.09,-.409,.573*s],[-.21,-.431,.58*s]],[.224,.189,.102,.064,.009],Y,0x194368)
-    b.sphere([.972,.026,.231*s],.039,C.black,1,8)
-    b.sphere([.991,.036,.259*s],.011,C.white,7,6)
-  }
-}
-function splash(b){
-  const r=random(493)
-  for(let i=0;i<69;i++){
-    const t=TAU*r(),l=.147+r(),h=r()**1.4,f=.025+.091*r()
-    b.ellipsoid([cos(t)*l,h,sin(t)*l*.836],f,f*1.486,f,0xd5f6ff,6,4,3)
-  }
-  b.ring([0,.08,0],Y,.88,.056,0xe7fff5,6,24,5)
-}
-export function leapers(work,rail){
-  work.whitewater=[]
-  const rot=new Matrix4(),scl=v()
-  for(const {middle,center,length,height,duration,size,yaw,contacts} of dolphinPasses(rail)){
-    const base=mount(center,yaw,1)
-    work.place('dolphin',dolphin,base,114,0,(m,t,s)=>{
-      const x=(s-middle)*2/duration
-      if(abs(x)>1.22)return null
-      return m.multiply(rot.makeTranslation(length*.5*x,height*(1-x*x),0))
-        .multiply(rot.makeRotationZ(Math.atan(-4*height*x/length)))
-        .scale(scl.setScalar(size))
-    })
-    for(const contact of contacts){
-      const {origin,sign}=contact
-      work.whitewater.push(contact)
-      work.place('spray',splash,mount(origin,yaw),95,0,(m,t,s)=>{
-        const q=(s-middle-sign*duration*.5)*.049
-        if(q<-.097||q>1.15)return null
-        const scale=clamp(q+.25,.14,1)*1.816*size
-        return m.multiply(rot.makeTranslation(0,-.219-q*q*.844,0))
-          .scale(scl.set(scale,.67+1.26*sin(PI*clamp(q*1.11)),scale))
       })
     }
   }

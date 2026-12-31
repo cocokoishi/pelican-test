@@ -16,19 +16,27 @@ args=argparse.ArgumentParser()
 args.add_argument('--samples',type=int,default=0)
 args.add_argument('--save',action='store_true')
 args.add_argument('--bike',action='store_true')
-args.add_argument('--plane',action='store_true')
-args.add_argument('--whale',action='store_true')
+subjects=args.add_mutually_exclusive_group()
+subjects.add_argument('--plane',action='store_true')
+subjects.add_argument('--whale',action='store_true')
+subjects.add_argument('--dolphin',action='store_true')
 cfg=args.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
 start=time.time()
 directory=Path(__file__).resolve().parents[2]/'.work'
 directory.mkdir(exist_ok=True)
 
 def log(*a): print('%.2fs'%(time.time()-start),*a,flush=True)
-prefix='plane' if cfg.plane else 'whale' if cfg.whale else 'model'
-if cfg.plane:
+prefix='model'
+if cfg.dolphin:
+    prefix='dolphin'
+    import tursiops
+    tursiops.make()
+elif cfg.plane:
+    prefix='plane'
     import airmail
     airmail.make()
 elif cfg.whale:
+    prefix="whale"
     import mysticete
     mysticete.make()
 else:

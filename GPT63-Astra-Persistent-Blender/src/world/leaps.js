@@ -10,14 +10,15 @@ export function dolphinPasses(rail){
     direction.normalize()
     const yaw=Math.atan2(-direction.z,direction.x)
     const index=leaps.length
+    const step=2*Math.sqrt(2*height/9.81)/duration
     const contacts=[-1,1].map(sign=>{
       const origin=center.clone().addScaledVector(direction,length*.5*sign)
-      return {s:middle+sign*duration*.5,sign,origin,x:origin.x,z:origin.z,direction,size,index}
+      return {s:middle+sign*duration*.5,sign,origin,step,x:origin.x,z:origin.z,direction,size,index}
     })
-    leaps.push({middle,center,direction,length,height,duration,size,yaw,contacts})
+    leaps.push({middle,center,direction,length,height,duration,size,yaw,step,contacts})
   }
-  for(const [s,x,z,scale] of [[779,389,-320,.814],[801,376,-361,1.136],[810,375,-363,.912],
-    [827,364,-368,1.018],[847,349,-385,.79]]){
+  for(const [s,x,z,scale] of [[779,381,-335,.814],[801,372.5,-359.2,1.136],[810,375,-363,.912],
+    [827,359,-364.8,1.018],[847,349,-385,.79]]){
     jump(s,new Vector3(x,0,z),rail.at(s).x,13.8*scale,2.433*scale,35,scale)
   }
   for(let i=0;i<3;i++){

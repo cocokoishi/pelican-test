@@ -1,7 +1,7 @@
 import {chromium} from 'playwright-core'
 import {build} from 'esbuild'
 import {writeFileSync} from 'node:fs'
-const bundle=await build({entryPoints:[process.env.PLANE?'tools/plane-stage.js':process.env.STARS?'tools/sky-stage.js':process.env.WHALE?'tools/whale-stage.js':'tools/stage.js'],bundle:true,format:'iife',target:'es2022',
+const bundle=await build({entryPoints:[process.env.DOLPHIN?'tools/dolphin-stage.js':process.env.PLANE?'tools/plane-stage.js':process.env.STARS?'tools/sky-stage.js':process.env.WHALE?'tools/whale-stage.js':'tools/stage.js'],bundle:true,format:'iife',target:'es2022',
  loader:{'.wing':'binary','.webp':'dataurl'},write:false})
 writeFileSync('.work/stage.html','<!doctype html><style>body{margin:0;background:linear-gradient(156deg,#107cb1,#9ad8e1 68%,#ffeccc)}</style><body><script>'+bundle.outputFiles[0].text+'</script>')
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/chromium',

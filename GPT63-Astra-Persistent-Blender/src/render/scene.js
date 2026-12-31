@@ -22,7 +22,8 @@ import terrain from '../../assets/landforms.wing'
 import {quarry,landforms} from '../world/geology.js'
 import {terrainLight} from './terrain-shade.js'
 import {solar} from '../world/solar.js'
-import {ternFlocks,leapers} from '../world/flight.js'
+import {dolphins} from '../world/dolphins.js'
+import {ternFlocks} from '../world/flight.js'
 import {coast} from '../world/coast.js'
 import {oceanSurface} from '../world/water.js'
 import {Group,Scene,WebGLRenderer,TextureLoader} from 'three'
@@ -63,15 +64,14 @@ export async function createScene(canvas,rail,renderOptions={}){
   const windows=glazing(u,conservatory(work,rail))
   const sea=oceanSurface(u,coast(work,rail),work.tidelands)
   ternFlocks(work,rail)
-  leapers(work,rail)
   solar(work,rail)
   const falls=cataracts(work,u,effects)
   effects.add(caldera(work,u),tidalBridge(work,rail,u))
   const signals=launchPoints(work,rail,u)
   work.build()
-  const [pod,squad]=await Promise.all([migration(u),airMail(u)])
+  const [pod,squad,surf]=await Promise.all([migration(u),airMail(u),dolphins(u,work,rail,sea.waves)])
   const casters=new Group()
-  casters.add(pod.casters,squad.casters)
+  casters.add(pod.casters,squad.casters,surf.casters)
   const sunlight=terrainLight(u,work,casters)
   const well=starwell(u)
   const lanterns=festival(u,rail)
@@ -81,9 +81,9 @@ export async function createScene(canvas,rail,renderOptions={}){
   const shower=meteors(u)
   const vapour=await atmosphere(u,cloud.list,rail,ports,renderer.extensions.has('EXT_color_buffer_float'))
   const lamp=headlamp(u)
-  effects.add(signals,squad.trails,pod.spray,lamp.group)
+  effects.add(signals,squad.trails,surf.spray,pod.spray,lamp.group)
   const print=film(renderer,u,pip,vapour,effects,renderOptions)
-  scene.add(work.group,windows,squad.group,pod.group,falls,well.group,sea.mesh,pip.mesh,deck.mesh,cloud.mesh,stars,curtains,shower.mesh,lanterns.group,sky(u))
+  scene.add(work.group,windows,squad.group,surf.group,pod.group,falls,well.group,sea.mesh,pip.mesh,deck.mesh,cloud.mesh,stars,curtains,shower.mesh,lanterns.group,sky(u))
   renderer.info.autoReset=false
   function resize(w,h){
     renderer.setSize(Math.round(w),Math.round(h),false)
@@ -102,6 +102,7 @@ export async function createScene(canvas,rail,renderOptions={}){
     pip.detail(lod)
     pod.update(cam,a,lod)
     squad.update(cam,a,lod)
+    surf.update(cam,a,lod,canvas.height)
     falls.update(cam)
     well.update(cam,lod)
     deck.update(cam,a.s)

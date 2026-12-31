@@ -4,7 +4,7 @@ import {Matrix4,Vector3,Euler} from 'three'
 // predecessor. The centreline keeps the same length in the power stroke
 // and the recovery. Both flippers have a separate, delayed feathering wave.
 const axis=new Vector3(),euler=new Euler(),spin=new Matrix4()
-function hinge(m,parent,x,y,z,bend,lateral,roll){
+export function hinge(m,parent,x,y,z,bend,lateral,roll){
   axis.set(x,y,z)
   if(parent)axis.applyMatrix4(parent)
   m.makeRotationFromEuler(euler.set(roll,lateral,bend,'YZX'))
