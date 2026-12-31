@@ -1,0 +1,27 @@
+import * as T from 'three'
+import {makeRig} from '../src/actor/rig.js'
+import {actor} from '../src/actor/surface.js'
+
+async function main(){
+  const scene=new T.Scene()
+  const camera=new T.PerspectiveCamera(26,innerWidth/innerHeight,.02,100)
+  const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,alpha:true})
+  renderer.setSize(innerWidth,innerHeight)
+  document.body.append(renderer.domElement)
+  const rider=await actor()
+  scene.add(rider.mesh)
+  const rig=makeRig(rider.bone)
+  const focus=new T.Vector3(0,1.38,0)
+  window.shot=({a=0,y=0,d=7,f=26,x=0,h=1.38,...state}={})=>{
+    rig.animate(state)
+    camera.fov=f
+    camera.updateProjectionMatrix()
+    focus.set(x,h,0)
+    camera.position.set(Math.sin(a)*d,y,Math.cos(a)*d).add(focus)
+    camera.lookAt(focus)
+    renderer.render(scene,camera)
+  }
+  window.shot()
+  window.ready=true
+}
+main().catch(e=>{console.error(e);window.ready='error'})

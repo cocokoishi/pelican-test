@@ -165,7 +165,7 @@ def cockpit():
     rod((.58,.857,0),lamp,.012,silver,'chrome')
     oval(lamp,(.112,.079,.079),red,'paint',n=24,k=12)
     disc(lamp+.057*X,X,.075,.026,gold,'brass',24)
-    oval(lamp+.069*X,(.031,.066,.066),0xffe7a6,'light',n=24,k=12)
+    oval(lamp+.083*X,(.041,.066,.066),0xffe7a6,'light',n=24,k=12)
     hoop(lamp+.071*X,.066,.006,gilt,'brass',axis=X,k=26)
     for p in (V((.605,.829,0)),V((-.546,.776,0))):
         disc(p,Z,.022,.172,steel,'chrome',12)

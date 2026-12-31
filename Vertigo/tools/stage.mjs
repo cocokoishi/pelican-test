@@ -1,0 +1,19 @@
+import {chromium} from 'playwright-core'
+import {build} from 'esbuild'
+import {writeFileSync} from 'node:fs'
+const bundle=await build({entryPoints:['tools/stage.js'],bundle:true,format:'iife',target:'es2022',
+ loader:{'.wing':'binary'},write:false})
+writeFileSync('.work/stage.html','<!doctype html><style>body{margin:0;background:linear-gradient(156deg,#107cb1,#9ad8e1 68%,#ffeccc)}</style><body><script>'+bundle.outputFiles[0].text+'</script>')
+const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/chromium',
+ args:['--no-sandbox','--enable-unsafe-swiftshader','--disable-dev-shm-usage']})
+const page=await browser.newPage({viewport:{width:Number(process.env.W)||1280,height:Number(process.env.H)||960}})
+page.on('pageerror',e=>console.error(e))
+page.on('console',m=>{if(!/GPU stall/.test(m.text()))console.log(m.text())})
+try{
+ await page.goto('file://'+process.cwd()+'/.work/stage.html')
+ await page.waitForFunction(()=>window.ready)
+ for(let [i,q] of JSON.parse(process.argv[2]||'[{},{"a":0.54,"y":0.6}]').entries()){
+   await page.evaluate(q=>window.shot(q),q)
+   await page.screenshot({path:'.work/stage'+i+'.png'})
+ }
+}finally{await browser.close()}

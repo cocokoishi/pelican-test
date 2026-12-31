@@ -12,3 +12,9 @@
 - `tools/sculpt` 存放角色和车辆的建模脚本。
 
 Three.js 的授权见 [THREE-LICENSE.txt](THREE-LICENSE.txt)，meshoptimizer 的授权见 [MESH-LICENSE.md](MESH-LICENSE.md)。
+
+## 角色工作台
+
+`npm run sculpt -- --samples 16` 通过 Blender 4.0.2 生成网格和环境遮蔽，再用 meshoptimizer 打包。已包含导出的模型。只开发浏览器部分时无需安装 Blender。
+
+`node tools/stage.mjs` 用 Chromium 离线检查两个角度的角色。若浏览器不在 `/usr/bin/chromium`，通过环境变量 `CHROME_BIN` 指定路径。
