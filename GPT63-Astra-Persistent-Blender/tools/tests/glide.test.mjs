@@ -94,3 +94,47 @@ test('neither level of the viaduct draws through a takeoff cut',async()=>{
   }
   assert.ok(strips>15000)
 })
+
+test('the running lights and approach consoles keep the landing corridor open',async()=>{
+  const {launchPoints}=await import('../../src/world/takeoff.js')
+  const {Craft}=await import('../../src/world/workshop.js')
+  const stations=[]
+  const world={place(name,make,anchor){
+    if(name!=='approach console')return
+    const b=new Craft()
+    make(b)
+    stations.push({shape:b.geo(),anchor})
+  }}
+  launchPoints(world,rail,{seconds:{value:0},stars:{value:0}})
+  const d=director(),p=new Vector3(),matrix=new Matrix4()
+  for(const [i,{shape,anchor}] of stations.entries()){
+    const {to}=crossings[i]
+    const inverse=anchor.clone().invert()
+    const coords=shape.attributes.position
+    for(let j=0;j<coords.count;j++){
+      p.fromBufferAttribute(coords,j)
+      assert.ok(p.y<.15||Math.abs(p.z)>3.5,'signal enters flight corridor')
+    }
+    for(let s=to-12;s<to+15;s+=.25){
+      ride.seek(s)
+      rig.animate(ride.state)
+      const f=ride.here
+      for(let j=0;j<fan.count;j+=7){
+        fan.mesh.getMatrixAt(j,matrix)
+        p.set(1,0,0).applyMatrix4(matrix).applyQuaternion(f.q).add(f.p).applyMatrix4(inverse)
+        if(Math.abs(p.x)<2.5)assert.ok(Math.abs(p.z)<3.5&&p.y>.21)
+      }
+      for(const aspect of [1,16/9,390/844]){
+        d.cam.aspect=aspect
+        for(let mode=0;mode<3;mode++){
+          d.input.mode=mode
+          d.reset()
+          const cam=d.update(ride.state,f,0)
+          p.copy(cam.position).applyMatrix4(inverse)
+          const gap=Math.hypot(p.x+.281,Math.abs(p.z)-4.777,p.y-.48)
+          assert.ok(gap>1.01,'lens passes the beacon at '+s+' gap '+gap)
+        }
+      }
+    }
+  }
+})

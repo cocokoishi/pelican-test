@@ -1,3 +1,4 @@
+import {layerUniforms} from './layers.js'
 import {migration} from '../world/pod.js'
 import {launchPoints} from '../world/takeoff.js'
 import sprigs from '../../assets/sprigs.webp'
@@ -31,6 +32,8 @@ export async function createScene(canvas,rail,renderOptions={}){
   const rig=makeRig(pip.bone,pip.light,pip.remiges)
   const clock=climateClock(rail,pip.light,pip.light.weather.value)
   const u=clock.u
+  const effects=new Scene()
+  Object.assign(u,layerUniforms())
   leaves.anisotropy=4
   u.leaves={value:leaves}
   const work=workshop(u)
@@ -42,14 +45,15 @@ export async function createScene(canvas,rail,renderOptions={}){
   ternFlocks(work,rail)
   leapers(work,rail)
   solar(work,rail)
-  launchPoints(work,rail)
+  const signals=launchPoints(work,rail,u)
   work.build()
   const pod=await migration(u)
   const sunlight=terrainLight(u,work,pod.casters)
   const deck=viaduct(rail,u)
   const cloud=await clouds(u)
   const vapour=await atmosphere(u,cloud.list,rail,ports)
-  const print=film(renderer,u,pip,vapour,renderOptions)
+  effects.add(signals,pod.spray)
+  const print=film(renderer,u,pip,vapour,effects,renderOptions)
   scene.add(work.group,pod.group,sea.mesh,pip.mesh,deck.mesh,cloud.mesh,sky(u))
   renderer.info.autoReset=false
   function resize(w,h){

@@ -27,6 +27,41 @@ void main(){
 }
 `
 
+const resolveAir=`
+varying vec2 st;
+uniform sampler2D image,depth,mist;
+uniform vec2 mistSize;
+uniform float hasMist;
+// Bilateral reconstruction. Geometry and sky remain separate across the
+// edge of an island even when the cloud integration runs at half resolution.
+vec4 medium(vec2 q,float z) {
+  if(hasMist<.5||z<8.)return vec4(0.);
+  vec2 base=floor(q*mistSize-.5)+.5;
+  vec4 c=vec4(0.);
+  float total=.0001;
+  for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
+    vec2 coord=base+vec2(x,y);
+    vec2 uv=coord/mistSize;
+    float m=texture2D(depth,uv).r;
+    float dist=.055/(1.-m*(1.-.055/3200.));
+    float edge=abs(min(dist,970.)-min(z,970.))/(6.+min(z,dist)*.19);
+    vec2 dp=coord-q*mistSize;
+    float w=exp2(-2.192*dot(dp,dp)-5.12*edge*edge);
+    c+=w*texture2D(mist,uv);
+    total+=w;
+  }
+  return c/total;
+}
+void main(){
+  vec4 light=texture2D(image,st);
+  if(light.a<.001||hasMist<.5){gl_FragColor=light;return;}
+  float z=texture2D(depth,st).r;
+  float dist=.055/(1.-z*(1.-.055/3200.));
+  vec4 fog=medium(st,dist)*light.a;
+  gl_FragColor=vec4(light.rgb*(1.-fog.a)+fog.rgb,light.a);
+}
+`
+
 const grade=`
 varying vec2 st;
 uniform sampler2D image,depth,haloA,haloB,haloC,haloD;
@@ -48,26 +83,6 @@ vec3 shoulder(vec3 c){
   // Preserve painted whites while compressing the hot glints.
   vec3 hot=max(vec3(0.),c-.843);
   return min(c,vec3(.843))+.166*(1.-exp(-hot*6.024));
-}
-// Bilateral reconstruction. Geometry and sky remain separate across the
-// edge of an island even when the cloud integration runs at half resolution.
-vec4 medium(vec2 q,float z) {
-  if(hasMist<.5||z<8.)return vec4(0.);
-  vec2 base=floor(q*mistSize-.5)+.5;
-  vec4 c=vec4(0.);
-  float total=.0001;
-  for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
-    vec2 coord=base+vec2(x,y);
-    vec2 uv=coord/mistSize;
-    float m=texture2D(depth,uv).r;
-    float dist=.055/(1.-m*(1.-.055/3200.));
-    float edge=abs(min(dist,970.)-min(z,970.))/(6.+min(z,dist)*.19);
-    vec2 dp=coord-q*mistSize;
-    float w=exp2(-2.192*dot(dp,dp)-5.12*edge*edge);
-    c+=w*texture2D(mist,uv);
-    total+=w;
-  }
-  return c/total;
 }
 void main(){
   vec2 px=1./resolution;
@@ -107,15 +122,14 @@ void main(){
     c=mix(c,sum/count,smoothstep(.22,1.,centre.a));
   }
 
-  vec4 fog=medium(q,dist)*centre.a;
-  c=c*(1.-fog.a)+fog.rgb;
+  float opacity=hasMist>.5?texture2D(mist,q).a:0.;
   vec3 glow=texture2D(haloA,q).rgb*.26+texture2D(haloB,q).rgb*.259+
             texture2D(haloC,q).rgb*.27+texture2D(haloD,q).rgb*.27;
-  c+=glow*(1.-fog.a*.83)*vec3(.197,.179,.155)*mix(1.,2.11,stars);
+  c+=glow*vec3(.197,.179,.155)*mix(1.,2.11,stars);
   if(sunlight.z>0.){
     vec2 p=(q-sunlight.xy)*vec2(1./screenRatio,1.);
     float dist2=dot(p,p);
-    float sunShine=(1.-fog.a*.83)*exp(-dist2*4.2)*sunlight.z*(1.-.59*stars);
+    float sunShine=(1.-opacity*.83)*exp(-dist2*4.2)*sunlight.z*(1.-.59*stars);
     c+=sunColor*(.135*sunShine+.061*exp(-p.y*p.y*1900.)*sunShine);
   }
   // Print response, cool shadows and gently warmed highlights.
@@ -140,17 +154,21 @@ function fullPlane(fragmentShader,uniforms,defines={}){
   return scene
 }
 const direction=new Vector3(),p=new Vector3()
-export function film(renderer,uniforms,pip,atmosphere,{samples=4,hdr=true,taps=12}={}){
+export function film(renderer,uniforms,pip,atmosphere,effects,{samples=4,hdr=true,taps=12}={}){
   const floatBuffer=hdr&&renderer.extensions.has('EXT_color_buffer_float')
   const type=floatBuffer?HalfFloatType:UnsignedByteType
   const main=new WebGLRenderTarget(2,2,{samples,depthTexture:new DepthTexture(2,2,UnsignedIntType),type})
+  const exposed=new WebGLRenderTarget(2,2,{type,depthBuffer:false,stencilBuffer:false})
+  const develop=fullPlane(resolveAir,{...atmosphere.uniforms,
+    image:{value:main.texture},depth:{value:main.depthTexture}
+  })
   const glow=Array.from({length:4},()=>new WebGLRenderTarget(2,2,{type,depthBuffer:false,
      minFilter:LinearFilter,magFilter:LinearFilter}))
   const camera=new OrthographicCamera(-1,1,1,-1,0,2)
   const downsample={source:{value:null},stepSize:{value:new Vector2()},threshold:{value:0}}
   const k=fullPlane(reduce,downsample)
   const params={...atmosphere.uniforms,
-    image:{value:main.texture},depth:{value:main.depthTexture},
+    image:{value:exposed.texture},depth:{value:main.depthTexture},
     haloA:{value:glow[0].texture},haloB:{value:glow[1].texture},haloC:{value:glow[2].texture},haloD:{value:glow[3].texture},
     resolution:{value:new Vector2()},focal:{value:1},focus:{value:5},travel:{value:new Vector3()},
     sunlight:{value:new Vector3()},sunColor:uniforms.sunColor,stars:uniforms.stars,strength:{value:0},
@@ -159,21 +177,34 @@ export function film(renderer,uniforms,pip,atmosphere,{samples=4,hdr=true,taps=1
   const post=fullPlane(grade,params,{TAPS:taps})
   function resize(w,h){
     main.setSize(w,h)
+    exposed.setSize(w,h)
     atmosphere.resize(w,h)
     params.resolution.value.set(w,h)
     for(let i=0;i<4;i++)glow[i].setSize(Math.max(1,w>>(2+i)),Math.max(1,h>>(2+i)))
+  }
+  function overlays(cam,resolved){
+    uniforms.layerDepth.value=resolved?main.depthTexture:null
+    uniforms.resolved.value=resolved
+    const clear=renderer.autoClear
+    renderer.autoClear=false
+    renderer.render(effects,cam)
+    renderer.autoClear=clear
   }
   function draw(scene,cam,state,f,enabled=true,freeze=false,volume=false){
     const dest=renderer.getRenderTarget()
     pip.light.mask.value=enabled?0:1
     if(!enabled){
       renderer.render(scene,cam)
+      overlays(cam,false)
       return
     }
     renderer.setRenderTarget(main)
     renderer.render(scene,cam)
     atmosphere.render(renderer,cam,main.depthTexture,volume)
-    let previous=main
+    renderer.setRenderTarget(exposed)
+    renderer.render(develop,camera)
+    overlays(cam,true)
+    let previous=exposed
     for(let i=0;i<4;i++){
       downsample.source.value=previous.texture
       downsample.threshold.value=i===0?1:0
@@ -201,8 +232,8 @@ export function film(renderer,uniforms,pip,atmosphere,{samples=4,hdr=true,taps=1
   }
   function dispose(){
     atmosphere.dispose()
-    for(const rt of [main,...glow])rt.dispose()
-    for(const s of [post,k])s.children.forEach(o=>{o.material.dispose();o.geometry.dispose()})
+    for(const rt of [main,exposed,...glow])rt.dispose()
+    for(const s of [post,k,develop])s.children.forEach(o=>{o.material.dispose();o.geometry.dispose()})
   }
   return {resize,draw,dispose}
 }
