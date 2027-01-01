@@ -24,26 +24,17 @@ cocoa=0x54202b
 def neck_rig(p,u,v):return ('chest','head',smooth(1.917,2.327,p.y))
 
 def plumage():
-    section('Pip • keel and mantle','chest')
-    # Plump forward keel and a long narrowing rump. Set the origin of the
-    # neck on the breast, leaving room behind it for the folded carpals.
-    loft('x',[(-1.053,1.523,0,.016,.049),(-.911,1.521,0,.105,.174),
-        (-.683,1.516,0,.231,.269),(-.452,1.506,0,.327,.342),
-        (-.26,1.521,0,.377,.363),(-.046,1.547,0,.378,.359),
-        (.103,1.579,0,.346,.319),(.236,1.624,0,.297,.236),
-        (.323,1.673,0,.197,.164),(.39,1.717,0,.013,.013)],
-        lambda p,u,v:tint(0xc8c5bd,snow,smooth(1.10,1.617,p.y)),'down',n=56,steps=5)
     anatomy.head(neck_rig)
     section('Pip • tail fan','tail')
     for j in range(-9,10):
         t=j/9
-        tip=V((-1.271+.078*abs(t),1.499+.054*t*t+rng.uniform(-.024,.021),.24*t))
-        feather([(-.70,1.571,.144*t),(-1.013,1.551,.175*t),tip],
+        tip=V((-1.271+.078*abs(t),1.188+.048*t*t+rng.uniform(-.024,.021),.24*t))
+        feather([(-.654,1.53,.143*t),(-1.013,1.373,.174*t),tip],
             rng.uniform(.038,.056),tint(0xcac8bb,white,rng.random()*.861),Z,.132,k=12,n=10,ridge=.099)
     for j in range(-7,8):
         t=j/7
-        feather([(-.49,1.68,.069*t),(-.84,1.664,.168*t),
-           (-1.112+.084*abs(t),1.589+.014*cos(j),.195*t)],.057,
+        feather([(-.49,1.664,.109*t),(-.84,1.576,.175*t),
+           (-1.194+.084*abs(t),1.31+.037*cos(j),.195*t)],.057,
            tint(pearl,white,rng.random()),Z,.187,k=12,n=10,ridge=.13)
 EYE=(.2245,2.556,.1712)
 EYE_AXIS=(.425,.127,.901)
@@ -125,12 +116,12 @@ def eyes():
 def arms():
     import grip
     wing=[
-        (-1.221,1.46,.13,.009,.009),(-1.107,1.456,.15,.058,.047),
-        (-.903,1.49,.211,.131,.079),(-.681,1.521,.268,.18,.112),
-        (-.46,1.565,.309,.211,.132),(-.239,1.592,.33,.219,.133),
-        (-.039,1.607,.334,.164,.119),(.12,1.523,.362,.139,.086),
-        (.276,1.398,.361,.103,.065),(.422,1.306,.343,.079,.067),
-        (.569,1.292,.315,.038,.056),(.659,1.296,.302,.018,.048),
+        (-1.193,1.232,.132,.005,.006),(-1.069,1.294,.152,.072,.051),
+        (-.911,1.379,.198,.124,.074),(-.693,1.471,.254,.184,.108),
+        (-.461,1.552,.301,.213,.127),(-.239,1.592,.322,.224,.129),
+        (-.039,1.601,.331,.182,.114),(.12,1.527,.353,.148,.089),
+        (.276,1.416,.352,.104,.076),(.422,1.334,.343,.081,.064),
+        (.569,1.304,.315,.041,.053),(.659,1.296,.302,.018,.046),
         (.708,1.287,.301,.011,.026)]
     for s,side in [(-1,'L'),(1,'R')]:
         # At rest the upper arm is concealed between the breast and the
@@ -150,7 +141,7 @@ def arms():
             x,y,z,h,w=spline(wing,clamp(u/12))
             return V((x,y+cos(t)*(h+offset),s*(z+sin(t)*(w+offset))))
         def dye(p,u,v):
-            return tint(tint(ink,pearl,smooth(-.824,-.737,p.x)),night,smooth(.365,.511,p.x))
+            return tint(tint(ink,pearl,smooth(-1.111,-.898,p.x)),0x393836,smooth(.394,.626,p.x))
         section('Pip • wing '+side,fold)
         rings=[]
         for i in range(73):
@@ -162,14 +153,21 @@ def arms():
             n=12
             for i in range(steps+1):
                 u=i/steps
-                t=mix(root,tip,u)+.063*sin(pi*u)
-                r=width*(.013+.99*sin(pi*(.189+.811*u))**.56)
-                o=mix(-.018,height,smooth(.06,.846,u))+.0062*sin(pi*u)*sin(17.*tip+6.8*u)
+                t=mix(root,tip,u)+.048*sin(pi*u)
+                r=width*(.008+.99*sin(pi*(.189+.811*u))**.692)
+                o=mix(-.018,height,smooth(.09,.827,u))+.0048*sin(pi*u)*sin(17.*tip+6.8*u)
+                # Coverts droop beyond their spine, with occasional lifted
+                # tips rather than a regular stack of hard highlights.
+                droop=.012+.007*sin(7.529*tip+11.31*begin)
+                loose=smooth(.61,.994,u)**2
+                age=.002*sin(17.*tip+26.3*u)
                 row=[]
                 for j in range(n):
                     a=j*TAU/n;w=cos(a);v=sin(a)
-                    h=o+r*(.021*v+.029*(1-w*w))+.0057*(1.-w)*sin(pi*u)
+                    h=o+r*(.012*v+.022*(1-w*w))+.0031*(1.-w)*sin(pi*u)+age*loose
                     p=skin(mix(begin,end,u)-.064*r*w,t+w*r,h)
+                    p.y-=loose*droop*(.88+.51*w)
+                    p.x-=loose*.0053*sin(13.4*tip+5.29*w)
                     row.append((p,u,.5+.5*w))
                 rings.append(row)
             def dyed(p,u,v):return tint(col,0xe2d5c1,.135*u) if col!=night else tint(night,peacock,.37*u)
@@ -177,24 +175,33 @@ def arms():
         # Primary and secondary flight feathers.
         for i in range(11):
             t=i/10
-            blade(3.98+.2*t,.026+2.56*t,.04+2.58*t,.089+2.83*t,.241,.027,night)
+            blade(3.772+.171*t,.323+2.734*t,.21+2.51*t,.51+2.46*t,.227,.018,night)
         # Scapulars and coverts overlap diagonally. The greater coverts run
         # parallel to the first row, the shorter ones turn over the elbow.
-        for row in range(6):
-            count=13+row//2
+        for row in range(7):
+            count=12+row//2
             for i in range(count):
-                t=(i+rng.uniform(-.17,.17))/(count-1)
-                b=4.631+.547*row+.1*sin(t*TAU)
-                e=.967+.78*row+1.401*t+.33*sin(pi*t)+rng.uniform(-.226,.17)
-                root=-.19+2.634*t
-                tip=-.103+3.074*t+.065*row
-                width=rng.uniform(.217,.315)*(1-row*.028)
+                t=(i+rng.uniform(-.171,.172))/(count-1)
+                b=4.664+.434*row+.142*sin(t*TAU)
+                e=.27+.783*row+.577*t+.19*sin(pi*t)+rng.uniform(-.229,.171)
+                root=-.18+2.37*t+.09*row
+                tip=.007+2.916*t+.137*row
+                width=rng.uniform(.207,.322)*(1-row*.021)
                 f=rng.random()
-                blade(b,e,root,tip,width,.035+.002*row+.008*f,tint(0xdddacf,0xfffdfa,f))
+                blade(b,e,root,tip,width,.026+.00219*row+.007*f,tint(0xe5dfd4,0xfffcf9,f))
+        # A lighter mantle folds over the upper arm. Scapular feathers
+        # conceal the dark rows on the flank until the wings extend.
+        for j in range(39):
+            t=j/38
+            row=j%3
+            x=2.37+4.231*t+.235*sin(t*25)
+            end=max(.42,x-1.452+.264*sin(j*5.74))
+            blade(x,end,-.331+.297*row,1.098+.32*row+.116*sin(j),
+                rng.uniform(.243,.362),.047+rng.uniform(.0,.008),tint(snow,white,rng.random()))
         for i in range(12):
             t=i/11
-            blade(6.02+rng.random()*.55,10.20-.83*t+rng.uniform(-.284,.17),-.12+2.81*t,.121+2.971*t,
-                rng.uniform(.23,.315),.022,tint(pearl,white,rng.random()))
+            blade(6.02+rng.random()*.55,10.43-.72*t+rng.uniform(-.246,.197),-.12+2.81*t,.121+2.971*t,
+                rng.uniform(.202,.281),.017,tint(pearl,white,rng.random()))
         for i in range(10):
             t=i/9
             blade(6.03,8.278-.69*t+rng.random()*.45,.13+2.613*t,.002+3.33*t,.302,.029,tint(pearl,snow,rng.random()))
@@ -233,7 +240,7 @@ def foot(s,side):
     def local(x,y,z):return p+V((x,y,z*s))
     loft('x',[(-.123,.071,0,.015,.021),(-.099,.071,0,.03,.038),
           (-.063,.068,0,.045,.054),(-.01,.054,.0,.042,.069),(.033,.047,0,.033,.06),
-          (.073,.044,0,.019,.047),(.092,.043,0,.006,.022)],0xe48844,'sole',n=27,steps=3,
+          (.073,.044,0,.019,.047),(.092,.043,0,.006,.022)],0xd6987f,'sole',n=27,steps=3,
           warp=lambda q,u,v:p+q)
     # All four toes share the web. The short medial toe points inwards and
     # the longest digit bends over the front edge of the pedal block.
@@ -262,8 +269,8 @@ def foot(s,side):
                 row.append((q,u,v))
             rings.append(row)
         def web(p,u,v):
-            amber=tint(0xcc6337,0xe99855,smooth(.119,.88,u))
-            return tint(amber,0xf7ad5d,.563*sin(pi*v))
+            amber=tint(0xb86552,0xe69972,smooth(.119,.88,u))
+            return tint(amber,0xf2b593,.563*sin(pi*v))
         sweep(rings,web,'web')
     for k in range(4):
         thickness=.69 if k==0 else 1.018 if k==2 else .889
@@ -272,7 +279,7 @@ def foot(s,side):
                         (.015,),(.013,),(.0147,),(.0111,),(.004,)],u)[0]
             return thickness*(section+.00073*sin(49.2*u))
         points=[digit(k,i/30) for i in range(31)]
-        tube(points,radius,lambda p,u,v:tint(0xd27242,0xe7a163,u),
+        tube(points,radius,lambda p,u,v:tint(0xb46751,0xeaa680,u),
             'toescale',n=15,wide=Z,flatten=.864)
         d=(points[-1]-points[-3]).normalized()
         # Small keratin nails curve down past the web margin.
@@ -284,23 +291,22 @@ def foot(s,side):
 def legs():
     for s,side in [(-1,'L'),(1,'R')]:
         hip,knee,hock,ankle=solve(s)
-        section('Pip • thigh '+side,'thigh'+side)
-        axis=(knee-hip).normalized()
-        pts=[hip-axis*.106+Y*.071,hip+Y*.036,hip.lerp(knee,.56),knee,knee+axis*.068]
-        def thigh_r(u):
-            return spline([(.078,),(.123,),(.135,),(.11,),(.054,)],u)[0]
-        tube(pts,thigh_r,lambda p,u,v:tint(0xcdc4b6,white,.697+.228*cos(v*TAU)),
-            'down',n=28,steps=5,wide=Z,flatten=1.116)
-        oval(knee,(.108,.112,.092),0xe3dace,'down',n=22,k=14)
-        # Tibia, covered in decreasing lengths of contour feathers down to
-        # the exposed heel. The hock bends behind the concealed knee.
-        section('Pip • leg '+side,'leg'+side)
-        axis=(hock-knee).normalized()
-        curve=[knee-.036*axis,knee,knee.lerp(hock,.32),knee.lerp(hock,.61),knee.lerp(hock,.78),hock-.041*axis]
+        # The knee is concealed in a continuous feathered envelope.
+        # The two joints share a belt of skin across the bend rather
+        # than having a ball or a cap on either end of the tibia.
+        section('Pip • breeches '+side,'thigh'+side)
+        curve=[hip+Y*.095,hip+Y*.018,hip.lerp(knee,.423),hip.lerp(knee,.73),
+            knee.lerp(hip,.121).lerp(hock,.053),knee.lerp(hock,.191),
+            knee.lerp(hock,.384),knee.lerp(hock,.532),knee.lerp(hock,.68),
+            knee.lerp(hock,.784),knee.lerp(hock,.85)]
+        cover=[.129,.144,.129,.117,.111,.108,.099,.081,.061,.044,.022]
         def muscle(u):
-            return spline([(.052,),(.103,),(.111,),(.084,),(.061,),(.044,)],u)[0]
-        tube(curve,muscle,lambda p,u,v:tint(0xece2d5,0xd89f6f,smooth(.619,1.,u)),
-             'down',n=25,steps=6,wide=Z,flatten=1.079)
+            return spline([(a,) for a in cover],u)[0]
+        def stockings(p,u,v):
+            if u<.19:return ('chest','thigh'+side,smooth(.017,.185,u))
+            return ('thigh'+side,'leg'+side,smooth(.267,.568,u))
+        tube(curve,muscle,lambda p,u,v:tint(0xede4dc,0xd8afa1,smooth(.721,1.,u)),
+             'down',n=36,steps=6,wide=Z,flatten=lambda u:1.18-.157*u,bone=stockings)
         section('Pip • tarsometatarsus '+side,'shin'+side)
         # One loft from the distal tibia to the sole avoids spherical caps at
         # the joints. Blend weights before and after each turning point.
@@ -310,17 +316,17 @@ def legs():
         def centre(t):
             return hock.lerp(ankle,t)+toward*(.009*sin(pi*t))
         def radius(u):
-            return spline([(.047,),(.047,),(.044,),(.038,),(.036,),(.034,),(.033,),
-                    (.034,),(.036,),(.039,),(.039,)],u)[0]
+            return spline([(.043,),(.042,),(.037,),(.033,),(.03,),(.029,),(.029,),
+                    (.03,),(.031,),(.033,),(.037,)],u)[0]
         def bare(p,u,v):
             heat=.5+.337*sin(TAU*v)+.174*sin(127*u+cos(TAU*v)*.716)
-            tone=tint(0xd99781,0xa96550,heat)
+            tone=tint(0xd59583,0xa36859,heat)
             back=smooth(.031,.29,u)*smooth(.939,.727,u)
-            return tint(tone,0xa86e55,.226*back+.139*sin(v*TAU))
+            return tint(tone,0xad7b6b,.226*back+.139*sin(v*TAU))
         base=pedal(s)
-        samples=[(knee.lerp(hock,.41),.042),(knee.lerp(hock,.62),.051),
-                 (knee.lerp(hock,.81),.049),(knee.lerp(hock,.929),.048),
-                 (hock,.049)]
+        samples=[(knee.lerp(hock,.41),.042),(knee.lerp(hock,.62),.045),
+                 (knee.lerp(hock,.81),.037),(knee.lerp(hock,.929),.041),
+                 (hock,.044)]
         samples+=[(centre(j/10),radius(j/10)) for j in range(1,10)]
         samples+=[(ankle,.044),
                   (base+V((-.075,.087,0)),.047),
@@ -346,5 +352,6 @@ def make():
     plumage()
     anatomy.bill()
     eyes()
+    anatomy.seat_orbit()
     arms()
     legs()

@@ -1,5 +1,6 @@
 import {makeRail} from './ride/rail.js'
 import {motor} from './ride/motor.js'
+import {chapters} from './ride/course.js'
 import {director} from './ride/director.js'
 import {createScene} from './render/scene.js'
 import {makeSound} from './ride/sound.js'
@@ -119,6 +120,22 @@ async function launch(){
 }
 launch().catch(err=>{
  console.error(err)
- $('loading-text').textContent='请使用支持 WebGL 2 的浏览器并启用硬件加速'
+ $('interface').hidden=true
+ $('loading-text').textContent='静帧预览 · 实时骑行需要 WebGL 2 和硬件加速'
+ $('still-controls').hidden=false
+ let index=0
+ function show(i){
+   index=(i+chapters.length)%chapters.length
+   $('loading').style.setProperty('--still','var(--still-'+index+')')
+   $('still-title').textContent=(index+1)+' / '+chapters.length+'　'+chapters[index].title
+ }
+ $('back-frame').onclick=()=>show(index-1)
+ $('next-frame').onclick=()=>show(index+1)
+ addEventListener('keydown',e=>{
+   if(e.key==='ArrowLeft')show(index-1)
+   else if(e.key==='ArrowRight')show(index+1)
+   else if(/^[1-6]$/.test(e.key))show(Number(e.key)-1)
+ })
+ show(0)
  document.body.dataset.ready='error'
 })

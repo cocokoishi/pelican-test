@@ -1,3 +1,4 @@
+import {eyeDepth,gapePivot,crestPivot,headScale} from './skull.js'
 import {controls} from './brake.js'
 import {pinion} from './wing.js'
 import {gear,crankRest} from './transmission.js'
@@ -12,8 +13,8 @@ const REAR=v(-.775,.46,0),FRONT=v(.775,.46,0),ANKLE=v(-.082,.105,0)
 const BIND=crankRest
 const hammer=v(.638,1.267,.147)
 const headset=v(.548,.964,0),rake=v(.485-.548,1.177-.964,0).normalize()
-const pivot=v(.077,2.069,0),mandible=v(.222,2.479,0)
-const crest=v(-.013,2.562,0),rump=v(-.50,1.55,0)
+const pivot=v(.077,2.069,0),mandible=v(...gapePivot)
+const crest=v(...crestPivot),rump=v(-.50,1.55,0)
 const vec=v(0,0,0),p=v(0,0,0)
 function rotate(m,anchor,x,y,z,parent=null,dx=0,dy=0,dz=0){
   m.makeRotationFromEuler(euler.set(x,y,z,'YXZ'))
@@ -58,8 +59,8 @@ function leg(s,side){
   articulateLeg(hip,ankle,knee,hock)
   const joint=new Vector3()
   const toe=new Vector3(),a=new Vector3(),b=new Vector3(),c=new Vector3()
-  const eye=v(.2245,2.556,.1712*s)
-  const centre=eye.clone().addScaledVector(v(.425,.127,.901*s).normalize(),-.011046)
+  const eye=v(.2245,2.556,eyeDepth*s)
+  const centre=eye.clone().addScaledVector(v(.425,.127,.901*s).normalize(),-.011046*headScale)
   function move(bones,angle,blink,look,lift,sway,eyeYaw,eyeLift){
     const sr=s*sin(angle),cr=s*cos(angle)
     const pedalBone=bones['pedal'+side]
@@ -110,7 +111,7 @@ export function makeRig(bones,light,feathers=null){
     light?.linkMatrices?.advance(angle)
     light?.instrument?.update(speed,distance)
     rotate(bones.crank,AXLE,0,0,angle-BIND)
-    const tuck=.102+.147*effort+.057*wind-open*.049+touch*.107
+    const tuck=.066+.122*effort+.051*wind-open*.033+touch*.107
     rotate(bones.chest,SADDLE,.035*sway+.064*turn,.022*cos(angle),
         -tuck+.012*cadence+.015*sin(t*2.47),null,0,lift,0)
     rotate(bones.tail,rump,.054*turn,.06*sin(t*3.7)+.143*turn,
@@ -121,7 +122,7 @@ export function makeRig(bones,light,feathers=null){
     const scanning=natural+(look-natural)*tracking+bell*.32
     const nod=chin*tracking+.027*gape+.035*sin(t*2.24-.27)+.012*cos(angle*2)+.024*sin(t*4.48)-pitch*.082
     rotate(bones.head,pivot,-.083*turn+.035*sin(t*1.39),-scanning,
-      tuck*.74+nod+.032+bell*.09,bones.chest,0,-.027*effort+.009*cadence,0)
+      tuck*.814+nod-.093+open*.124+bell*.072,bones.chest,0,-.027*effort+.009*cadence,0)
     rotate(bones.pouch,mandible,0,0,-.002-.002*sin(t*4.91)-wind*.003-bell*.024-gape*(.053+.009*sin(t*9.71)),bones.head)
     rotate(bones.crest,crest,.073*sin(t*7.9),.112*sin(t*7.4)+turn*.19,
       .016+wind*.10+(.052+.067*wind)*sin(t*10.3)+.033*sin(t*17.31),bones.head)

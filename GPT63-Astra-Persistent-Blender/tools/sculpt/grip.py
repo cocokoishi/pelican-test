@@ -37,8 +37,8 @@ def hand(s, side, arm):
             # Close both vanes around the shaft with an unequal camber.
             half=width*(.018+.982*sin(pi*(.148+u*.852))**.419)
             half*=(1-.177*smooth(.529,.812,u))*(1. if thumb else 1.34-.34*smooth(.209,.634,u))
-            cup=half*.218
-            thick=half*(.201+.109*(1-u))
+            cup=half*(.218 if thumb else .184)
+            thick=half*((.201+.109*(1-u)) if thumb else (.133+.117*(1-u)))
             row=[]
             for j in range(n):
                 t=TAU*j/n
@@ -56,8 +56,9 @@ def hand(s, side, arm):
             quill.append(a)
 
         def dye(p,u,v):
-            root=tint(0x8a8d91,base,smooth(.062,.551,u))
-            tip=tint(root,0x161c25,.667*smooth(.582,1,u))
+            charcoal=tint(base,0x3f3c39,.77)
+            root=tint(0xe7ddd2,charcoal,smooth(.079,.651,u))
+            tip=tint(root,0x252422,.674*smooth(.582,1,u))
             edge=smooth(.78,1,abs(2*v-1))
             return tint(tip,0x908678,(.111+.047*sin(number+14*u))*edge)
 
@@ -94,7 +95,7 @@ def hand(s, side, arm):
             # The rocker bears on the forward face of the lever, with the
             # adjacent primaries brushing the two sides.
             blade(pts,.0231+.0015*ridge,.24-.127*shift,bind,j,
-                  [0x344557,0x333f4d,0x313947][j-2])
+                  [0x43413e,0x363432,0x323233][j-2])
         else:
             if j==0:
                 pts.extend([(.683,1.284,.229),(.702,1.267,.218),
@@ -113,7 +114,7 @@ def hand(s, side, arm):
                             (.743,1.216,.375),(.736,1.19,.368),
                             (.712,1.183,.359),(.689,1.189,.349)])
             blade(pts,.022+.0013*(j%2),-.24+.104*j,fold,j,
-                  [0x344354,0x323f52,0,0,0,0x38404c,0x3a434b][j])
+                  [0x3e3934,0x474442,0,0,0,0x363336,0x383733][j])
 
     if s>0:
         section('Pip • bell alula',palm)

@@ -1,3 +1,4 @@
+import {headScale,eyePivot} from './skull.js'
 import {birdSurface} from './plumage.js'
 import {
   Group,Vector3,Mesh,InstancedBufferGeometry,Float32BufferAttribute,DataTexture,FloatType,RGBAFormat,
@@ -153,20 +154,20 @@ export function groom(model,light,articulate){
         g.set(bone===ids.legL||bone===ids.legR?-.76:.46,-1,.083*side)
         length=.022+.054*rnd()
         lift=.005+.011*rnd()
-        width=.0016+.00233*rnd()
+        width=.0013+.00188*rnd()
       }else if(p.y>2.056){
         // Paint a continuous combing direction from the lower neck, over
         // the cheek and along the nape. The short hairs taper into
         // the edge of the bare mask instead of ending in a hard circle.
-        const x=p.x-.2245,y=p.y-2.556+.396*x
+        const x=(p.x-eyePivot[0])/headScale,y=(p.y-eyePivot[1])/headScale+.396*x
         const orbit=Math.hypot(x*(x<0?1.076:.62),y*(y>0?1.144:.937))
         if(orbit<.071+rnd()*.009&&Math.abs(p.z)>.052)continue
-        const cx=p.x+.3305,cy=2.727-p.y
+        const cx=x+.555,cy=.171-y+.396*x
         const left=.461+.571*(cy-.123)-.014*Math.sin((cy-.124)*21)
         const cap=.112+2.19*(cx-.559)**2
         const clear=Math.min(cx-left,cy-cap,.298-.214*(cx-.55)-cy)
         if(clear>rnd()*.009-.004&&Math.abs(p.z)>.012)continue
-        if(cx>.631&&cy>.143&&cy<.383)continue
+        if(cx>.631&&cy>.143&&cy<.383&&Math.abs(p.z)>.031)continue
         const behind=ease(.104,-.172,p.x)
         const short=ease(-.008,.04,-clear)
         const face=ease(2.24,2.523,p.y+.046*Math.sin(p.x*14.))
@@ -176,7 +177,8 @@ export function groom(model,light,articulate){
         length=(head*face+(.024+.032*rnd())*(1-face))*(1-.63*temple)
         lift=(.003+.009*rnd()+behind*.0092*rnd())*(1-.68*temple)
         width=.0013+.0019*rnd()+.0001*behind
-        if(p.x>.186){length*=.661;lift*=.637}
+        length*=.825;lift*=.859;width*=.847
+        if(x>-.039){length*=.661;lift*=.637}
         if(p.y>2.586&&p.x>.061){length*=.771;lift*=.69}
         const brow=ease(2.469,2.688,p.y)
         const stream=ease(2.205,2.62,p.y)
@@ -186,12 +188,12 @@ export function groom(model,light,articulate){
         g.set(neck,-.966+.529*stream+.721*brow-.137*ridge,(.144-.11*stream)*side)
       }else{
         const slope=ease(-.46,.146,p.x)
-        if(p.y>1.827&&p.x>-.067&&p.x<.198&&Math.abs(p.z)<.149)continue
+        if(p.y>1.824&&p.x<-.12&&n.y<0)continue
         if(Math.abs(p.z)>.241&&p.x<-.08&&p.y>1.403&&p.y<1.693)continue
         if(p.x>.311&&Math.abs(p.z)>.188)continue
-        g.set(-1+.546*slope,-.28-.89*slope,.146*side)
-        length=.049+.075*rnd()
-        width=.0026+.0031*rnd()
+        g.set(-1+.723*slope,-.412-.89*slope,.116*side)
+        length=.047+.058*rnd()
+        width=.00173+.00282*rnd()
         lift=.006+.014*rnd()
         if(p.x>.015&&Math.abs(p.z)>.286){
           g.set(.79,-.629,.016*side)
@@ -199,7 +201,7 @@ export function groom(model,light,articulate){
           lift*=.43;width*=.48
         }
         if(p.y>1.755) {
-          const shrink=1.-.72*ease(1.767,1.862,p.y)
+          const shrink=1.-.49*ease(1.767,1.954,p.y)
           length*=shrink;lift*=shrink;width*=shrink
         }
       }
@@ -221,14 +223,14 @@ export function groom(model,light,articulate){
   // The long, loose occipital feathers flex on their own joint. A narrow
   // bundle of filaments provides the wisps between the sculpted shafts.
   const back=roots.length/4
-  for(let i=0;i<5454;i++){
+  for(let i=0;i<3182;i++){
     const a=(rnd()-.5)*2.487,phase=rnd(),s=Math.sin(a),c=Math.cos(a)
     const base=.009+.108*(rnd()-.5)
     const z=.159*s
-    const l=.094+.173*rnd()**1.581
-    roots.push(base,2.477+.168*c+.021*(phase-.34),z,rnd()*2-1)
+    const l=.078+.121*rnd()**1.581
+    roots.push(.2245+(base-.2245)*headScale,2.556+(-.079+.168*c+.021*(phase-.34))*headScale,z*headScale,rnd()*2-1)
     norms.push(-.394,.777*c,.734*s,.011+.017*rnd())
-    direction.push(-l,-.084-.127*phase-l*.146+.11*(rnd()-.412),.027*s+.053*(rnd()-.5),.00031+.00101*rnd()**2)
+    direction.push(-l,-.044-.102*phase-l*.146+.11*(rnd()-.412),.027*s+.053*(rnd()-.5),.00024+.00074*rnd()**2)
     joints.push(ids.crest,ids.crest,0,21)
     color.push(242,225+Math.round(17*rnd()),211+Math.round(19*rnd()),221+Math.round(33*rnd()))
   }

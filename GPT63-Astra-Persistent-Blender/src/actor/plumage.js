@@ -1,3 +1,4 @@
+import {specimen} from './skull.js'
 import {TextureLoader} from 'three'
 import wing from '../../assets/natural/wing.webp'
 import epidermis from '../../assets/natural/keratin.webp'
@@ -11,16 +12,21 @@ export async function plumage(){
 // The facial reference is registered to the millimetre grid of the skull
 // at bind time. The two eyes remain separate three-dimensional organs:
 // displace the sampled coordinate past the limbus, including during blinks.
-export const birdSurface=`
+export const birdSurface=specimen+`
 uniform sampler2D mantleColor,keratinColor;
 vec3 skullLayer(vec3 p,float lid){
+  p=skullReference(p);
   vec2 q=vec2(p.x+.3305,2.727-p.y);
+  float front=smoothstep(.577,.683,q.x)*(1.-smoothstep(.053,.129,abs(p.z)));
+  q.x=mix(q.x,min(.638,q.x),front);
+  q.y+=.018*front;
   vec2 edge=q-vec2(.555,.171);
   float t=length(edge);
   q=vec2(.555,.171)+edge*max(1.,(.0336+lid*.0032)/max(.00001,t));
   return texture2D(keratinColor,vec2(q.x/1.774,1.-q.y/.887)).rgb;
 }
 float maskEdge(vec3 p){
+  p=skullReference(p);
   vec2 q=vec2(p.x+.3305,2.727-p.y);
   float left=.461+.571*(q.y-.123)-.014*sin((q.y-.124)*21.);
   float cap=.112+2.19*(q.x-.559)*(q.x-.559);
@@ -29,7 +35,7 @@ float maskEdge(vec3 p){
 }
 vec3 mantleLayer(vec3 p){
   float u=clamp((p.x+1.183)*.691,.012,.988);
-  float v=(p.y-1.32-.057*u)/.427;
+  float v=(p.y-1.154-.239*u)/.459;
   v+=.049*sin(p.z*15.97+p.x*5.64)+.074*(abs(p.z)-.289);
   return texture2D(mantleColor,vec2(u,clamp(v,.016,.986))).rgb;
 }
@@ -43,8 +49,8 @@ vec3 birdColor(vec3 p,vec3 painted,float vane){
     // Suppress the neutral photographic surround where a silhouette
     // turns out of the registration plane of the scalp.
     float keep=max(zoneMask,feather);
-    float cut=smoothstep(.329,.446,2.727-p.y);
-    keep*=1.-.94*cut*smoothstep(.233,.41,p.x+.33)*(1.-smoothstep(.342,.38,2.727-p.y));
+    float cut=smoothstep(.329,.446,2.727-skullReference(p).y);
+    keep*=1.-.94*cut*smoothstep(.233,.41,skullReference(p).x+.33)*(1.-smoothstep(.342,.38,2.727-skullReference(p).y));
     vec3 wool=mix(vec3(.956,.899,.836),hair*1.104,keep);
     float cheeks=(1.-smoothstep(2.42,2.474,p.y))*smoothstep(.104,.265,p.x);
     c=mix(c,wool,(.916-.266*cheeks)*close);
@@ -60,12 +66,13 @@ vec3 birdColor(vec3 p,vec3 painted,float vane){
     vec3 soft=texture2D(mantleColor,clamp(zoneMask,vec2(.664,.021),vec2(.985,.42))).rgb;
     c=mix(c,soft*1.123,blend*.526*smoothstep(.34,.66,c.r));
     float black=1.-smoothstep(.323,.668,painted.r);
-    vec3 detail=mix(max(plumage*1.077,vec3(.411)),plumage*.289+vec3(.093,.085,.081),black);
-    c=mix(c,detail,folded*blend*.751*(1.-smoothstep(.124,.346,p.x)));
+    vec3 detail=mix(max(plumage*1.121,vec3(.629)),plumage*.289+vec3(.093,.085,.081),black);
+    c=mix(c,detail,folded*blend*.574*(1.-smoothstep(.124,.346,p.x)));
   }
   return min(c,vec3(1.048));
 }
 vec3 cornified(vec3 p,int part,vec3 pigment,out float structure){
+  p=skullReference(p);
   vec2 q=vec2(p.x+.3305,2.727-p.y);
   if(part==17){
     q.y-=.006+.006*smoothstep(1.42,1.655,q.x);

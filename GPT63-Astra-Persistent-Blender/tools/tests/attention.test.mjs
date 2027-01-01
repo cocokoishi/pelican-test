@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3,Matrix4} from 'three'
 import {readFileSync} from 'node:fs'
+import {gapePivot} from '../../src/actor/skull.js'
 import {makeRig} from '../../src/actor/rig.js'
 import {makeRail} from '../../src/ride/rail.js'
 import {motor} from '../../src/ride/motor.js'
@@ -54,7 +55,7 @@ test('the head, eyes and lower bill vary continuously and can be reconstructed a
     ride.seek(s)
     rig.animate(a)
     for(const [k,m] of copies)assert.ok(bones[k].equals(m))
-    const root=new Vector3(.222,2.479,0)
+    const root=new Vector3(...gapePivot)
     assert.ok(root.clone().applyMatrix4(bones.head).distanceTo(root.applyMatrix4(bones.pouch))<1e-8)
   }
 })

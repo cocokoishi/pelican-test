@@ -99,7 +99,7 @@ void main(){
       base*=.989+.066*vis*barbs-.11*flank+.097*rib+.019*fine.y;
       N=normalize(N+.016*fine*vis);
       veil=.106+.406*grain.x;
-      ao=mix(ao,.74+.26*ao,.369);
+      ao=mix(ao,.74+.26*ao,.536);
       if(m==2&&rest.x>.218&&rest.y<1.516&&rest.y>1.082){
         float t=grain.x,w=grain.y*2.-1.;
         float angle=t-.062*abs(w)+.013*w-.006*sin(7.*t);
@@ -111,7 +111,7 @@ void main(){
         if(slot>.662&&t>.332&&abs(w)>edge+.182*(1.-notch)&&notch>.38)discard;
         float sheen=pow(sat(1.-nv),1.49);
         float lustre=.427+.303*cos(7.*nv+4.*root)+.116*variable;
-        base+=mix(vec3(.04,.086,.096),vec3(.126,.054,.062),lustre)*(.092+.373*sheen);
+        base+=mix(vec3(.116,.131,.137),vec3(.184,.142,.119),lustre)*(.081+.332*sheen);
         base*=.89+.133*root+.065*sin(1353.*angle)*vis;
         veil=.221+.187*t;
         ao=.174+.826*ao;
@@ -205,7 +205,7 @@ void main(){
         float scute=1.-smoothstep(.012,.181,abs(fract(band)-.5));
         ridge=fade*mix(scales,scute,toe*.544);
         base*=.922+.114*edge.y*fade+.093*macula-ridge*.166;
-        base=mix(base,vec3(.729,.433,.301),.151*scales);
+        base=mix(base,vec3(.711,.451,.362),.17*scales);
       }
       if(m==26){
         float stretch=grain.y+.036*macula;
@@ -238,8 +238,8 @@ void main(){
     }else if(m==10||m==13||m==23){
       if(m==23)base=irisColor(rest,crisp);
       ao=max(.854,ao);
-      rough=.096;
-      coat=.417;
+      rough=.124;
+      coat=.121;
     }else if(m==37){
       base=handbell(rest,pos,N,lightArea,rough);
       metal=.946;

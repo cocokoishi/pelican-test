@@ -1,5 +1,5 @@
 import {build} from 'esbuild'
-import {readFileSync,writeFileSync,readdirSync,mkdirSync} from 'node:fs'
+import {readFileSync,writeFileSync,readdirSync,mkdirSync,existsSync} from 'node:fs'
 import {resolve} from 'node:path'
 const dev=process.argv.includes('--dev')
 const bakes={
@@ -20,7 +20,12 @@ const out=await build({
 })
 const js=out.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')
 const font=(name)=>readFileSync(name).toString('base64')
-const style=readFileSync('src/ui/style.css','utf8')
+const plates=Array.from({length:6},(_,i)=>{
+  const file='assets/frames/leg-'+i+'.webp'
+  if(dev&&!existsSync(file))return ''
+  return '--still-'+i+':url(data:image/webp;base64,'+font(file)+');'
+}).join('')
+const style=':root{'+plates+'}'+readFileSync('src/ui/style.css','utf8')
  .replace('@LATIN@',()=>font('node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-800-italic.woff2'))
  .replace('@CHINESE@',()=>font('assets/display.woff2'))
 const notices=['THREE-LICENSE.txt','MESH-LICENSE.md','BARLOW-LICENSE.txt','NOTO-LICENSE.txt']

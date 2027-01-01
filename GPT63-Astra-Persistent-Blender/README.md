@@ -4,6 +4,8 @@
 
 下载 [index.html](index.html) 后用支持 WebGL 2 的浏览器打开。模型、云层、声音和字体都在文件里。请开启硬件加速。GitHub 的文件预览页无法直接运行作品。
 
+如果浏览器无法启动 WebGL 2，页面会显示六张沿途静帧。点击左右按钮，或用方向键和数字键 1 至 6 浏览。HTML 内没有预渲染影片。
+
 ## 骑行
 
 自动出发，按住空格或画面加速。底部进度条可以拖动，点击左下角地名可以选段。路线全长约 5.74 公里，首尾相连。含俯冲、垂直回环和翻滚，按 **M** 可固定地平线并减速。
@@ -35,6 +37,8 @@
 在本目录运行 `npm ci`、`npm run build` 生成离线 HTML。运行 `npm test` 检查轨道、鸟类骨骼、取景边界和网格。开发环境为 Node.js 22。用 `node tools/control-check.mjs` 在桌面与触控模式下做离线浏览器测试。通过环境变量 `CHROME_BIN` 指定 Chromium 的位置。
 
 - `npm run sculpt -- --samples 16` 用 Blender 4.0.2 生成网格和环境遮蔽，然后用 meshoptimizer 打包。已包含导出的模型，前端开发无需安装 Blender。
+- 发布版使用 `tools/sculpt/embree.sh --samples 256` 对每个顶点采样 256 次。需要 Embree 4 开发库和支持 OpenMP 的 C++ 编译器。
+- `node tools/cinema/plates.mjs` 用 Chromium 拍摄六段骑行画面，再用 FFmpeg 转成 WebP。更新静帧后重新运行 `npm run build`。
 - `node tools/stage.mjs` 在工作台背景下检查角色。从 `node tools/shots.mjs '[0,182,936]'` 可以得到沿轨道指定米数处的实景截图。
 - `FIELD=1 node tools/stage.mjs` 在海岸光照下测试鹈鹕的姿态和材质。
 - `tools/geology/fjord.sh` 生成海岛地形，`node tools/geology/ledges.mjs` 为扫描岩面选择适合的坡度。需要 g++、OpenMP、FFmpeg、curl 和 libwebp 开发库。

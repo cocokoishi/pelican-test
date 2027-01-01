@@ -136,7 +136,12 @@
 </dialog>
 <div id="loading" role="status">
   <div class="identity"><svg class="emblem"><use href="#emblem"/></svg><span class="wordmark">VERTIGO</span></div>
-  <div class="spinner"></div><span id="loading-text">正在起飞</span>
+  <div class="spinner"></div><span id="loading-text">正在载入海岸</span>
+  <div id="still-controls" hidden>
+    <button type="button" id="back-frame" aria-label="上一张"><svg><use href="#ic-next"/></svg></button>
+    <span id="still-title" aria-live="polite"></span>
+    <button type="button" id="next-frame" aria-label="下一张"><svg><use href="#ic-next"/></svg></button>
+  </div>
 </div>
 <noscript>请启用 JavaScript，再打开《逆空》。</noscript>
 <script>/*ENTRY*/</script>

@@ -178,6 +178,7 @@ export function hud({rail,ride,lens,sound,photo,quality,refresh}){
   const dots=rail.acts.map(({title,label,start},i)=>{
     const el=document.createElement('button')
     el.innerHTML='<small><b>'+pad(i)+'</b> '+label+'</small><span>'+title+'</span>'
+    el.style.setProperty('--still','var(--still-'+i+')')
     el.onclick=()=>goTo(i)
     $('routes').append(el)
     const dot=document.createElement('i')

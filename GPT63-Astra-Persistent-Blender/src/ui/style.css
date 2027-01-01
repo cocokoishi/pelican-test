@@ -215,3 +215,29 @@ dd{margin:0;color:var(--paper);background:#ffffff16;border-radius:5px;min-width:
  #inspection #prev-part{display:none}
  body.paused .eyebrow{font-size:11px}
 }
+
+/* Frame plates share the lighting and camera of the corresponding ride. */
+#routes button{
+  background:linear-gradient(90deg,#081b24ec 0%,#081b24ab 39%,#081b2418 82%),var(--still) center 43%/cover;
+  isolation:isolate;overflow:hidden;min-height:94px;text-shadow:0 1px 7px #000c
+}
+#routes button:hover{filter:brightness(1.17)}
+#loading{
+  --still:var(--still-0);justify-content:flex-end;gap:12px;
+  padding:0 18px calc(env(safe-area-inset-bottom) + 6.2vh);
+  background:linear-gradient(0deg,#06151ef2,#06151e91 18%,transparent 44%),var(--still,none) center/cover,#122735;
+  text-shadow:0 1px 8px #000b
+}
+#loading .identity{margin:0}
+#loading .emblem{width:50px;height:36px}
+#loading .wordmark{font-size:38px}
+#loading-text{max-width:420px;line-height:1.6;letter-spacing:.13em}
+body[data-ready=error] #loading{background-size:100% 100%,contain,auto;background-repeat:no-repeat}
+body[data-ready=error] .spinner{display:none}
+#still-controls{display:flex;justify-content:center;align-items:center;gap:22px}
+#still-controls button{width:44px;height:44px;border-radius:50%;background:#132634cf;border:1px solid #ffffff73}
+#still-title{min-width:142px;font:700 16px var(--sc);text-align:center}
+#back-frame svg{transform:rotate(180deg)}
+@media(max-height:490px){#loading .identity{display:none}#loading{padding-bottom:12px;gap:7px}}
+@media(max-width:500px){#routes button{min-height:79px}}
+@media(prefers-reduced-motion:reduce){.spinner:after{animation:none}}

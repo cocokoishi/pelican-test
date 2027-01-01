@@ -1,13 +1,14 @@
 import {Vector3,Matrix4} from 'three'
+import {skullPoint} from '../actor/skull.js'
 import {clamp} from './rail.js'
 
 // Values are expressed in the rest frame of the sculpture. In particular,
 // the camera for the foot follows its pedal instead of the moving shin.
 export const portraits=[
   {title:'整车'},
-  {title:'鹈鹕',joint:'head',point:[.562,2.348,.026],yaw:.285,tilt:.11,span:.981,wide:1.931,fov:24,minimum:.976},
-  {title:'长喙与喉囊',joint:'head',point:[.809,2.352,.061],yaw:.187,tilt:.303,span:.522,wide:1.46,fov:19,minimum:.481},
-  {title:'眼睛',joint:'head',point:[.226,2.557,.174],yaw:.431,tilt:.078,span:.154,wide:.249,fov:26,minimum:.118},
+  {title:'鹈鹕',joint:'head',point:skullPoint([.562,2.348,.026]),yaw:.285,tilt:.11,span:.931,wide:1.737,fov:24,minimum:.976},
+  {title:'长喙与喉囊',joint:'head',point:skullPoint([.809,2.352,.061]),yaw:.187,tilt:.303,span:.476,wide:1.28,fov:19,minimum:.481},
+  {title:'眼睛',joint:'head',point:skullPoint([.226,2.557,.174]),yaw:.431,tilt:.078,span:.137,wide:.211,fov:26,minimum:.118},
   {title:'覆羽',joint:'mantleR',point:[-.392,1.585,.399],yaw:-.366,tilt:.292,span:.506,wide:.979,fov:24,minimum:.38},
   {title:'翼尖与车铃',joint:'steer',point:[.674,1.265,.191],yaw:.888,tilt:.447,span:.384,wide:.612,fov:34,minimum:.356},
   {title:'车灯',joint:'steer',point:[.754,1.036,.016],yaw:1.052,tilt:.067,span:.432,wide:.579,fov:33,minimum:.333},

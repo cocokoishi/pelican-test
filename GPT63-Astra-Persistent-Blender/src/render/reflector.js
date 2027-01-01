@@ -1,4 +1,5 @@
 import {WebGLRenderTarget,PerspectiveCamera,Matrix4,Vector3,LinearMipmapLinearFilter} from 'three'
+import {eyeDepth,headScale} from '../actor/skull.js'
 import {ease} from '../ride/rail.js'
 
 export function lensUniforms(){
@@ -42,11 +43,11 @@ export function reflector(renderer,pip,scene,work,cloud,sea){
       origin.set(.2245,2.556,0).applyMatrix4(composite)
       normal.set(0,0,1).transformDirection(composite)
       const side=incident.subVectors(cam.position,origin).dot(normal)>=0?1:-1
-      origin.addScaledVector(normal,.1712*side)
+      origin.addScaledVector(normal,eyeDepth*side)
       screen.copy(origin).project(cam)
       if(Math.abs(screen.x)>1.36||Math.abs(screen.y)>1.36||screen.z>=1)return
       incident.subVectors(origin,cam.position)
-      const radius=.02147*h*cam.projectionMatrix.elements[5]/Math.max(.1,incident.length())
+      const radius=.02147*headScale*h*cam.projectionMatrix.elements[5]/Math.max(.1,incident.length())
       if(radius<18)return
       incident.normalize()
       normal.set(.425,.127,.901*side).transformDirection(composite)
